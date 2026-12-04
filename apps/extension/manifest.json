@@ -1,0 +1,111 @@
+{
+  "manifest_version": 3,
+  "name": "VaultKeepR: Password Manager",
+  "version": "1.8.12",
+  "description": "Zero-knowledge password manager. Encrypted on your device, synced via IPFS. No email, no account. Autofill, 2FA, passkeys.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "tabs",
+    "scripting",
+    "notifications",
+    "alarms",
+    "contextMenus",
+    "declarativeNetRequest",
+    "webNavigation",
+    "offscreen",
+    "favicon"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "https://app.vaultkeepr.xyz/*",
+    "https://vaultkeepr.xyz/*",
+    "https://ipfs.vaultkeepr.xyz/*",
+    "https://api.pwnedpasswords.com/*",
+    "https://leakcheck.io/*",
+    "https://haveibeenpwned.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "externally_connectable": {
+    "matches": [
+      "https://app.vaultkeepr.xyz/*",
+      "https://vaultkeepr.xyz/*"
+    ]
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://app.vaultkeepr.xyz https://vaultkeepr.xyz https://ipfs.vaultkeepr.xyz https://api.pwnedpasswords.com https://leakcheck.io https://haveibeenpwned.com https://api.etherscan.io https://mainnet.base.org https://gateway.pinata.cloud http://localhost:* http://127.0.0.1:*; img-src 'self' data: https://ipfs.vaultkeepr.xyz; object-src 'none'; frame-src 'none'; base-uri 'self'"
+  },
+  "offline_enabled": true,
+  "homepage_url": "https://vaultkeepr.xyz",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "VaultKeepR",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
+    },
+    {
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "js": [
+        "webauthn-page-inject.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://*/*"
+      ],
+      "js": [
+        "debug-page-inject.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ],
+  "commands": {
+    "autofill-login": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+L",
+        "mac": "Command+Shift+L"
+      },
+      "description": "Autofill credentials on the current page"
+    },
+    "open-generator": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+G",
+        "mac": "Command+Shift+G"
+      },
+      "description": "Open VaultKeepR password generator"
+    }
+  }
+}

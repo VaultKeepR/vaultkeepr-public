@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Checkout</title></head>
+<body>
+<form id="checkout" action="/payment" method="POST">
+  <label>Card info</label>
+  <input type="text" name="card" id="card" placeholder="Card number  MM/YY  CVC" autocomplete="cc-number" />
+  <label for="cc-name">Cardholder name</label>
+  <input type="text" id="cc-name" name="cc-name" autocomplete="cc-name" />
+  <button type="submit">Pay now</button>
+</form>
+</body></html>

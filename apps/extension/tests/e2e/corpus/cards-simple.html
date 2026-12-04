@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Checkout</title></head>
+<body>
+<form id="checkout" action="/payment" method="POST">
+  <label for="cc-number">Card number</label>
+  <input type="text" id="cc-number" name="cc-number" autocomplete="cc-number" inputmode="numeric" maxlength="19" />
+  <label for="cc-exp">Expiry date</label>
+  <input type="text" id="cc-exp" name="cc-exp" autocomplete="cc-exp" placeholder="MM/YY" />
+  <label for="cc-csc">CVV</label>
+  <input type="text" id="cc-csc" name="cc-csc" autocomplete="cc-csc" inputmode="numeric" />
+  <label for="cc-name">Cardholder name</label>
+  <input type="text" id="cc-name" name="cc-name" autocomplete="cc-name" />
+  <button type="submit">Pay now</button>
+</form>
+</body></html>

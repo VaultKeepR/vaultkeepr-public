@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=640">
+  <title>VaultKeepR</title>
+  <!-- P3-PRIV-17: the Inter Google-Fonts CDN link was removed — the app CSS
+       uses only system font stacks and never references "Inter", so the
+       request was a wasted external CDN call (privacy + CSP surface). -->
+  <script type="module" src="config.js"></script>
+  <!-- Set theme BEFORE CSS/React loads to prevent flash of wrong theme.
+       Must be external (not inline) because MV3 CSP blocks inline scripts. -->
+  <script src="/theme-init.js"></script>
+  <style>
+    /* Critical inline CSS — prevents flash by setting bg before external CSS loads.
+       Inline styles are allowed by the CSP (style-src 'unsafe-inline'). */
+    html, body { margin: 0; padding: 0; }
+    :root { --vk-bg: #080505; }
+    :root[data-theme="light"] { --vk-bg: #faf7f5; }
+    @media (prefers-color-scheme: light) {
+      :root[data-theme="system"] { --vk-bg: #faf7f5; }
+    }
+    html { background-color: var(--vk-bg); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

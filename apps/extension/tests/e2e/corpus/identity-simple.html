@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Shipping Address</title></head>
+<body>
+<form id="address" action="/checkout" method="POST">
+  <label for="first">First name</label>
+  <input type="text" id="first" name="first" autocomplete="given-name" />
+  <label for="last">Last name</label>
+  <input type="text" id="last" name="last" autocomplete="family-name" />
+  <label for="street">Street address</label>
+  <input type="text" id="street" name="street" autocomplete="address-line1" />
+  <label for="apt">Apt / Suite</label>
+  <input type="text" id="apt" name="apt" autocomplete="address-line2" />
+  <label for="city">City</label>
+  <input type="text" id="city" name="city" autocomplete="address-level2" />
+  <label for="state">State</label>
+  <input type="text" id="state" name="state" autocomplete="address-level1" />
+  <label for="zip">ZIP code</label>
+  <input type="text" id="zip" name="zip" autocomplete="postal-code" />
+  <label for="country">Country</label>
+  <input type="text" id="country" name="country" autocomplete="country" />
+  <label for="phone">Phone</label>
+  <input type="tel" id="phone" name="phone" autocomplete="tel" />
+  <button type="submit">Continue</button>
+</form>
+</body></html>

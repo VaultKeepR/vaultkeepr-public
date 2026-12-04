@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Login with Honeypot</title></head>
+<body>
+<form id="login" action="/login" method="POST">
+  <label for="email">Email</label>
+  <input type="email" id="email" name="email" autocomplete="email" />
+  <label for="password">Password</label>
+  <input type="password" id="password" name="password" autocomplete="current-password" />
+  <input type="text" name="honeypot" id="hp" style="position:absolute;left:-9999px" value="0" tabindex="-1" />
+  <button type="submit">Sign in</button>
+</form>
+</body></html>

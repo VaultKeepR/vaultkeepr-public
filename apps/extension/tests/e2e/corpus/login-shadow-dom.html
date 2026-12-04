@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Shadow DOM Login</title></head>
+<body>
+<div id="shadow-host"></div>
+<script>
+const host = document.getElementById('shadow-host');
+const sr = host.attachShadow({ mode: 'open' });
+sr.innerHTML = `
+  <form>
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" autocomplete="email" />
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" autocomplete="current-password" />
+    <button type="submit">Sign in</button>
+  </form>
+`;
+</script>
+</body></html>

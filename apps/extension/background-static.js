@@ -1,0 +1,1 @@
+console.log("[VK-bg] static script loaded");

@@ -1,0 +1,56 @@
+
+
+
+export const SCRAPED_DATASET = [
+
+{ label: "impots.gouv.fr: spi_tmp", attrs: { "type": "text", "name": "spi_tmp", "id": "spi_tmp", "autocomplete": "username", "labelText": "Numéro fiscalFormat attendu : 13 chiffres | Numéro fiscalFormat attendu : 13 chiffres | Numéro fiscalFormat attendu : 13 chiffres" }, expected: "login" },
+{ label: "impots.gouv.fr: pwd_tmp", attrs: { "type": "password", "name": "pwd_tmp", "id": "pwd_tmp", "autocomplete": "current-password", "labelText": "Mot de\n\t\t\t\t\t\t\tpasse | Mot de\n\t\t\t\t\t\t\tpasse" }, expected: "password" },
+{ label: "impots.gouv.fr: passwordShow", attrs: { "type": "checkbox", "name": "passwordShow", "id": "passwordShow", "ariaLabel": "Afficher le mot de passe", "labelText": "Afficher | Afficher" }, expected: "TODO" },
+{ label: "impots.gouv.fr: teledec_tmp", attrs: { "type": "text", "name": "teledec_tmp", "id": "teledec_tmp", "labelText": "Numéro d'accès\n\t\t\t\t\t\t\t\t\t\t\t\t\t\t\ten ligneFormat attendu : 7 chiffres | Numéro d'accès\n\t\t\t\t\t\t\t\t\t\t\t\t\t\t\ten ligneFormat attendu : 7 chiffres | Numéro d'accès\n\t\t\t\t\t\t\t\t\t\t\t\t\t\t\ten ligneFormat attendu : 7 chiffres" }, expected: "TODO" },
+{ label: "impots.gouv.fr: rfr_tmp", attrs: { "type": "text", "name": "rfr_tmp", "id": "rfr_tmp", "labelText": "Revenu fiscal de référenceFormat attendu : 1 à 10 chiffres | Revenu fiscal de référenceFormat attendu : 1 à 10 chiffres | Revenu fiscal de référenceFormat attendu : 1 à 10 chiffres" }, expected: "TODO" },
+{ label: "impots.gouv.fr: birthDate", attrs: { "type": "date", "name": "birthDate", "id": "birthDateInput", "autocomplete": "bday", "labelText": "Date de naissance | Date de naissance" }, expected: "birthDate" },
+{ label: "impots.gouv.fr: code_tmp", attrs: { "type": "tel", "name": "code_tmp", "id": "code_tmp", "autocomplete": "one-time-code", "placeholder": "123456", "labelText": "Code de déblocageFormat attendu : 6 chiffres | Code de déblocageFormat attendu : 6 chiffres | Code de déblocageFormat attendu : 6 chiffres" }, expected: "TODO" },
+{ label: "impots.gouv.fr: numfiscal_tmp", attrs: { "type": "tel", "name": "numfiscal_tmp", "id": "numfiscal_tmp", "autocomplete": "on", "labelText": "Numéro fiscalFormat attendu : 13 chiffres | Numéro fiscalFormat attendu : 13 chiffres | Numéro fiscalFormat attendu : 13 chiffres" }, expected: "TODO" },
+{ label: "impots.gouv.fr: LostPassword_jourNaissance_tmp", attrs: { "type": "text", "name": "LostPassword_jourNaissance_tmp", "id": "LostPassword_jourNaissance_tmp", "autocomplete": "bday-day", "ariaLabel": "Jour de naissance", "labelText": "JourExemple : 15 | JourExemple : 15 | JourExemple : 15" }, expected: "birthDate" },
+{ label: "impots.gouv.fr: LostPassword_moisNaissance_tmp", attrs: { "type": "text", "name": "LostPassword_moisNaissance_tmp", "id": "LostPassword_moisNaissance_tmp", "autocomplete": "bday-month", "ariaLabel": "Mois de naissance", "labelText": "MoisExemple : 11 | MoisExemple : 11 | MoisExemple : 11" }, expected: "birthDate" },
+{ label: "impots.gouv.fr: LostPassword_anneeNaissance_tmp", attrs: { "type": "text", "name": "LostPassword_anneeNaissance_tmp", "id": "LostPassword_anneeNaissance_tmp", "autocomplete": "bday-year", "ariaLabel": "Année de naissance", "labelText": "AnnéeExemple : 1994 | AnnéeExemple : 1994 | AnnéeExemple : 1994" }, expected: "birthDate" },
+{ label: "impots.gouv.fr: LostPassword_captchaText_tmp", attrs: { "type": "text", "name": "LostPassword_captchaText_tmp", "id": "LostPassword_captchaText_tmp", "labelText": "Recopier les caractères | Recopier les caractères" }, expected: "TODO" },
+{ label: "impots.gouv.fr: LostSpi_email_tmp", attrs: { "type": "email", "name": "LostSpi_email_tmp", "id": "LostSpi_email_tmp", "autocomplete": "on", "labelText": "Adresse électroniqueFormat attendu : nom@domaine.fr | Adresse électroniqueFormat attendu : nom@domaine.fr | Adresse électroniqueFormat attendu : nom@domaine.fr" }, expected: "email" },
+{ label: "impots.gouv.fr: LostSpi_jourNaissance_tmp", attrs: { "type": "text", "name": "LostSpi_jourNaissance_tmp", "id": "LostSpi_jourNaissance_tmp", "autocomplete": "bday-day", "ariaLabel": "Jour de naissance", "labelText": "JourExemple : 15 | JourExemple : 15 | JourExemple : 15" }, expected: "birthDate" },
+{ label: "impots.gouv.fr: LostSpi_moisNaissance_tmp", attrs: { "type": "text", "name": "LostSpi_moisNaissance_tmp", "id": "LostSpi_moisNaissance_tmp", "autocomplete": "bday-month", "ariaLabel": "Mois de naissance", "labelText": "MoisExemple : 11 | MoisExemple : 11 | MoisExemple : 11" }, expected: "birthDate" },
+{ label: "impots.gouv.fr: LostSpi_anneeNaissance_tmp", attrs: { "type": "text", "name": "LostSpi_anneeNaissance_tmp", "id": "LostSpi_anneeNaissance_tmp", "autocomplete": "bday-year", "ariaLabel": "Année de naissance", "labelText": "AnnéeExemple : 1994 | AnnéeExemple : 1994 | AnnéeExemple : 1994" }, expected: "birthDate" },
+{ label: "impots.gouv.fr: LostSpi_captchaText_tmp", attrs: { "type": "text", "name": "LostSpi_captchaText_tmp", "id": "LostSpi_captchaText_tmp", "labelText": "Recopier les caractères | Recopier les caractères" }, expected: "TODO" },
+{ label: "impots.gouv.fr: code_SMS_tmp", attrs: { "type": "text", "name": "code_SMS_tmp", "id": "code_SMS_tmp", "autocomplete": "one-time-code", "labelText": "Code d'authentificationFormat attendu : 6 chiffres | Code d'authentificationFormat attendu : 6 chiffres | Code d'authentificationFormat attendu : 6 chiffres" }, expected: "TODO" },
+{ label: "impots.gouv.fr: fr-radios-theme", attrs: { "type": "radio", "name": "fr-radios-theme", "id": "fr-radios-theme-light", "labelText": "Thème clair" }, expected: "TODO" },
+{ label: "impots.gouv.fr: fr-radios-theme", attrs: { "type": "radio", "name": "fr-radios-theme", "id": "fr-radios-theme-dark", "labelText": "Thème sombre" }, expected: "TODO" },
+{ label: "impots.gouv.fr: fr-radios-theme", attrs: { "type": "radio", "name": "fr-radios-theme", "id": "fr-radios-theme-system", "labelText": "SystèmeUtilise les paramètres système" }, expected: "TODO" },
+
+{ label: "service-public.fr: username", attrs: { "type": "email", "name": "username", "id": "username", "autocomplete": "email", "labelText": "Votre adresse électronique personnellePar exemple : camille@dila.fr | Votre adresse électronique personnellePar exemple : camille@dila.fr | Votre adresse électronique personnellePar exemple : camille@dila.fr" }, expected: "email" },
+{ label: "service-public.fr: password", attrs: { "type": "password", "name": "password", "id": "password", "autocomplete": "off", "labelText": "Votre mot de passe | Votre mot de passe" }, expected: "password" },
+{ label: "service-public.fr: undefined-show-password", attrs: { "type": "checkbox", "id": "undefined-show-password", "ariaLabel": "Afficher le mot de passe", "labelText": "Afficher" }, expected: "TODO" },
+{ label: "service-public.fr: captchaCode", attrs: { "type": "text", "name": "captchaCode", "id": "captchaFormulaireExtInput", "labelText": "Recopiez le code de sécuritéLe code est composé de chiffres et de lettres | Recopiez le code de sécuritéLe code est composé de chiffres et de lettres" }, expected: "TODO" },
+
+{ label: "target.com: searchTerm", attrs: { "type": "search", "name": "searchTerm", "id": "search", "autocomplete": "off", "placeholder": "What can we help you find?", "ariaLabel": "What can we help you find? suggestions appear below" }, expected: "ignore" },
+{ label: "target.com: searchTerm", attrs: { "type": "text", "name": "searchTerm", "id": "searchMobile", "placeholder": "What can we help you find?" }, expected: "ignore" },
+{ label: "target.com: email-address", attrs: { "type": "email", "name": "email-address", "id": "email-address", "autocomplete": "on", "placeholder": " ", "labelText": "Email address | Email address" }, expected: "email" },
+
+{ label: "stripe.com: react-aria-:R9cp4miq:", attrs: { "type": "text", "id": "react-aria-:R9cp4miq:", "placeholder": "Rechercher dans la documentation", "labelText": "Rechercher dans la documentation" }, expected: "ignore" },
+
+{ label: "github.com: user[email]", attrs: { "type": "email", "name": "user[email]", "id": "email", "autocomplete": "off", "placeholder": "Email", "labelText": "Email*" }, expected: "email" },
+{ label: "github.com: user[password]", attrs: { "type": "password", "name": "user[password]", "id": "password", "autocomplete": "off", "placeholder": "Password", "labelText": "Password*" }, expected: "password" },
+{ label: "github.com: user[login]", attrs: { "type": "text", "name": "user[login]", "id": "login", "autocomplete": "none", "placeholder": "Username", "labelText": "Username*" }, expected: "login" },
+{ label: "github.com: filter", attrs: { "type": "search", "name": "filter", "id": "country-dropdown-panel-filter", "labelText": "Filter" }, expected: "ignore" },
+{ label: "github.com: user_signup[marketing_consent]", attrs: { "type": "checkbox", "name": "user_signup[marketing_consent]", "id": "user_signup[marketing_consent]", "labelText": "Receive occasional product updates and announcements | Receive occasional product updates and announcements" }, expected: "TODO" },
+{ label: "github.com: octocaptcha-token", attrs: { "name": "octocaptcha-token" }, expected: "TODO" },
+{ label: "github.com: required_field_14ef", attrs: { "type": "text", "name": "required_field_14ef" }, expected: "TODO" },
+
+{ label: "gitlab.com: firstname", attrs: { "type": "text", "name": "firstname", "id": "firstname", "autocomplete": "14AVhuPBonqt", "labelText": "If you are human, please ignore this field. | If you are human, please ignore this field. | If you are human, please ignore this field." }, expected: "firstName" },
+{ label: "gitlab.com: new_user[first_name]", attrs: { "type": "text", "name": "new_user[first_name]", "id": "new_user_first_name", "labelText": "Prénom | Prénom" }, expected: "firstName" },
+{ label: "gitlab.com: new_user[last_name]", attrs: { "type": "text", "name": "new_user[last_name]", "id": "new_user_last_name", "labelText": "Nom | Nom" }, expected: "lastName" },
+{ label: "gitlab.com: new_user[username]", attrs: { "type": "text", "name": "new_user[username]", "id": "new_user_username", "labelText": "Nom d'utilisateur | Nom d'utilisateur" }, expected: "login" },
+{ label: "gitlab.com: new_user[email]", attrs: { "type": "email", "name": "new_user[email]", "id": "new_user_email", "labelText": "Courriel | Courriel" }, expected: "email" },
+{ label: "gitlab.com: field", attrs: { "labelText": "Mot de passe" }, expected: "TODO" },
+{ label: "gitlab.com: new_user[onboarding_status_email_opt_in]", attrs: { "type": "checkbox", "name": "new_user[onboarding_status_email_opt_in]", "id": "new_user_onboarding_status_email_opt_in", "labelText": "J'accepte que GitLab me contacte par courriel au sujet de ses produits, services ou événements." }, expected: "email" },
+
+{ label: "ovh.com: edit-domain-name--2", attrs: { "type": "text", "id": "edit-domain-name--2", "autocomplete": "off", "placeholder": "Rechercher un nom de domaine" }, expected: "ignore" },
+{ label: "ovh.com: edit-domain-name", attrs: { "type": "text", "id": "edit-domain-name", "autocomplete": "off", "placeholder": "Rechercher mon domaine", "labelText": "Recherche en masse de noms de domaine | Recherche en masse de noms de domaine" }, expected: "ignore" }];

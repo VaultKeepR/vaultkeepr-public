@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Shipping & Billing</title></head>
+<body>
+<form id="address" action="/checkout" method="POST">
+  <h3>Shipping address</h3>
+  <label for="s-first">First name</label>
+  <input type="text" id="s-first" name="s-first" autocomplete="shipping given-name" />
+  <label for="s-last">Last name</label>
+  <input type="text" id="s-last" name="s-last" autocomplete="shipping family-name" />
+  <label for="s-address">Address</label>
+  <input type="text" id="s-address" name="s-address" autocomplete="shipping address-line1" />
+  <label for="s-city">City</label>
+  <input type="text" id="s-city" name="s-city" autocomplete="shipping address-level2" />
+  <label for="s-zip">ZIP</label>
+  <input type="text" id="s-zip" name="s-zip" autocomplete="shipping postal-code" />
+  <h3>Billing address</h3>
+  <label for="b-first">First name</label>
+  <input type="text" id="b-first" name="b-first" autocomplete="billing given-name" />
+  <label for="b-last">Last name</label>
+  <input type="text" id="b-last" name="b-last" autocomplete="billing family-name" />
+  <label for="b-address">Address</label>
+  <input type="text" id="b-address" name="b-address" autocomplete="billing address-line1" />
+  <label for="b-city">City</label>
+  <input type="text" id="b-city" name="b-city" autocomplete="billing address-level2" />
+  <label for="b-zip">ZIP</label>
+  <input type="text" id="b-zip" name="b-zip" autocomplete="billing postal-code" />
+  <button type="submit">Continue</button>
+</form>
+</body></html>

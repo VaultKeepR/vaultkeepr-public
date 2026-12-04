@@ -1,0 +1,210 @@
+{
+  "timestamp": "2026-07-31T16:29:55.961Z",
+  "total": 22,
+  "detected": 22,
+  "filled": 21,
+  "matched": 22,
+  "errors": 0,
+  "results": [
+    {
+      "site": "login-simple",
+      "formType": "login",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "login-honeypot",
+      "formType": "login",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "login-shadow-dom",
+      "formType": "login",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "login-with-search-bar",
+      "formType": "login",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "login-forgot-password",
+      "formType": "unknown",
+      "detected": true,
+      "filled": false,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "login-react-controlled",
+      "formType": "login",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "login-angular-material",
+      "formType": "login",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "login-de-locale",
+      "formType": "login",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "login-false-positives",
+      "formType": "login",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "register-simple",
+      "formType": "signup",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "register-confirm-fr",
+      "formType": "signup",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "register-with-newsletter",
+      "formType": "signup",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "register-de-locale",
+      "formType": "signup",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "register-no-confirm",
+      "formType": "signup",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "cards-simple",
+      "formType": "checkout",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "cards-expiry-split",
+      "formType": "checkout",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "cards-expiry-select",
+      "formType": "checkout",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "cards-stripe-like",
+      "formType": "checkout",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "identity-simple",
+      "formType": "identity",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "identity-dob-3-selects",
+      "formType": "identity",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "identity-shipping-billing",
+      "formType": "identity",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    },
+    {
+      "site": "change-password",
+      "formType": "changePassword",
+      "detected": true,
+      "filled": true,
+      "fieldMatch": true,
+      "errors": [],
+      "retries": 0
+    }
+  ],
+  "ci": true,
+  "version": 1
+}

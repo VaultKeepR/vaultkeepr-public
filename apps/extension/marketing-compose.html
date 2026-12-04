@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { 
+    font-family: 'Inter', -apple-system, sans-serif; 
+    background: #000; 
+    color: #fff; 
+    padding: 60px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 80px;
+  }
+
+  /* ── Slide base ── */
+  .slide {
+    width: 1280px;
+    height: 800px;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  /* Subtle radial glow behind the screenshot */
+  .slide::before {
+    content: '';
+    position: absolute;
+    width: 700px;
+    height: 700px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(229, 87, 87, 0.08) 0%, transparent 70%);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 0;
+  }
+
+  .slide-headline {
+    font-size: 44px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1.1;
+    text-align: center;
+    z-index: 2;
+    background: linear-gradient(180deg, #ffffff 30%, rgba(255,255,255,0.6) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    max-width: 800px;
+  }
+
+  .slide-sub {
+    font-size: 17px;
+    color: rgba(255,255,255,0.4);
+    text-align: center;
+    max-width: 600px;
+    line-height: 1.6;
+    z-index: 2;
+    font-weight: 400;
+    letter-spacing: -0.2px;
+  }
+
+  /* Screenshot frame with glow border */
+  .slide-popup {
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 
+      0 0 0 1px rgba(255,255,255,0.06),
+      0 8px 40px rgba(0,0,0,0.8),
+      0 0 120px rgba(229, 87, 87, 0.08);
+    z-index: 2;
+  }
+  .slide-popup img {
+    display: block;
+    height: 460px;
+    width: auto;
+  }
+
+  /* Badge row */
+  .slide-badges {
+    display: flex;
+    gap: 12px;
+    z-index: 2;
+  }
+  .slide-badge {
+    padding: 6px 16px;
+    border-radius: 100px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03);
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: -0.2px;
+  }
+
+  /* ── Dual screenshot layout ── */
+  .slide-dual {
+    display: flex;
+    gap: 32px;
+    z-index: 2;
+  }
+  .slide-dual .slide-popup img {
+    height: 400px;
+  }
+  .slide-dual .slide-popup:first-child {
+    transform: rotate(-2deg) translateY(8px);
+  }
+  .slide-dual .slide-popup:last-child {
+    transform: rotate(2deg) translateY(8px);
+  }
+
+  /* Layout helpers */
+  .gap-16 { gap: 16px; display: flex; flex-direction: column; align-items: center; }
+  .gap-20 { gap: 20px; display: flex; flex-direction: column; align-items: center; }
+  .gap-24 { gap: 24px; display: flex; flex-direction: column; align-items: center; }
+  .mt-auto { margin-top: auto; }
+
+  /* ── Accent line (thin red gradient) ── */
+  .accent-line {
+    width: 60px;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #e55757, rgba(229,87,87,0.3));
+    z-index: 2;
+  }
+
+  /* ── Export toolbar ── */
+  .export-toolbar {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 100;
+  }
+  .btn-export {
+    padding: 8px 16px;
+    background: rgba(229, 87, 87, 0.85);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-export:hover { background: #e55757; transform: translateY(-1px); }
+
+  /* ── Marquee ── */
+  .marquee {
+    width: 1400px;
+    height: 560px;
+    background: #000;
+    display: flex;
+    align-items: center;
+    padding: 0 80px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .marquee::before {
+    content: '';
+    position: absolute;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(229,87,87,0.06) 0%, transparent 70%);
+    right: 20%;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .marquee-left {
+    flex: 0 0 380px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 20px;
+    z-index: 2;
+  }
+  .marquee-logo-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .marquee-logo-row img {
+    width: 56px; height: 56px; border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+  }
+  .marquee-logo-row span {
+    font-size: 36px; font-weight: 800; letter-spacing: -1px;
+  }
+  .marquee-tagline {
+    font-size: 16px; color: rgba(255,255,255,0.35); line-height: 1.6;
+  }
+  .marquee-right {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    z-index: 2;
+  }
+  .marquee-right .popup-card {
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.05), 0 20px 60px rgba(0,0,0,0.7);
+  }
+  .marquee-right .popup-card img {
+    display: block;
+    height: 380px;
+    width: auto;
+  }
+  .marquee-badges-row {
+    position: absolute;
+    bottom: 30px;
+    left: 0; right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    z-index: 2;
+  }
+
+  /* ── Large promo ── */
+  .large-promo {
+    width: 920px;
+    height: 680px;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .large-promo::before {
+    content: '';
+    position: absolute;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(229,87,87,0.1) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .large-promo-logo { 
+    width: 120px; height: 120px; border-radius: 28px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 80px rgba(229,87,87,0.1);
+    z-index: 2;
+  }
+  .large-promo h1 { 
+    font-size: 56px; font-weight: 800; letter-spacing: -2px;
+    background: linear-gradient(180deg, #fff 30%, rgba(255,255,255,0.7) 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    z-index: 2;
+  }
+  .large-promo .tagline { 
+    font-size: 20px; color: rgba(255,255,255,0.35); z-index: 2; letter-spacing: -0.3px;
+  }
+  .large-promo .features {
+    display: flex; gap: 32px; margin-top: 24px;
+    font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.45);
+    z-index: 2;
+  }
+  .large-promo .cws {
+    position: absolute; bottom: 36px;
+    font-size: 12px; color: rgba(255,255,255,0.2);
+    letter-spacing: 2px; text-transform: uppercase;
+    z-index: 2;
+  }
+
+  /* ── Small promo ── */
+  .small-promo {
+    width: 440px;
+    height: 280px;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    overflow: hidden;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .small-promo::before {
+    content: '';
+    position: absolute;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(229,87,87,0.08) 0%, transparent 70%);
+    left: 20%; top: 50%; transform: translateY(-50%);
+  }
+  .small-promo img { 
+    width: 80px; height: 80px; border-radius: 18px; 
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    z-index: 2;
+  }
+  .small-promo-text { z-index: 2; }
+  .small-promo-text h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+  .small-promo-text p { font-size: 14px; color: rgba(255,255,255,0.35); margin-top: 4px; }
+</style>
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+</head>
+<body>
+
+<!-- ============ SLIDE 1: Vault List ============ -->
+<div class="slide" id="slide-1" style="position:relative">
+  <div class="export-toolbar" data-html2canvas-ignore><button class="btn-export" onclick="exportSection('slide-1', 'store_01_vault')">Export</button></div>
+  <div class="gap-24">
+    <div class="accent-line"></div>
+    <h1 class="slide-headline">Every Password.<br>One Vault.</h1>
+    <p class="slide-sub">Keep all your accounts safe in one place. Find any login in seconds.</p>
+    <div class="slide-popup" style="margin-top: 8px;">
+      <img src="marketing-screenshots/vault_list_en.png" alt="">
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 2: GitHub TOTP ============ -->
+<div class="slide" id="slide-2" style="position:relative">
+  <div class="export-toolbar" data-html2canvas-ignore><button class="btn-export" onclick="exportSection('slide-2', 'store_02_totp')">Export</button></div>
+  <div class="gap-24">
+    <div class="accent-line"></div>
+    <h1 class="slide-headline">2FA Built Right In</h1>
+    <p class="slide-sub">Stop juggling authenticator apps. Your verification codes live right next to your passwords.</p>
+    <div class="slide-popup" style="margin-top: 8px;">
+      <img src="marketing-screenshots/detail_github_en.png" alt="">
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 3: Dual view ============ -->
+<div class="slide" id="slide-3" style="position:relative">
+  <div class="export-toolbar" data-html2canvas-ignore><button class="btn-export" onclick="exportSection('slide-3', 'store_03_dual')">Export</button></div>
+  <div class="gap-20">
+    <div class="accent-line"></div>
+    <h1 class="slide-headline">Browse. Click. Autofill.</h1>
+    <p class="slide-sub">See everything at a glance. Tap any account to reveal its details instantly.</p>
+    <div class="slide-dual" style="margin-top: 8px;">
+      <div class="slide-popup"><img src="marketing-screenshots/vault_list_en.png" alt=""></div>
+      <div class="slide-popup"><img src="marketing-screenshots/detail_binance_en.png" alt=""></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 4: Security ============ -->
+<div class="slide" id="slide-4" style="position:relative">
+  <div class="export-toolbar" data-html2canvas-ignore><button class="btn-export" onclick="exportSection('slide-4', 'store_04_security')">Export</button></div>
+  <div class="gap-24">
+    <div class="accent-line"></div>
+    <h1 class="slide-headline">Zero Knowledge.<br>Zero Compromise.</h1>
+    <p class="slide-sub">Only you can see your data. Not us, not hackers, not anyone. Ever.</p>
+    <div class="slide-popup" style="margin-top: 8px;">
+      <img src="marketing-screenshots/lockview_en.png" alt="">
+    </div>
+    <div class="slide-badges" style="margin-top: 12px;">
+      <div class="slide-badge">End-to-end encrypted</div>
+      <div class="slide-badge">Offline-first</div>
+      <div class="slide-badge">No cloud account needed</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SLIDE 5: Settings + Landing ============ -->
+<div class="slide" id="slide-5" style="position:relative">
+  <div class="export-toolbar" data-html2canvas-ignore><button class="btn-export" onclick="exportSection('slide-5', 'store_05_control')">Export</button></div>
+  <div class="gap-20">
+    <div class="accent-line"></div>
+    <h1 class="slide-headline">Your Data. Your Rules.</h1>
+    <p class="slide-sub">Customize everything. Sync between devices without trusting a third party.</p>
+    <div class="slide-dual" style="margin-top: 8px;">
+      <div class="slide-popup"><img src="marketing-screenshots/settings_en.png" alt=""></div>
+      <div class="slide-popup"><img src="marketing-screenshots/lockview_en.png" alt=""></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MARQUEE 1400x560 ============ -->
+<div class="marquee" id="marquee" style="position:relative">
+  <div class="export-toolbar" data-html2canvas-ignore><button class="btn-export" onclick="exportSection('marquee', 'store_marquee')">Export</button></div>
+  <div class="marquee-left">
+    <div class="marquee-logo-row">
+      <img src="icons/icon128.png" alt="">
+      <span>VaultKeepR</span>
+    </div>
+    <p class="marquee-tagline">Decentralized. Private. Yours.</p>
+  </div>
+  <div class="marquee-right">
+    <div class="popup-card"><img src="marketing-screenshots/vault_list_en.png" alt=""></div>
+    <div class="popup-card"><img src="marketing-screenshots/detail_github_en.png" alt=""></div>
+  </div>
+  <div class="marquee-badges-row">
+    <div class="slide-badge">End-to-end encrypted</div>
+    <div class="slide-badge">Cross-device sync</div>
+    <div class="slide-badge">Built-in 2FA</div>
+    <div class="slide-badge">Open source</div>
+  </div>
+</div>
+
+<!-- ============ LARGE PROMO 920x680 ============ -->
+<div class="large-promo" id="large-promo" style="position:relative">
+  <div class="export-toolbar" data-html2canvas-ignore><button class="btn-export" onclick="exportSection('large-promo', 'store_promo_large')">Export</button></div>
+  <img class="large-promo-logo" src="icons/icon128.png" alt="">
+  <h1>VaultKeepR</h1>
+  <p class="tagline">Decentralized. Private. Yours.</p>
+  <div class="features">
+    <span>Encrypted</span>
+    <span>Sync</span>
+    <span>2FA</span>
+    <span>Private</span>
+  </div>
+  <p class="cws">Available on Chrome Web Store</p>
+</div>
+
+<!-- ============ SMALL PROMO 440x280 ============ -->
+<div class="small-promo" id="small-promo" style="position:relative">
+  <div class="export-toolbar" data-html2canvas-ignore><button class="btn-export" onclick="exportSection('small-promo', 'store_promo_small')">Export</button></div>
+  <img src="icons/icon128.png" alt="">
+  <div class="small-promo-text">
+    <h2>VaultKeepR</h2>
+    <p>Decentralized. Private. Yours.</p>
+  </div>
+</div>
+
+<script>
+  async function exportSection(id, filename) {
+    const el = document.getElementById(id);
+    const btn = event.target;
+    btn.innerText = '...';
+    btn.disabled = true;
+    try {
+      const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#000000' });
+      const link = document.createElement('a');
+      link.download = filename + '.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      console.error('Export failed:', err);
+    } finally {
+      btn.innerText = 'Export';
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>

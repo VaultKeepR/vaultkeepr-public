@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VaultKeepR Extension Demo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --vk-bg: #0c0808; --vk-bg-subtle: #120c0c; --vk-surface: #181111; --vk-surface-hover: #221818;
+      --vk-surface-active: #2a1e1e;
+      --vk-border: rgba(255,255,255,0.08); --vk-border-focus: rgba(212,77,77,0.5);
+      --vk-text: #ffffff; --vk-text-muted: #b5a8a8;
+      --vk-accent: #e55757; --vk-accent-hover: #f06a6a; --vk-accent-glow: rgba(229,87,87,0.25);
+      --vk-accent-soft: rgba(229,87,87,0.12);
+      --vk-success: #34d399; --vk-warning: #fbbf24;
+      --vk-radius: 16px; --vk-radius-sm: 12px; --vk-radius-pill: 999px;
+      --vk-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, system-ui, sans-serif;
+      background: #111118; display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; -webkit-font-smoothing: antialiased;
+      cursor: none;
+    }
+    .demo-frame {
+      width: 640px; height: 600px; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.06);
+      display: flex; flex-direction: column; position: relative;
+      background-color: var(--vk-bg);
+      background-image:
+        radial-gradient(ellipse 100% 70% at 50% -25%, rgba(212,77,77,0.14) 0%, transparent 52%),
+        radial-gradient(ellipse 40% 35% at 100% 50%, rgba(80,30,30,0.1) 0%, transparent 45%),
+        linear-gradient(168deg, #0f0a0a 0%, #151010 42%, #1a1212 65%, #0b0808 100%);
+      color: var(--vk-text); font-size: 13px; line-height: 1.5;
+    }
+    /* ── Custom macOS cursor ── */
+    #cursor {
+      position: fixed; top: 0; left: 0; width: 20px; height: 28px;
+      pointer-events: none; z-index: 100000;
+      transform: translate(0, 0);
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+      transition: none;
+    }
+    /* ── Header ── */
+    .header {
+      padding: 16px 20px; flex-shrink: 0; display: flex; align-items: center; gap: 12px;
+      background: rgba(12,8,8,0.65); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.2); position: relative; z-index: 10;
+    }
+    .logo {
+      width: 38px; height: 38px; border-radius: var(--vk-radius-sm);
+      background: linear-gradient(135deg, var(--vk-accent) 0%, #a63131 100%);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 4px 16px var(--vk-accent-glow), inset 0 1.5px 0 rgba(255,255,255,0.2);
+    }
+    .logo svg { color: white; width: 22px; height: 22px; }
+    .search-wrap { flex: 1; position: relative; }
+    .search-input {
+      width: 100%; padding: 10px 14px 10px 38px; border: 1px solid transparent;
+      border-radius: var(--vk-radius); font-size: 14px; font-weight: 400;
+      background: rgba(255,255,255,0.04); color: var(--vk-text);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.2); outline: none;
+      font-family: inherit; transition: all 0.25s var(--vk-ease);
+    }
+    .search-input::placeholder { color: var(--vk-text-muted); }
+    .search-input:focus { background: rgba(255,255,255,0.08); border-color: var(--vk-border-focus); box-shadow: 0 0 0 3px var(--vk-accent-soft); }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--vk-text-muted); }
+    .btn-icon {
+      width: 38px; height: 38px; border: 1px solid transparent; border-radius: var(--vk-radius-sm);
+      background: transparent; color: var(--vk-text-muted); cursor: none;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      transition: all 0.2s var(--vk-ease);
+    }
+    .btn-icon:hover { background: rgba(255,255,255,0.06); color: var(--vk-text); border-color: rgba(255,255,255,0.08); }
+    .btn-save { width: 38px; height: 38px; border-radius: var(--vk-radius-sm); border: 1px solid rgba(255,255,255,0.05); background: rgba(255,255,255,0.05); color: var(--vk-text); cursor: none; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s var(--vk-ease); }
+    .btn-save:hover { background: rgba(255,255,255,0.09); }
+    /* ── Main layout ── */
+    .main { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+    /* ── List pane ── */
+    .list-pane {
+      width: 260px; min-width: 260px; flex-shrink: 0;
+      border-right: 1px solid var(--vk-border); display: flex; flex-direction: column; overflow: hidden;
+      background: linear-gradient(180deg, var(--vk-surface) 0%, var(--vk-bg-subtle) 100%);
+    }
+    .group-tabs {
+      flex-shrink: 0; display: flex; background: rgba(0,0,0,0.4); padding: 4px;
+      border-radius: var(--vk-radius-sm); margin: 14px 14px 8px; border: 1px solid rgba(255,255,255,0.05);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+    }
+    .group-tab {
+      flex: 1; padding: 6px 4px; font-size: 11px; white-space: nowrap; font-weight: 500;
+      border-radius: 8px; border: none; background: transparent; color: var(--vk-text-muted);
+      cursor: none; text-align: center; transition: all 0.2s var(--vk-ease); font-family: inherit;
+    }
+    .group-tab:hover { color: var(--vk-text); }
+    .group-tab.active { background: var(--vk-surface-hover); color: var(--vk-text); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .list-filter-row { display: flex; padding: 6px 14px 10px; }
+    .list-sort-select { flex: 1; padding: 4px 8px; font-size: 11px; border-radius: var(--vk-radius-sm); border: 1px solid var(--vk-border); background: var(--vk-surface-hover); color: var(--vk-text-muted); font-family: inherit; }
+    .entries-list { flex: 1; overflow-y: auto; overflow-x: hidden; scroll-behavior: smooth; }
+    .list-section-title { font-size: 11px; font-weight: 600; color: var(--vk-text-muted); padding: 4px 14px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .list-item {
+      padding: 12px 14px; margin: 0 12px 6px; border-radius: var(--vk-radius-sm);
+      display: flex; align-items: center; gap: 12px; cursor: none;
+      background: transparent; border: 1px solid transparent; transition: all 0.25s var(--vk-ease);
+    }
+    .list-item:hover { background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.05); transform: translateX(2px); }
+    .list-item.selected { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.1); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .list-item-icon {
+      width: 44px; height: 44px; background: rgba(255,255,255,0.05); border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.08); overflow: hidden;
+    }
+    .list-item-icon img { width: 24px; height: 24px; border-radius: 6px; }
+    .letter-avatar { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #fff; }
+    .list-item-text { min-width: 0; }
+    .list-item-title { font-weight: 500; color: var(--vk-text); font-size: 14px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .list-item-sub { font-size: 13px; color: var(--vk-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }
+    .list-item.selected .list-item-title { color: #fff; }
+    /* ── Detail pane ── */
+    .detail-pane { flex: 1; min-width: 0; padding: 24px 28px; display: flex; flex-direction: column; overflow-y: auto; background: linear-gradient(160deg, var(--vk-surface) 0%, var(--vk-bg) 100%); transition: opacity 0.2s; scroll-behavior: smooth; }
+    .detail-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .detail-title { font-size: 20px; font-weight: 700; color: var(--vk-text); letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+    .detail-header-actions { display: flex; gap: 6px; }
+    .detail-header-actions button { width: 34px; height: 34px; border-radius: var(--vk-radius-sm); background: rgba(255,255,255,0.04); color: var(--vk-text-muted); border: 1px solid transparent; display: flex; align-items: center; justify-content: center; cursor: none; transition: all 0.2s; }
+    .detail-header-actions button:hover { background: rgba(255,255,255,0.08); color: var(--vk-text); border-color: rgba(255,255,255,0.1); }
+    .detail-group { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: var(--vk-radius); margin-bottom: 24px; }
+    .detail-field { padding: 14px 18px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.2s; }
+    .detail-field:last-child { border-bottom: none; }
+    .detail-field:hover { background: rgba(255,255,255,0.02); }
+    .detail-field-icon { color: var(--vk-text-muted); flex-shrink: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+    .detail-field-content { flex: 1; min-width: 0; }
+    .detail-field-label { font-size: 11px; font-weight: 500; color: var(--vk-text-muted); margin-bottom: 2px; }
+    .detail-field-value { font-size: 14px; color: var(--vk-text); font-weight: 500; word-break: break-all; line-height: 1.4; }
+    .detail-field-value.masked { font-family: monospace; letter-spacing: 2px; }
+    .detail-field-actions { display: flex; gap: 6px; }
+    .btn-copy { padding: 6px 12px; font-size: 12px; border: 1px solid var(--vk-border); border-radius: var(--vk-radius-sm); background: transparent; color: var(--vk-text-muted); cursor: none; transition: all 0.2s; font-family: inherit; }
+    .btn-copy:hover { border-color: var(--vk-accent); color: var(--vk-accent); }
+    .btn-fill {
+      flex: 1; min-width: 140px; padding: 14px 24px;
+      background: linear-gradient(135deg, var(--vk-accent) 0%, #ba3a3a 100%);
+      border: none; border-radius: var(--vk-radius); color: white; font-weight: 600; font-size: 14px;
+      cursor: none; display: flex; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 8px 24px var(--vk-accent-glow); transition: all 0.25s var(--vk-ease); font-family: inherit;
+    }
+    .btn-fill:hover { transform: translateY(-1px); box-shadow: 0 12px 32px var(--vk-accent-glow); }
+    .btn-launch {
+      padding: 14px 20px; border: 1px solid var(--vk-border); border-radius: var(--vk-radius);
+      background: rgba(255,255,255,0.04); color: var(--vk-text-muted); font-weight: 500; font-size: 14px;
+      cursor: none; display: flex; align-items: center; gap: 8px; transition: all 0.2s; font-family: inherit;
+    }
+    .btn-launch:hover { background: rgba(255,255,255,0.08); color: var(--vk-text); }
+    .action-bar { display: flex; gap: 10px; margin-top: 18px; }
+    /* ── TOTP ring ── */
+    .totp-ring { position: relative; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; margin-right: 12px; }
+    .totp-ring svg { transform: rotate(-90deg); position: absolute; top: 0; left: 0; }
+    .totp-ring .totp-num { position: relative; z-index: 2; font-size: 10px; font-weight: 600; color: var(--vk-text-muted); }
+    .copy-menu-wrap { position: relative; }
+    .copy-menu-btn { width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid var(--vk-border); border-radius: var(--vk-radius-sm); background: transparent; color: var(--vk-text-muted); cursor: none; }
+
+    /* ── Settings overlay ── */
+    .settings-overlay {
+      position: absolute; inset: 0; z-index: 50;
+      background: var(--vk-bg);
+      background-image: linear-gradient(168deg, #0f0a0a 0%, #151010 42%, #1a1212 65%, #0b0808 100%);
+      display: none; flex-direction: column; overflow: hidden;
+    }
+    .settings-overlay.visible { display: flex; }
+    .settings-header {
+      padding: 16px 20px; display: flex; align-items: center; gap: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.04); background: rgba(12,8,8,0.65);
+      backdrop-filter: blur(12px); flex-shrink: 0;
+    }
+    .settings-back { width: 34px; height: 34px; border: none; background: rgba(255,255,255,0.06); border-radius: var(--vk-radius-sm); color: var(--vk-text-muted); cursor: none; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+    .settings-back:hover { background: rgba(255,255,255,0.1); color: var(--vk-text); }
+    .settings-title { font-size: 18px; font-weight: 700; color: var(--vk-text); }
+    .settings-body { flex: 1; overflow-y: auto; padding: 24px; }
+    .settings-section { margin-bottom: 28px; }
+    .settings-section-title { font-size: 11px; font-weight: 600; color: var(--vk-text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+    .settings-card { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: var(--vk-radius); }
+    .settings-row {
+      padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.15s;
+    }
+    .settings-row:last-child { border-bottom: none; }
+    .settings-row:hover { background: rgba(255,255,255,0.02); }
+    .settings-row-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .settings-row-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .settings-row-text { min-width: 0; }
+    .settings-row-label { font-size: 14px; font-weight: 500; color: var(--vk-text); }
+    .settings-row-desc { font-size: 12px; color: var(--vk-text-muted); margin-top: 2px; }
+    /* Toggle */
+    .toggle { width: 44px; height: 24px; border-radius: 12px; border: none; cursor: none; position: relative; flex-shrink: 0; transition: background 0.25s; padding: 0; }
+    .toggle.on { background: var(--vk-accent); }
+    .toggle.off { background: rgba(255,255,255,0.12); }
+    .toggle::after { content: ''; position: absolute; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: left 0.2s var(--vk-ease); }
+    .toggle.on::after { left: 23px; }
+    .toggle.off::after { left: 3px; }
+    /* Badge */
+    .settings-badge { padding: 4px 10px; border-radius: var(--vk-radius-pill); font-size: 11px; font-weight: 600; }
+    .badge-green { background: rgba(52,211,153,0.15); color: var(--vk-success); }
+    .badge-yellow { background: rgba(251,191,36,0.15); color: var(--vk-warning); }
+    /* Wallet address */
+    .wallet-addr { font-family: monospace; font-size: 12px; color: var(--vk-text-muted); background: rgba(255,255,255,0.04); padding: 6px 12px; border-radius: 8px; margin-top: 10px; display: flex; align-items: center; gap: 8px; }
+    .wallet-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--vk-success); flex-shrink: 0; }
+
+    /* ── Password generator overlay ── */
+    .generator-overlay {
+      position: absolute; inset: 0; z-index: 50;
+      background: var(--vk-bg);
+      background-image: linear-gradient(168deg, #0f0a0a 0%, #151010 42%, #1a1212 65%, #0b0808 100%);
+      display: none; flex-direction: column; overflow: hidden;
+    }
+    .generator-overlay.visible { display: flex; }
+    .gen-body { flex: 1; padding: 24px 28px; overflow-y: auto; }
+    .gen-password-display {
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: var(--vk-radius);
+      padding: 20px 24px; margin-bottom: 24px; text-align: center; position: relative;
+    }
+    .gen-password-text { font-family: 'Courier New', monospace; font-size: 20px; font-weight: 600; color: var(--vk-text); letter-spacing: 1px; word-break: break-all; line-height: 1.5; }
+    .gen-password-text .char-upper { color: var(--vk-accent); }
+    .gen-password-text .char-num { color: var(--vk-success); }
+    .gen-password-text .char-sym { color: var(--vk-warning); }
+    .gen-strength { display: flex; gap: 4px; margin-top: 14px; }
+    .gen-strength-bar { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.08); }
+    .gen-strength-bar.filled { background: var(--vk-success); }
+    .gen-strength-label { display: flex; justify-content: space-between; margin-top: 6px; }
+    .gen-strength-label span:first-child { font-size: 11px; color: var(--vk-text-muted); }
+    .gen-strength-label span:last-child { font-size: 11px; font-weight: 600; color: var(--vk-success); }
+    .gen-option { padding: 14px 0; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .gen-option:last-child { border-bottom: none; }
+    .gen-option-label { font-size: 14px; color: var(--vk-text); }
+    .gen-slider-wrap { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 8px; }
+    .gen-slider { flex: 1; -webkit-appearance: none; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.12); outline: none; }
+    .gen-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--vk-accent); cursor: none; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+    .gen-slider-val { font-size: 16px; font-weight: 600; color: var(--vk-accent); min-width: 28px; text-align: center; }
+    .gen-actions { display: flex; gap: 10px; margin-top: 24px; }
+    .gen-actions .btn-fill { flex: 1; }
+    .gen-actions .btn-copy { flex: 0 0 auto; padding: 14px 20px; font-size: 14px; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <!-- macOS cursor SVG -->
+  <svg id="cursor" viewBox="0 0 20 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M1 1L1 21.5L5.5 17L10 26L13 24.5L8.5 15.5L14.5 15.5L1 1Z" fill="white" stroke="black" stroke-width="1.2" stroke-linejoin="round"/>
+  </svg>
+
+  <div class="demo-frame" id="demo">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="10" r="2"/><path d="M12 12v3"/></svg>
+      </div>
+      <div class="search-wrap">
+        <span class="search-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg></span>
+        <input class="search-input" placeholder="Search my vault…" type="text" id="searchInput">
+      </div>
+      <button class="btn-icon" id="btnSettings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button class="btn-save" title="Save to IPFS"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17,21 17,13 7,13 7,21"/><polyline points="7,3 7,8 15,8"/></svg></button>
+      <button class="btn-icon" id="btnAdd" title="Add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+    </div>
+
+    <!-- Main vault view -->
+    <div class="main" id="mainView">
+      <div class="list-pane">
+        <div class="group-tabs">
+          <button class="group-tab active" id="tabLogins">Logins (8)</button>
+          <button class="group-tab" id="tabCards">Cards (2)</button>
+          <button class="group-tab" id="tabNotes">Notes (3)</button>
+          <button class="group-tab" id="tabId">Identity (1)</button>
+        </div>
+        <div class="list-filter-row">
+          <select class="list-sort-select"><option>Default</option><option>Most used</option><option>Recently used</option></select>
+        </div>
+        <div class="entries-list" id="entriesList"></div>
+      </div>
+      <div class="detail-pane" id="detailPane"></div>
+    </div>
+
+    <!-- Settings overlay -->
+    <div class="settings-overlay" id="settingsOverlay">
+      <div class="settings-header">
+        <button class="settings-back" id="settingsBack"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15,18 9,12 15,6"/></svg></button>
+        <div class="settings-title">Settings</div>
+      </div>
+      <div class="settings-body">
+        <!-- Wallet -->
+        <div class="settings-section">
+          <div class="settings-section-title">Wallet</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <div class="settings-row-icon" style="background:rgba(52,211,153,0.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4h-4z"/></svg></div>
+                <div class="settings-row-text">
+                  <div class="settings-row-label">Connected Wallet</div>
+                  <div class="settings-row-desc">MetaMask</div>
+                </div>
+              </div>
+              <span class="settings-badge badge-green">Connected</span>
+            </div>
+            <div class="settings-row" style="padding-top:0">
+              <div class="wallet-addr"><span class="wallet-dot"></span>0x7a2F…b94E</div>
+            </div>
+          </div>
+        </div>
+        <!-- Storage -->
+        <div class="settings-section">
+          <div class="settings-section-title">Storage & Sync</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <div class="settings-row-icon" style="background:rgba(99,102,241,0.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+                <div class="settings-row-text">
+                  <div class="settings-row-label">IPFS Backup</div>
+                  <div class="settings-row-desc">Last sync: 2 min ago</div>
+                </div>
+              </div>
+              <span class="settings-badge badge-green">Active</span>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <div class="settings-row-icon" style="background:var(--vk-accent-soft)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--vk-accent)" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+                <div class="settings-row-text">
+                  <div class="settings-row-label">Base Chain</div>
+                  <div class="settings-row-desc">Vault hash on-chain</div>
+                </div>
+              </div>
+              <span class="settings-badge badge-green">Verified</span>
+            </div>
+          </div>
+        </div>
+        <!-- Security -->
+        <div class="settings-section">
+          <div class="settings-section-title">Security</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <div class="settings-row-icon" style="background:rgba(251,191,36,0.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+                <div class="settings-row-text">
+                  <div class="settings-row-label">Auto-lock</div>
+                  <div class="settings-row-desc">Lock after 5 minutes</div>
+                </div>
+              </div>
+              <button class="toggle on" id="toggleAutoLock"></button>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <div class="settings-row-icon" style="background:rgba(52,211,153,0.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                <div class="settings-row-text">
+                  <div class="settings-row-label">Auto-fill</div>
+                  <div class="settings-row-desc">Fill credentials on page load</div>
+                </div>
+              </div>
+              <button class="toggle on" id="toggleAutofill"></button>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <div class="settings-row-icon" style="background:rgba(99,102,241,0.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+                <div class="settings-row-text">
+                  <div class="settings-row-label">Clipboard timeout</div>
+                  <div class="settings-row-desc">Clear after 30 seconds</div>
+                </div>
+              </div>
+              <button class="toggle on" id="toggleClipboard"></button>
+            </div>
+          </div>
+        </div>
+        <!-- About -->
+        <div class="settings-section">
+          <div class="settings-section-title">About</div>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <div class="settings-row-text"><div class="settings-row-label">Version</div></div>
+              </div>
+              <span style="color:var(--vk-text-muted);font-size:13px">1.0.0</span>
+            </div>
+            <div class="settings-row">
+              <div class="settings-row-left">
+                <div class="settings-row-text"><div class="settings-row-label">Encryption</div></div>
+              </div>
+              <span style="color:var(--vk-text-muted);font-size:13px">XChaCha20-Poly1305</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Password generator overlay -->
+    <div class="generator-overlay" id="generatorOverlay">
+      <div class="settings-header">
+        <button class="settings-back" id="genBack"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15,18 9,12 15,6"/></svg></button>
+        <div class="settings-title">Password Generator</div>
+      </div>
+      <div class="gen-body">
+        <div class="gen-password-display">
+          <div class="gen-password-text" id="genPassword"></div>
+          <div class="gen-strength"><div class="gen-strength-bar filled"></div><div class="gen-strength-bar filled"></div><div class="gen-strength-bar filled"></div><div class="gen-strength-bar filled"></div><div class="gen-strength-bar filled"></div></div>
+          <div class="gen-strength-label"><span>Strength</span><span id="genStrengthText">Very Strong</span></div>
+        </div>
+        <div>
+          <div class="gen-option">
+            <span class="gen-option-label">Length</span>
+          </div>
+          <div class="gen-slider-wrap">
+            <input type="range" class="gen-slider" id="genLength" min="8" max="64" value="24">
+            <span class="gen-slider-val" id="genLengthVal">24</span>
+          </div>
+          <div class="gen-option">
+            <span class="gen-option-label">Uppercase (A-Z)</span>
+            <button class="toggle on" id="genUpper"></button>
+          </div>
+          <div class="gen-option">
+            <span class="gen-option-label">Numbers (0-9)</span>
+            <button class="toggle on" id="genNumbers"></button>
+          </div>
+          <div class="gen-option">
+            <span class="gen-option-label">Symbols (!@#$)</span>
+            <button class="toggle on" id="genSymbols"></button>
+          </div>
+        </div>
+        <div class="gen-actions">
+          <button class="btn-fill" id="genRegenerate"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Regenerate</button>
+          <button class="btn-copy" style="padding:14px 20px;font-size:14px" id="genCopy">Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── Cursor ──
+    const cursor = document.getElementById('cursor');
+    document.addEventListener('mousemove', e => {
+      cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+    });
+
+    // ── Vault data ──
+    const MOCK_ENTRIES = [
+      { id: 1, url: "https://github.com", username: "dev@vaultkeepr.xyz", password: "Gh$ecure!2026xQ", favicon: "https://www.google.com/s2/favicons?sz=64&domain=github.com", site: "GitHub", totp: true },
+      { id: 2, url: "https://mail.google.com", username: "team@vaultkeepr.xyz", password: "Gm@ilP4ss#Str0ng", favicon: "https://www.google.com/s2/favicons?sz=64&domain=google.com", site: "Google" },
+      { id: 3, url: "https://app.netlify.com", username: "deploy@vaultkeepr.xyz", password: "N3tl!fy_D3pl0y!", favicon: "https://www.google.com/s2/favicons?sz=64&domain=netlify.com", site: "Netlify" },
+      { id: 4, url: "https://twitter.com", username: "@vaultkeepr", password: "Tw!tter_S3cur3!", favicon: "https://www.google.com/s2/favicons?sz=64&domain=twitter.com", site: "X (Twitter)" },
+      { id: 5, url: "https://vercel.com", username: "admin@vaultkeepr.xyz", password: "V3rc3l!C10ud#", favicon: "https://www.google.com/s2/favicons?sz=64&domain=vercel.com", site: "Vercel" },
+      { id: 6, url: "https://notion.so", username: "dev@vaultkeepr.xyz", password: "N0t!0n_T3am#", favicon: "https://www.google.com/s2/favicons?sz=64&domain=notion.so", site: "Notion" },
+      { id: 7, url: "https://discord.com", username: "vault_keeper", password: "D!sc0rd_C0mm#", favicon: "https://www.google.com/s2/favicons?sz=64&domain=discord.com", site: "Discord" },
+      { id: 8, url: "https://aws.amazon.com", username: "ops@vaultkeepr.xyz", password: "4WS_Cl0ud!2026", favicon: "https://www.google.com/s2/favicons?sz=64&domain=aws.amazon.com", site: "AWS" },
+    ];
+    let selectedId = 1;
+
+    function renderList() {
+      const list = document.getElementById("entriesList");
+      list.innerHTML = '<div class="list-section-title">All credentials</div>';
+      MOCK_ENTRIES.forEach(e => {
+        const hue = e.site.split("").reduce((a,c) => a + c.charCodeAt(0), 0) % 360;
+        const item = document.createElement("div");
+        item.className = "list-item" + (e.id === selectedId ? " selected" : "");
+        item.setAttribute("data-id", e.id);
+        item.onclick = () => { selectedId = e.id; renderList(); renderDetail(); };
+        item.innerHTML = `
+          <div class="list-item-icon">
+            <img src="${e.favicon}" alt="" width="24" height="24" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'">
+            <span class="letter-avatar" style="display:none;background:hsl(${hue},50%,30%)">${e.site[0]}</span>
+          </div>
+          <div class="list-item-text">
+            <div class="list-item-title">${e.site}</div>
+            <div class="list-item-sub">${e.username}</div>
+          </div>`;
+        list.appendChild(item);
+      });
+    }
+
+    function renderDetail() {
+      const e = MOCK_ENTRIES.find(x => x.id === selectedId);
+      if (!e) return;
+      const pane = document.getElementById("detailPane");
+      const totpHtml = e.totp ? `
+        <div class="detail-field">
+          <div class="detail-field-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+          <div class="detail-field-content">
+            <div class="detail-field-label">2FA Code</div>
+            <div class="detail-field-value" style="font-family:monospace;font-size:16px;color:var(--vk-accent);letter-spacing:3px">482 917</div>
+          </div>
+          <div class="totp-ring">
+            <svg width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="none" stroke="var(--vk-border)" stroke-width="2.5"/><circle cx="14" cy="14" r="12" fill="none" stroke="var(--vk-accent)" stroke-width="2.5" stroke-dasharray="75.4" stroke-dashoffset="25" stroke-linecap="round"/></svg>
+            <span class="totp-num">20</span>
+          </div>
+          <button class="btn-copy">Copy</button>
+        </div>` : "";
+
+      pane.innerHTML = `
+        <div class="detail-header">
+          <div class="detail-title">${e.site}</div>
+          <div class="detail-header-actions">
+            <button title="Edit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            <button title="Delete"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+            <div class="copy-menu-wrap"><button class="copy-menu-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></div>
+          </div>
+        </div>
+        <div class="detail-section">
+          <div class="detail-group">
+            <div class="detail-field">
+              <div class="detail-field-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+              <div class="detail-field-content"><div class="detail-field-label">Username</div><div class="detail-field-value">${e.username}</div></div>
+              <button class="btn-copy">Copy</button>
+            </div>
+            <div class="detail-field">
+              <div class="detail-field-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></div>
+              <div class="detail-field-content"><div class="detail-field-label">Password</div><div class="detail-field-value masked">••••••••••</div></div>
+              <div class="detail-field-actions">
+                <button class="btn-copy">Copy</button>
+                <button class="btn-copy" style="padding:6px" id="btnTogglePw"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+            </div>
+            ${totpHtml}
+            <div class="detail-field">
+              <div class="detail-field-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+              <div class="detail-field-content"><div class="detail-field-label">Website</div><div class="detail-field-value">${e.url}</div></div>
+              <button class="btn-copy">Copy</button>
+            </div>
+          </div>
+        </div>
+        <div class="action-bar">
+          <button class="btn-fill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Auto-fill</button>
+          <button class="btn-launch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15,3 21,3 21,9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Open site</button>
+        </div>`;
+    }
+
+    // ── Settings ──
+    document.getElementById('btnSettings').onclick = () => {
+      document.getElementById('settingsOverlay').classList.add('visible');
+    };
+    document.getElementById('settingsBack').onclick = () => {
+      document.getElementById('settingsOverlay').classList.remove('visible');
+    };
+    // Toggle buttons
+    document.querySelectorAll('.toggle').forEach(t => {
+      t.onclick = () => t.classList.toggle('on') || t.classList.toggle('off');
+    });
+
+    // ── Password generator ──
+    function generatePassword(len = 24) {
+      const chars = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789!@#$%&*-_=+';
+      let pw = '';
+      for (let i = 0; i < len; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+      return pw;
+    }
+    function colorizePassword(pw) {
+      return pw.split('').map(c => {
+        if (/[A-Z]/.test(c)) return `<span class="char-upper">${c}</span>`;
+        if (/[0-9]/.test(c)) return `<span class="char-num">${c}</span>`;
+        if (/[^a-zA-Z0-9]/.test(c)) return `<span class="char-sym">${c}</span>`;
+        return c;
+      }).join('');
+    }
+    function refreshGenerator() {
+      const len = parseInt(document.getElementById('genLength').value);
+      document.getElementById('genLengthVal').textContent = len;
+      const pw = generatePassword(len);
+      document.getElementById('genPassword').innerHTML = colorizePassword(pw);
+    }
+    document.getElementById('btnAdd').onclick = () => {
+      document.getElementById('generatorOverlay').classList.add('visible');
+      refreshGenerator();
+    };
+    document.getElementById('genBack').onclick = () => {
+      document.getElementById('generatorOverlay').classList.remove('visible');
+    };
+    document.getElementById('genLength').oninput = refreshGenerator;
+    document.getElementById('genRegenerate').onclick = refreshGenerator;
+
+    // ── Search ──
+    document.getElementById("searchInput").addEventListener("input", function(e) {
+      const q = e.target.value.toLowerCase();
+      document.querySelectorAll(".list-item").forEach(item => {
+        item.style.display = item.textContent.toLowerCase().includes(q) ? "flex" : "none";
+      });
+    });
+
+    // ── Init ──
+    renderList();
+    renderDetail();
+  </script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { generateRecoveryCode } from "@vaultkeepr/core";
+
+const state = vi.hoisted(() => ({
+  deviceKey: null as string | null,
+  cached: [] as string[],
+}));
+const sync = vi.hoisted(() => ({
+  pull: { ok: true } as { ok: boolean; error?: string },
+  push: { ok: true, skipped: true } as { ok: boolean; error?: string; skipped?: boolean },
+}));
+
+vi.mock("../../background-src/storage.js", () => ({
+  getStoredSecretKey: vi.fn(async () => state.deviceKey),
+  cacheSecretKeyInSession: vi.fn(async (sk: string) => {
+    state.cached.push(sk);
+  }),
+}));
+
+vi.mock("../../background-src/vault-sync.js", () => ({
+  getApiOrigin: vi.fn(async () => "https://app.test"),
+  pollCidAndSyncFromTab: vi.fn(async () => sync.pull),
+  performExtensionIpfsAutosave: vi.fn(async () => sync.push),
+}));
+
+import { checkImportKey, keyJoinCreate, keyJoinReceive } from "../../background-src/key-join.js";
+
+const SK = "0123456789abcdef".repeat(4);
+const OTHER_SK = "fedcba9876543210".repeat(4);
+
+// A stand-in for /api/key-join: one blob per ID, a read forgets the blob, a reused ID is refused.
+const server = new Map<string, unknown>();
+const fetchMock = vi.fn(async (input: string, init?: { method?: string; body?: string }) => {
+  if (init?.method === "POST") {
+    const { id, blob } = JSON.parse(String(init.body));
+    if (server.has(id)) return { ok: false, status: 409, json: async () => ({}) };
+    server.set(id, blob);
+    return { ok: true, status: 201, json: async () => ({ ok: true }) };
+  }
+  const id = new URL(String(input)).searchParams.get("id") ?? "";
+  const blob = server.get(id);
+  server.delete(id);
+  if (!blob) return { ok: false, status: 404, json: async () => ({ error: "not_found" }) };
+  return { ok: true, status: 200, json: async () => ({ blob }) };
+});
+
+beforeEach(() => {
+  state.deviceKey = null;
+  state.cached = [];
+  sync.pull = { ok: true };
+  sync.push = { ok: true, skipped: true };
+  server.clear();
+  fetchMock.mockClear();
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("key join from the extension background", () => {
+  it("refuses to create a code on a device without the account key, and sends nothing", async () => {
+    expect(await keyJoinCreate()).toEqual({ ok: false, error: "no_key" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses to create a code when the sync fails, and posts nothing", async () => {
+    state.deviceKey = SK;
+    sync.pull = { ok: false, error: "decrypt-failed" };
+    expect(await keyJoinCreate()).toEqual({ ok: false, error: "sync_failed" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses to create a code when the upload fails, and posts nothing", async () => {
+    state.deviceKey = SK;
+    sync.push = { ok: false, error: "no-master-password" };
+    expect(await keyJoinCreate()).toEqual({ ok: false, error: "sync_failed" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("creates the code for an account whose remote vault does not exist yet", async () => {
+    state.deviceKey = SK;
+    sync.pull = { ok: false, error: "no-remote-vault" };
+    const res = (await keyJoinCreate()) as { ok: boolean; code?: string };
+    expect(res.ok).toBe(true);
+    expect(typeof res.code).toBe("string");
+  }, 120_000);
+
+  it("posts a sealed blob, never the key, and returns a code", async () => {
+    state.deviceKey = SK;
+    const res = (await keyJoinCreate()) as { ok: boolean; code: string };
+    expect(res.ok).toBe(true);
+    expect(res.code).toMatch(/^[0-9A-Z-]+$/);
+    expect(server.size).toBe(1);
+    expect(JSON.stringify([...server.values()])).not.toContain(SK);
+  }, 120_000);
+
+  it("lets a device without a key join with the code, and keeps the key only sealed", async () => {
+    state.deviceKey = SK;
+    const { code } = (await keyJoinCreate()) as { code: string };
+    state.deviceKey = null;
+
+    expect(await keyJoinReceive(code)).toEqual({ ok: true, action: "join_with_file_key" });
+    expect(state.cached).toEqual([SK]);
+    expect(server.size).toBe(0);
+  }, 120_000);
+
+  it("reports a code that does not exist, and caches nothing", async () => {
+    expect(await keyJoinReceive(generateRecoveryCode())).toEqual({ ok: false, error: "not_found" });
+    expect(state.cached).toEqual([]);
+  }, 120_000);
+
+  it("refuses the key of another account, and keeps this device's key", async () => {
+    state.deviceKey = SK;
+    const { code } = (await keyJoinCreate()) as { code: string };
+    state.deviceKey = OTHER_SK;
+
+    expect(await keyJoinReceive(code)).toEqual({ ok: false, error: "other_account" });
+    expect(state.cached).toEqual([]);
+  }, 120_000);
+
+  it("answers an import check with a decision only, never with the key", async () => {
+    state.deviceKey = SK;
+    const refused = await checkImportKey(null);
+    expect(refused).toEqual({ action: "refuse", reason: "keyless_file_on_keyed_device" });
+    expect(JSON.stringify(refused)).not.toContain(SK);
+
+    state.deviceKey = null;
+    expect(await checkImportKey(SK)).toEqual({ action: "join_with_file_key" });
+  });
+});

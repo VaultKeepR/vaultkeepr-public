@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Checkout</title></head>
+<body>
+<form id="checkout" action="/payment" method="POST">
+  <div id="stripe-wrapper">
+    <label>Card number</label>
+    <div class="stripe-element">
+      <input type="text" name="cardnumber" id="cardnumber" inputmode="numeric" maxlength="19" />
+    </div>
+    <label>Expiry</label>
+    <div class="stripe-element">
+      <input type="text" name="expiry" id="expiry" placeholder="MM / YY" maxlength="5" inputmode="numeric" />
+    </div>
+    <label>CVC</label>
+    <div class="stripe-element">
+      <input type="text" name="cvc" id="cvc" maxlength="4" inputmode="numeric" />
+    </div>
+  </div>
+  <button type="submit">Pay</button>
+</form>
+</body></html>

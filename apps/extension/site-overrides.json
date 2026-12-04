@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "updatedAt": "2026-06-24",
+  "rules": [
+    {
+      "id": "salesforce-login",
+      "domains": ["*.force.com", "*.salesforce.com", "*.site.com"],
+      "paths": ["/login", "/idp/login"],
+      "intent": "login",
+      "selectors": {
+        "username": "input#username, input[name='username']",
+        "password": "input#password, input[name='pw']",
+        "submit": "input#Login, button[name='Login']"
+      },
+      "scoreBoost": 25,
+      "notes": "Salesforce login uses id=username and id=password"
+    },
+    {
+      "id": "amazon-signin",
+      "domains": ["amazon.*", "amazon.co.*", "amazon.com.*"],
+      "paths": ["/ap/signin"],
+      "intent": "login",
+      "selectors": {
+        "username": "input#ap_email, input[name='email']",
+        "password": "input#ap_password, input[name='password']",
+        "submit": "input#signInSubmit, input[type='submit']"
+      },
+      "scoreBoost": 25,
+      "notes": "Amazon sign-in page multi-step"
+    },
+    {
+      "id": "github-login",
+      "domains": ["github.com"],
+      "paths": ["/login", "/session"],
+      "intent": "login",
+      "selectors": {
+        "username": "input#login_field, input[name='login']",
+        "password": "input#password, input[name='password']",
+        "submit": "input[type='submit'][name='commit']"
+      },
+      "scoreBoost": 20,
+      "notes": "GitHub classic login form"
+    },
+    {
+      "id": "google-signin",
+      "domains": ["accounts.google.com"],
+      "paths": ["/signin", "/ServiceLogin"],
+      "intent": "login",
+      "selectors": {
+        "username": "input[type='email'], input[name='identifier']",
+        "password": "input[type='password'], input[name='Passwd']",
+        "submit": "button[type='button']"
+      },
+      "scoreBoost": 20,
+      "notes": "Google account sign-in (multi-step)"
+    },
+    {
+      "id": "microsoft-login",
+      "domains": ["login.microsoftonline.com", "login.live.com"],
+      "paths": ["/*"],
+      "intent": "login",
+      "selectors": {
+        "username": "input[name='loginfmt'], input[name='login']",
+        "password": "input[name='passwd'], input[type='password']",
+        "submit": "input[type='submit'], button[type='submit']"
+      },
+      "scoreBoost": 25,
+      "notes": "Microsoft Entra / Live login"
+    },
+    {
+      "id": "stripe-checkout",
+      "domains": ["checkout.stripe.com"],
+      "paths": ["/*"],
+      "intent": "checkout",
+      "selectors": {
+        "cardNumber": "input[name='cardNumber'], input[name='number']",
+        "expiry": "input[name='cardExpiry'], input[name='exp-date']",
+        "cvc": "input[name='cardCvc'], input[name='cvc']"
+      },
+      "scoreBoost": 15,
+      "notes": "Stripe hosted checkout card fields"
+    },
+    {
+      "id": "generic-spa-login",
+      "domains": ["*"],
+      "paths": ["/*"],
+      "intent": "login",
+      "selectors": {
+        "username": "[data-testid='login-email'], [data-qa='email-input']",
+        "password": "[data-testid='login-password'], [data-qa='password-input']"
+      },
+      "scoreBoost": 10,
+      "notes": "Fallback for SPAs with data-testid markers (low boost)"
+    }
+  ]
+}

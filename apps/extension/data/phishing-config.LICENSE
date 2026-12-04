@@ -1,0 +1,42 @@
+VaultKeepR Phishing Blocklist — Attribution
+===========================================
+
+The bundled phishing blocklist snapshot (phishing-config.json) is a curated
+union of:
+
+1. MetaMask's "eth-phishing-detect" configuration
+   - Source: https://github.com/MetaMask/eth-phishing-detect
+   - License: MIT (see below)
+   - It is refreshed on a DEV/CI machine at release time by
+     scripts/update-phishing-blocklist.mjs; the extension NEVER fetches a
+     remote blocklist at runtime (no user IP exposure).
+
+2. VaultKeepR's own curated high-value fuzzy targets + whitelist, maintained
+   in scripts/update-phishing-blocklist.mjs.
+
+This file is shipped next to phishing-config.json as license/attribution
+notice.
+
+--- MetaMask eth-phishing-detect license (MIT) ---
+
+MIT License
+
+Copyright (c) MetaMask
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
