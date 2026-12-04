@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vk_picker_title">Choisir un identifiant</string>
+    <string name="vk_picker_search_hint">Rechercher un site ou un identifiant...</string>
+    <string name="vk_picker_no_result">Aucun résultat</string>
+</resources>

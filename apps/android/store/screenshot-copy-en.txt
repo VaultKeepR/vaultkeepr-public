@@ -1,0 +1,16 @@
+One vault
+All your secrets. One vault.
+Built-in authenticator
+Your 2FA codes, one tap away.
+Zero-knowledge encryption
+Encrypted end to end.
+XChaCha20-Poly1305 + Argon2id
+Your vault, your rules
+Biometrics or master password. Your choice.
+Security toolkit
+Generator, breach scanner, health score.
+Digital legacy
+Your vault outlives you.
+Welcome to VaultKeepR
+Decentralized. Private. Yours.
+vaultkeepr.xyz

@@ -1,0 +1,11 @@
+{
+  "platforms": [
+    "android"
+  ],
+  "android": {
+    "modules": [
+      "xyz.vaultkeepr.app.autofill.AutofillStoreModule",
+      "xyz.vaultkeepr.app.autofill.BiometricKeyStoreModule"
+    ]
+  }
+}
