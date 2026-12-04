@@ -1,0 +1,38 @@
+{
+  "name": "@vaultkeepr/mcp-agent",
+  "version": "0.1.0",
+  "description": "MCP server for VaultKeepR agent mandates: lists the mandate scope and runs allowlisted commands, never returning a secret value.",
+  "homepage": "https://vaultkeepr.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VaultKeepR/vaultkeepr-public.git"
+  },
+  "bugs": {
+    "url": "https://github.com/VaultKeepR/vaultkeepr-public/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "vaultkeepr-mcp": "dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.6.3",
+    "vitest": "^3.2.4"
+  },
+  "license": "MIT"
+}
