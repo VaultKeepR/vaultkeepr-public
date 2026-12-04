@@ -4,13 +4,16 @@
   "description": "Open-source cryptographic SDK & smart contracts powering the VaultKeepR ecosystem",
   "license": "MIT",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
-    "build": "turbo run build",
-    "test": "turbo run test",
-    "lint": "turbo run lint",
-    "clean": "turbo run clean"
+    "build": "turbo run build --filter='./packages/*'",
+    "test": "turbo run test --filter='./packages/*'",
+    "lint": "turbo run lint --filter='./packages/*'",
+    "clean": "turbo run clean",
+    "build:apps": "turbo run build --filter='./apps/*'",
+    "test:apps": "turbo run test --filter='./apps/*'"
   },
   "devDependencies": {
     "@jazzer.js/core": "2",
