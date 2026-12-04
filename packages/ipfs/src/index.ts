@@ -129,3 +129,5 @@ typeof process !== "undefined" && (process as {env?: Record<string, string>;}).e
 if (envGateway) {
   setIpfsGateways([envGateway]);
 }
+
+export * from "./ipns";
