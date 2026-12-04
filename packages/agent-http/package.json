@@ -1,0 +1,48 @@
+{
+  "name": "@vaultkeepr/agent-http",
+  "publishConfig": {
+    "access": "public"
+  },
+  "version": "0.2.2",
+  "description": "VaultKeepR agent HTTP broker: forges a secret header from VK_AGENT_* env vars without ever exposing the value.",
+  "homepage": "https://vaultkeepr.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VaultKeepR/vaultkeepr-public.git"
+  },
+  "bugs": {
+    "url": "https://github.com/VaultKeepR/vaultkeepr-public/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "vaultkeepr-agent-http": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vaultkeepr/agent-cli": "workspace:*",
+    "@vaultkeepr/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.6.3",
+    "vitest": "^3.2.4"
+  },
+  "license": "MIT"
+}
