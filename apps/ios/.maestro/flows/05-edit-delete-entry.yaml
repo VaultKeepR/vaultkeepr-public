@@ -1,0 +1,80 @@
+appId: com.vaultkeeper.app
+---
+- launchApp
+- runFlow:
+    file: ../lib/unlock.yaml
+- runFlow:
+    file: ../lib/dismiss-backup-modal.yaml
+- tapOn: "New entry"
+- tapOn: "email or username"
+- inputText: "e2e-edit-${RUN_ID}"
+- tapOn: "Enter or generate"
+- inputText: "E2eP@ss-2026!"
+- tapOn: "Save"
+- runFlow:
+    when:
+      visible: ".*(Enregistrer le mot de passe|Save password).*"
+    commands:
+      - tapOn: "Plus tard|Not [Nn]ow"
+- waitForAnimationToEnd:
+    timeout: 4000
+- runFlow:
+    when:
+      visible: ".*(Enregistrer le mot de passe|Save password).*"
+    commands:
+      - tapOn: "Plus tard|Not [Nn]ow"
+- waitForAnimationToEnd:
+    timeout: 6000
+- scrollUntilVisible:
+    element:
+      text: ".*e2e-edit-${RUN_ID}.*"
+    direction: DOWN
+- tapOn: ".*e2e-edit-${RUN_ID}.*"
+- assertVisible: "^Edit$"
+- tapOn: "^Edit$"
+- tapOn: "e.g. github.com"
+- inputText: "e2e-${RUN_ID}.com"
+- tapOn: "Save"
+- runFlow:
+    when:
+      visible: ".*(Enregistrer le mot de passe|Save password).*"
+    commands:
+      - tapOn: "Plus tard|Not [Nn]ow"
+- waitForAnimationToEnd:
+    timeout: 4000
+- runFlow:
+    when:
+      visible: ".*(Enregistrer le mot de passe|Save password).*"
+    commands:
+      - tapOn: "Plus tard|Not [Nn]ow"
+- waitForAnimationToEnd:
+    timeout: 6000
+- scrollUntilVisible:
+    element:
+      text: ".*E2e-${RUN_ID}.*"
+    direction: DOWN
+- tapOn: ".*E2e-${RUN_ID}.*"
+- extendedWaitUntil:
+    visible: "e2e-${RUN_ID}.com"
+    timeout: 10000
+- tapOn: "^Delete$"
+- extendedWaitUntil:
+    visible: ".*« E2e-.*"
+    timeout: 8000
+- tapOn:
+    text: "^Delete$"
+    index: 2
+- extendedWaitUntil:
+    notVisible: ".*« E2e-.*"
+    timeout: 10000
+- runFlow:
+    when:
+      visible: "^Back$"
+    commands:
+      - tapOn: "^Back$"
+- extendedWaitUntil:
+    visible: "New entry"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertNotVisible: ".*E2e-${RUN_ID}.*"

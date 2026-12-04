@@ -1,0 +1,613 @@
+import React, { useState, useCallback } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+  Share,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Modal } from
+"react-native";
+import { Check, Fingerprint, ScanFace, KeyRound, Download } from "lucide-react-native";
+import * as Keychain from "react-native-keychain";
+import { markBackupNudgePending, exportEncryptedBackup } from "../../lib/encryptedBackup";
+import * as DocumentPicker from "expo-document-picker";
+import { readAsStringAsync } from "expo-file-system/legacy";
+import { C, R, Glass, useThemedStyles } from "../../theme";
+import { BackButton } from "./BackButton";
+import { MethodCard } from "./MethodCard";
+import { Separator } from "./Separator";
+import { PillBadge, PillRow } from "./PillBadge";
+import { FadeInView } from "../FadeInView";
+import { ButtonPrimary } from "../ButtonPrimary";
+import { PasswordStrengthBar } from "../PasswordStrengthBar";
+import { PwnedPasswordHint } from "../PwnedPasswordHint";
+import { OverwriteConfirmModal } from "../OverwriteConfirmModal";
+import { ImportMethodModal } from "./ImportMethodModal";
+import { useReduceMotion } from "../../hooks/useReduceMotion";
+import { useLocale } from "../../context/LocaleContext";
+import { useVault } from "../../context/VaultContext";
+import { useArgon2 } from "../../sync/Argon2WebView";
+import { useNfc } from "../../context/NfcContext";
+import type { DeriveKeyPasswordFn } from "../../storage/vaultStorage";
+
+interface LockCreateProps {
+  onBack: () => void;
+  biometryType: string | null;
+  hasStoredVault: boolean;
+}
+
+export function LockCreate({ onBack, biometryType, hasStoredVault }: LockCreateProps) {
+  const s = useThemedStyles(() => LockCreateStyles());
+  const { t } = useLocale();
+  const reduceMotion = useReduceMotion();
+  const { createVault, error, setError, loading, setBiometricEnabled } = useVault();
+  const { computeArgon2 } = useArgon2();
+  const { isSupported: nfcSupported } = useNfc();
+
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showOverwriteConfirm, setShowOverwriteConfirm] = useState(false);
+  const [pendingCreatePwd, setPendingCreatePwd] = useState<string | null>(null);
+  const [importedEntries, setImportedEntries] = useState<import("@vaultkeepr/core").VaultEntry[] | null>(null);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [pendingEncryptedContent, setPendingEncryptedContent] = useState<string | null>(null);
+  const [showDecryptPrompt, setShowDecryptPrompt] = useState(false);
+  const [decryptPassword, setDecryptPassword] = useState("");
+
+  const deriveKeyPwdViaWebView: DeriveKeyPasswordFn = useCallback(
+    async (pwd, salt) => {
+      const pwBytes = new TextEncoder().encode(pwd);
+      return computeArgon2(pwBytes, salt, { t: 3, m: 65536, p: 4, dkLen: 32 });
+    },
+    [computeArgon2]
+  );
+
+  const executeCreate = async (overridePassword?: string) => {
+    const finalPwd = overridePassword || password.trim();
+    if (!finalPwd) return;
+    await createVault(finalPwd, deriveKeyPwdViaWebView, importedEntries ?? undefined);
+    if (importedEntries) setImportedEntries(null);
+    markBackupNudgePending();
+  };
+
+  const handleCreatePassword = async () => {
+    setError(null);
+    if (!password.trim()) {setError(t("unlock.enterPassword"));return;}
+    if (password !== confirmPassword) {setError(t("unlock.passwordsMismatch"));return;}
+    if (password.length < 8) {setError(t("unlock.minPasswordLength"));return;}
+
+    if (hasStoredVault) {
+      setShowOverwriteConfirm(true);
+      return;
+    }
+    await executeCreate();
+  };
+
+  const handleBiometricCreate = async () => {
+    try {
+      setError(null);
+      const randomBytes = new Uint8Array(32);
+      crypto.getRandomValues(randomBytes);
+      const prfKey = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+
+      await Keychain.setGenericPassword("vaultkeepr-passkey", prfKey, {
+        service: "com.vaultkeeper.passkey",
+        accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET,
+        accessible: Keychain.ACCESSIBLE.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY
+      });
+
+      if (hasStoredVault) {
+        setPendingCreatePwd(prfKey);
+        setShowOverwriteConfirm(true);
+        return;
+      }
+      await createVault(prfKey, deriveKeyPwdViaWebView, importedEntries ?? undefined);
+      if (importedEntries) setImportedEntries(null);
+      markBackupNudgePending();
+      await setBiometricEnabled(true, prfKey);
+    } catch (e: any) {
+      if (e.message !== "cancelled" && !e.message?.includes("cancel")) {
+        setError(e.message || t("unlock.passkeyError"));
+      }
+    }
+  };
+
+  const handleExportEncrypted = async () => {
+    try {
+      await exportEncryptedBackup(t("common.backupTitle"));
+    } catch (e) {
+      Alert.alert(t("common.error"), (e as Error).message);
+    }
+  };
+
+  const handleImportFile = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ["text/csv", "text/comma-separated-values", "application/json", "text/plain", "*/*"],
+        copyToCacheDirectory: true
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+      const content = await readAsStringAsync(asset.uri);
+      const trimmed = content.trim();
+
+
+      if (trimmed.startsWith("{")) {
+        const { isEncryptedExport } = await import("@vaultkeepr/core");
+        if (isEncryptedExport(trimmed)) {
+          setPendingEncryptedContent(trimmed);
+          setShowDecryptPrompt(true);
+          return;
+        }
+        try {
+          const parsed = JSON.parse(trimmed);
+
+          if (parsed.ciphertext && parsed.nonce && (parsed.saltHex || parsed.envelope)) {
+            setPendingEncryptedContent(trimmed);
+            setShowDecryptPrompt(true);
+            return;
+          }
+
+          if (Array.isArray(parsed.entries) && ("version" in parsed || "exportedAt" in parsed)) {
+            if (!parsed.entries.length) {
+              Alert.alert(t("common.error"), t("common.importNoEntries"));
+              return;
+            }
+
+
+            if (parsed.secretKey && typeof parsed.secretKey === "string") {
+              const AsyncStorage = (await import("@react-native-async-storage/async-storage")).default;
+              const { setStoredSecretKey } = await import("../../storage/secretKeyStorage");
+              await setStoredSecretKey(parsed.secretKey);
+            }
+            setImportedEntries(parsed.entries);
+            setShowImportModal(true);
+            return;
+          }
+        } catch {}
+      }
+
+
+      const {
+        importCsv, importBitwardenJson, importProtonPassJson,
+        import1PasswordPif, isOnePasswordPif, isProtonPassExport
+      } = await import("@vaultkeepr/core");
+
+      let vault: import("@vaultkeepr/core").Vault;
+
+      if (isOnePasswordPif(trimmed)) {
+        vault = import1PasswordPif(trimmed);
+      } else if (trimmed.startsWith("{")) {
+        if (isProtonPassExport(trimmed)) {
+          vault = importProtonPassJson(trimmed);
+        } else {
+          vault = importBitwardenJson(trimmed);
+        }
+      } else {
+        vault = importCsv(trimmed);
+      }
+
+      if (!vault.entries.length) {
+        Alert.alert(t("common.error"), t("common.importNoEntries"));
+        return;
+      }
+
+      setImportedEntries(vault.entries);
+      setShowImportModal(true);
+    } catch (e: any) {
+      Alert.alert(t("common.error"), e?.message || "Import failed");
+    }
+  };
+
+  const handleDecryptImport = async () => {
+    if (!pendingEncryptedContent || !decryptPassword.trim()) return;
+    try {
+      const core = await import("@vaultkeepr/core");
+      const { hexToBytes } = await import("@noble/hashes/utils.js");
+      let vault: import("@vaultkeepr/core").Vault;
+      let importedSecretKey: string | undefined;
+
+      if (core.isEncryptedExport(pendingEncryptedContent)) {
+        const result = await core.importEncryptedVault(pendingEncryptedContent, decryptPassword);
+        vault = result.vault;
+        importedSecretKey = result.secretKey;
+      } else {
+        const parsed = JSON.parse(pendingEncryptedContent);
+        const salt = hexToBytes(parsed.saltHex);
+        const key = await deriveKeyPwdViaWebView(decryptPassword, salt);
+        const encrypted = {
+          ciphertext: parsed.ciphertext,
+          nonce: parsed.nonce,
+          commitment: parsed.commitment,
+          version: parsed.commitment ? 2 : 1
+        };
+        const plaintext = core.decryptVault(encrypted, key, { wipeKeyAfterUse: false });
+        vault = core.parseVault(plaintext as string);
+      }
+
+      if (!vault.entries.length) {
+        Alert.alert(t("common.error"), t("common.importNoEntries"));
+        return;
+      }
+
+
+
+      if (importedSecretKey) {
+        const AsyncStorage = (await import("@react-native-async-storage/async-storage")).default;
+        const { setStoredSecretKey } = await import("../../storage/secretKeyStorage");
+        await setStoredSecretKey(importedSecretKey);
+      }
+
+      setShowDecryptPrompt(false);
+      setDecryptPassword("");
+      setPendingEncryptedContent(null);
+      setImportedEntries(vault.entries);
+      setShowImportModal(true);
+    } catch (e: any) {
+      Alert.alert(t("common.error"), e?.message || "Decryption failed");
+    }
+  };
+
+  const handleImportBiometric = async () => {
+    try {
+      setError(null);
+      const randomBytes = new Uint8Array(32);
+      crypto.getRandomValues(randomBytes);
+      const prfKey = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+
+      await Keychain.setGenericPassword("vaultkeepr-passkey", prfKey, {
+        service: "com.vaultkeeper.passkey",
+        accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET,
+        accessible: Keychain.ACCESSIBLE.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY
+      });
+
+      setShowImportModal(false);
+      await createVault(prfKey, deriveKeyPwdViaWebView, importedEntries ?? undefined);
+      setImportedEntries(null);
+      await setBiometricEnabled(true, prfKey);
+    } catch (e: any) {
+      if (e.message !== "cancelled" && !e.message?.includes("cancel")) {
+        setError(e.message || t("unlock.passkeyError"));
+      }
+    }
+  };
+
+  const handleImportPassword = async (pwd: string) => {
+    setShowImportModal(false);
+    await createVault(pwd, deriveKeyPwdViaWebView, importedEntries ?? undefined);
+    setImportedEntries(null);
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={s.flex}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      
+      <ScrollView
+        contentContainerStyle={s.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled">
+        
+        <FadeInView delay={reduceMotion ? 0 : 40} translateY={10} style={s.full}>
+          <BackButton label={t("common.back")} onPress={onBack} />
+
+          <Text style={s.title}>{t("unlock.createVaultTitle")}</Text>
+          <Text style={s.subtitle}>{t("locked.createVaultChoose")}</Text>
+
+          {error ? <Text style={s.errorText}>{error}</Text> : null}
+
+          {}
+          {biometryType &&
+          <>
+              <MethodCard
+              variant="recommended"
+              icon={
+              biometryType === "FaceID" ?
+              <ScanFace size={22} color={Glass.green} strokeWidth={1.6} /> :
+              <Fingerprint size={22} color={Glass.green} strokeWidth={1.6} />
+              }
+              title={loading ? t("common.loading") : biometryType === "FaceID" ? t("sync.unlockWithFaceId") : t("sync.passkeyCreate")}
+              description={t("locked.passkeyCreateSubtitle")}
+              badge={t("common.recommended")}
+              onPress={handleBiometricCreate}
+              disabled={loading}>
+              
+                <PillRow>
+                  <PillBadge label="Passwordless" color="green" />
+                  <PillBadge label={biometryType === "FaceID" ? "Face ID" : "Touch ID"} color="blue" />
+                </PillRow>
+              </MethodCard>
+
+              <Separator text={t("common.or").toUpperCase()} />
+            </>
+          }
+
+          {}
+          <MethodCard
+            variant="ghost"
+            icon={<KeyRound size={20} color={C.accent} strokeWidth={1.8} />}
+            title={t("common.masterPassword")}
+            description={t("locked.masterPasswordLocal")}
+            collapsible>
+            
+            <PillRow>
+              <PillBadge label="Argon2id" color="purple" />
+              <PillBadge label={t("common.ipfsSync")} color="blue" />
+            </PillRow>
+            <TextInput
+              style={s.input}
+              placeholder={t("common.masterPassword")}
+              placeholderTextColor={C.textMuted}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!loading}
+              returnKeyType="next" />
+            
+            <PasswordStrengthBar
+              password={password}
+              labels={{
+                label: t("locked.passwordStrengthLabel"),
+                weak: t("locked.passwordStrengthWeak"),
+                medium: t("locked.passwordStrengthMedium"),
+                strong: t("locked.passwordStrengthStrong")
+              }} />
+            
+            <PwnedPasswordHint password={password} />
+            <TextInput
+              style={s.input}
+              placeholder={t("common.confirmPassword")}
+              placeholderTextColor={C.textMuted}
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!loading}
+              returnKeyType="done"
+              onSubmitEditing={handleCreatePassword} />
+            
+            <ButtonPrimary
+              label={t("unlock.createVault")}
+              onPress={handleCreatePassword}
+              loading={loading}
+              style={{ marginTop: 4 }} />
+            
+          </MethodCard>
+
+          {}
+          <Separator text={t("common.or").toUpperCase()} />
+
+          <TouchableOpacity
+            style={s.importCard}
+            onPress={handleImportFile}
+            activeOpacity={0.7}>
+            
+            <View style={s.importHeader}>
+              <View style={s.importIcon}>
+                <Download size={18} color={C.accent} strokeWidth={2} />
+              </View>
+              <View style={s.importTextWrap}>
+                <Text style={s.importTitle}>{t("common.importTitle")}</Text>
+                <Text style={s.importDesc}>{t("common.importDesc")}</Text>
+              </View>
+            </View>
+            <PillRow compact>
+              <PillBadge label="CSV" color="blue" small />
+              <PillBadge label="Bitwarden" color="green" small />
+              <PillBadge label="1Password" color="purple" small />
+              <PillBadge label="ProtonPass" color="purple" small />
+            </PillRow>
+            {importedEntries &&
+            <View style={s.importBadge}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <Check size={12} color={C.success} />
+                  <Text style={s.importBadgeText}>
+                    {importedEntries.length} {importedEntries.length > 1 ? "entries" : "entry"}
+                  </Text>
+                </View>
+              </View>
+            }
+          </TouchableOpacity>
+        </FadeInView>
+      </ScrollView>
+
+      <OverwriteConfirmModal
+        visible={showOverwriteConfirm}
+        onCancel={() => setShowOverwriteConfirm(false)}
+        onOverwrite={async () => {
+          setShowOverwriteConfirm(false);
+          const pwd = pendingCreatePwd;
+          setPendingCreatePwd(null);
+          await executeCreate(pwd || undefined);
+
+          if (pwd) {
+            await setBiometricEnabled(true, pwd);
+          }
+        }}
+        onExport={handleExportEncrypted} />
+      
+
+      <ImportMethodModal
+        visible={showImportModal}
+        entryCount={importedEntries?.length ?? 0}
+        biometryType={biometryType}
+        loading={loading}
+        onBiometric={handleImportBiometric}
+        onPassword={handleImportPassword}
+        onCancel={() => {setShowImportModal(false);setImportedEntries(null);}}
+        t={t} />
+      
+
+      <Modal visible={showDecryptPrompt} transparent animationType="fade" onRequestClose={() => {setShowDecryptPrompt(false);setPendingEncryptedContent(null);setDecryptPassword("");}}>
+        <View style={s.decryptOverlay}>
+          <View style={s.decryptModal}>
+            <Text style={s.decryptTitle}>{t("common.importVaultDetected")}</Text>
+            <Text style={s.decryptBody}>{t("common.importEnterOldPassword")}</Text>
+            <TextInput
+              style={s.input}
+              placeholder={t("common.masterPassword")}
+              placeholderTextColor={C.textMuted}
+              value={decryptPassword}
+              onChangeText={setDecryptPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={handleDecryptImport} />
+            
+            <ButtonPrimary
+              label={t("unlock.unlock")}
+              onPress={handleDecryptImport}
+              loading={loading}
+              style={{ marginTop: 4 }} />
+            
+            <TouchableOpacity style={s.decryptCancel} onPress={() => {setShowDecryptPrompt(false);setPendingEncryptedContent(null);setDecryptPassword("");}}>
+              <Text style={s.decryptCancelText}>{t("common.back")}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </KeyboardAvoidingView>);
+
+}
+
+const LockCreateStyles = () => StyleSheet.create({
+  flex: { flex: 1 },
+  full: { width: "100%" },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 40,
+    gap: 10
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: C.text,
+    letterSpacing: -0.5,
+    marginBottom: 4
+  },
+  subtitle: {
+    fontSize: 13,
+    color: C.textMuted,
+    lineHeight: 19,
+    marginBottom: 12
+  },
+  errorText: {
+    color: C.destructive,
+    fontSize: 13,
+    fontWeight: "600",
+    textAlign: "center",
+    backgroundColor: `${C.destructive}12`,
+    padding: 12,
+    borderRadius: R.md,
+    borderWidth: 1,
+    borderColor: `${C.destructive}22`,
+    marginBottom: 4
+  },
+  input: {
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: R.md,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 16,
+    color: C.text
+  },
+  importCard: {
+    backgroundColor: "rgba(255,255,255,0.03)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    borderRadius: R.lg,
+    padding: 16,
+    gap: 10,
+    borderStyle: "dashed" as any
+  },
+  importHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
+  },
+  importIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: "rgba(167,139,250,0.12)",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  importTextWrap: {
+    flex: 1,
+    gap: 2
+  },
+  importTitle: {
+    fontSize: 14,
+    fontWeight: "600" as const,
+    color: C.text
+  },
+  importDesc: {
+    fontSize: 11,
+    color: C.textMuted,
+    lineHeight: 16
+  },
+  importBadge: {
+    alignSelf: "flex-start" as const,
+    backgroundColor: "rgba(16,185,129,0.12)",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4
+  },
+  importBadgeText: {
+    fontSize: 12,
+    fontWeight: "600" as const,
+    color: "#34d399"
+  },
+  decryptOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24
+  },
+  decryptModal: {
+    width: "100%" as const,
+    maxWidth: 400,
+    backgroundColor: C.surface,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    padding: 24,
+    gap: 16
+  },
+  decryptTitle: {
+    fontSize: 20,
+    fontWeight: "700" as const,
+    color: C.text,
+    textAlign: "center" as const
+  },
+  decryptBody: {
+    fontSize: 14,
+    color: C.textMuted,
+    textAlign: "center" as const,
+    lineHeight: 20
+  },
+  decryptCancel: {
+    height: 44,
+    alignItems: "center" as const,
+    justifyContent: "center" as const
+  },
+  decryptCancelText: {
+    color: C.textMuted,
+    fontSize: 14,
+    fontWeight: "500" as const
+  }
+});

@@ -1,0 +1,26 @@
+appId: com.vaultkeeper.app
+---
+- launchApp
+- runFlow:
+    file: ../lib/unlock.yaml
+- runFlow:
+    file: ../lib/dismiss-backup-modal.yaml
+- tapOn: "^Settings$"
+- tapOn: "^Security$"
+- tapOn: "Until tab close"
+- tapOn: "Back"
+- tapOn: "Back"
+- pressKey: Home
+- waitForAnimationToEnd:
+    timeout: 5000
+- openLink: "vaultkeeper://"
+- waitForAnimationToEnd:
+    timeout: 4000
+- runFlow:
+    when:
+      visible: ".*Ouvrir dans.*|.*Open in.*"
+    commands:
+      - tapOn: "Ouvrir|Open"
+- extendedWaitUntil:
+    visible: "Unlock your vault"
+    timeout: 15000
