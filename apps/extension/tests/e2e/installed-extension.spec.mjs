@@ -15,7 +15,7 @@ import { FIXTURE_ORIGIN, FRAME_ORIGIN, SIBLING_ORIGIN, SYNTHETIC, NEIGHBOR } fro
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../../..');
-const DEFAULT_OUTPUT = path.join(process.env.TMPDIR || path.join(os.homedir(), '.hermes/cache/scratch'), 'vk-extension-fix/installed-recovery');
+const DEFAULT_OUTPUT = path.join(process.env.TMPDIR || path.join(os.tmpdir(), 'vk-extension-validation'), 'vk-extension-fix/installed-recovery');
 const CASES = [
   ['login-real-click', '/login', loginClick],
   ['active-form-isolation', '/two-forms', formIsolation],

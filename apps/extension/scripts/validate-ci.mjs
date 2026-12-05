@@ -5,7 +5,7 @@ import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { tmpdir } from "node:os";
 import { artifactProvenance } from "../tests/e2e/validation-capture.mjs";
 const extension = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 try {
@@ -17,7 +17,7 @@ try {
   const args = process.argv.slice(2);
   if (!args.some(arg => arg === "--browser" || arg.startsWith("--browser="))) args.unshift("--browser", "chromium");
   if (process.env.HEADED === "1" && !args.includes("--headed")) args.push("--headed");
-  const output = resolve(process.env.OUTPUT_DIR || process.env.E2E_REPORT_DIR || join(process.env.TMPDIR || join(homedir(), ".hermes/cache/scratch"), "vk-extension-validation-ci"));
+  const output = resolve(process.env.OUTPUT_DIR || process.env.E2E_REPORT_DIR || join(process.env.TMPDIR || join(tmpdir(), "vk-extension-validation"), "vk-extension-validation-ci"));
   const env = { ...process.env, EXTENSION_PATH: path, OUTPUT_DIR: output };
   const started = Date.now();
   const run = spawnSync(process.execPath, [join(extension, "tests/e2e/installed-extension.spec.mjs"), ...args], { cwd: extension, stdio: "inherit", env });

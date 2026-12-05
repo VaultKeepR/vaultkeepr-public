@@ -61,7 +61,7 @@ echo "→ Scheme: $SCHEME"
 
 if [ -z "$DEVELOPMENT_TEAM" ]; then
   echo "Erreur: définir l’équipe de signature (Development Team ID)."
-  echo "  Exemple: DEVELOPMENT_TEAM=6GAF4G43F8 npm run ipa"
+  echo "  Exemple: DEVELOPMENT_TEAM=<TEAM_ID> npm run ipa"
   echo "  (ID trouvable dans Apple Developer → Membership)"
   exit 1
 fi

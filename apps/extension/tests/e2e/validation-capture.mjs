@@ -2,7 +2,7 @@
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync } from "node:fs";
 import { resolve, join } from "node:path";
-import { homedir } from "node:os";
+import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { captureSnapshotInPage, sha256, siteKey, featureHash, validateSnapshot } from "./validation-snapshot.mjs";
 
@@ -74,7 +74,7 @@ export async function captureSites(rawSites, { outputDir, extensionPath, waitMs 
     try { validateSnapshot(entry, dir); const key = siteKey(entry); if (current.has(key)) throw new Error("Duplicate stored snapshot"); current.set(key, entry); }
     catch { unboundLegacyResults.push(entry); }
   }
-  const scratch = process.env.TMPDIR || join(homedir(), ".hermes/cache/scratch");
+  const scratch = process.env.TMPDIR || join(tmpdir(), "vk-extension-validation");
   mkdirSync(scratch, { recursive: true });
   const profile = mkdtempSync(join(scratch, "vk-capture-profile-"));
   const context = await chromium.launchPersistentContext(profile, { headless: true, channel: "chromium", args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`] });
