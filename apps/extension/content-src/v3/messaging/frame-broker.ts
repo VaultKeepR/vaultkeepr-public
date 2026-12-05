@@ -51,6 +51,13 @@ export class FrameMessageBroker {
   private _handlers = new Map<string, FrameMessageHandler>();
   private _pending = new Map<string, (response: unknown) => void>();
   private _abortController: AbortController | null = null;
+  /**
+   * Windows this broker may answer. A message handler is never reached from a
+   * window the broker did not post to (or from its own frame, parent or top):
+   * the origin check alone would let any frame of an allowed origin inject
+   * requests and receive the responses.
+   */
+  private _trustedSources = new Set<Window>();
   private _options: Required<FrameMessageBrokerOptions>;
 
   constructor(options: FrameMessageBrokerOptions = {}) {
@@ -85,14 +92,24 @@ export class FrameMessageBroker {
 
 
 
+  /**
+   * `targetOrigin` is required and may not be "*": a wildcard would deliver
+   * the payload to whichever document currently occupies the window.
+   */
   async request<TReq = unknown, TRes = unknown>(
   type: string,
   target: Window,
   payload: TReq,
-  targetOrigin: string = "*",
+  targetOrigin: string,
   timeoutMs: number = this._options.requestTimeoutMs)
   : Promise<TRes> {
+    if (!targetOrigin || targetOrigin === "*") {
+      return Promise.reject(
+        new TypeError("FrameMessageBroker.request: an explicit target origin is required")
+      );
+    }
     return new Promise((resolve, reject) => {
+      this._trustedSources.add(target);
       const requestId = randomRequestId();
       const timer = setTimeout(() => {
         this._pending.delete(requestId);
@@ -166,6 +183,7 @@ export class FrameMessageBroker {
         const data = e.data as {type?: string;key?: string;requestId?: string;payload?: unknown;} | null;
         if (!data || typeof data !== "object") return;
         if (e.origin !== window.location.origin && !this._options.allowedOrigins.includes(e.origin)) return;
+        if (!this._isTrustedSource(e.source)) return;
         if (data.key !== this._options.authKey) return;
 
         if (typeof data.type === "string" && data.type.endsWith(RESPONSE_SUFFIX)) {
@@ -210,6 +228,28 @@ export class FrameMessageBroker {
     );
   }
 
+  /** Same frame, its parent/top, or a window this broker posted a request to. */
+  private _isTrustedSource(source: MessageEventSource | null): boolean {
+    if (!source) return false;
+    const candidate = source as Window;
+    if (typeof candidate.postMessage !== "function") return false;
+    if (candidate === window) return true;
+    if (candidate === window.parent || candidate === window.top) return true;
+    return this._trustedSources.has(candidate);
+  }
+
+  /**
+   * Target origin for a response: the sender origin, but only when it passed
+   * the listener check. Never "*", so a payload cannot leak to a document the
+   * message did not come from.
+   */
+  private _responseOrigin(origin: string): string | null {
+    if (!origin || origin === "*") return null;
+    if (origin === window.location.origin) return origin;
+    if (this._options.allowedOrigins.includes(origin)) return origin;
+    return null;
+  }
+
   private _sendResponse(
   source: Window | null,
   requestType: string,
@@ -217,7 +257,9 @@ export class FrameMessageBroker {
   payload: unknown,
   origin: string)
   : void {
-    if (!source) return;
+    if (!source || !this._isTrustedSource(source)) return;
+    const targetOrigin = this._responseOrigin(origin);
+    if (!targetOrigin) return;
     try {
       source.postMessage(
         {
@@ -226,7 +268,7 @@ export class FrameMessageBroker {
           requestId,
           payload
         },
-        origin || "*"
+        targetOrigin
       );
     } catch {
 

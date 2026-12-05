@@ -1587,6 +1587,8 @@ export function setupVaultDecryptBridge() {
   [])]
   );
   window.addEventListener("message", (event) => {
+    // Check the sender before touching the payload.
+    if (!allowedOrigins.has(event.origin)) return;
     const d = event.data;
     if (
     d?.source !== "vault-keeper-app" ||
@@ -1594,7 +1596,6 @@ export function setupVaultDecryptBridge() {
 
     return;
 
-    if (!allowedOrigins.has(event.origin)) return;
     chrome.runtime.sendMessage(
       sanitizeForChromeMessage({
         type: "VAULT_DECRYPT_RESULT",

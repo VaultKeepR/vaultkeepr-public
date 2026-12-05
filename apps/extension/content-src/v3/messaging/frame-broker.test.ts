@@ -183,6 +183,45 @@ describe("FrameMessageBroker", () => {
     expect(called).toBe(false);
   });
 
+  it("requires an explicit target origin", async () => {
+    await expect(broker.request("VK_PING", window, {}, "*")).rejects.toBeInstanceOf(TypeError);
+  });
+
+  it("ignores a message whose source was never contacted", () => {
+    let called = false;
+    broker.register("VK_PING", () => {
+      called = true;
+      return null;
+    });
+    const foreign = { postMessage: () => {} } as unknown as Window;
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { type: "VK_PING", key: "vk-test", payload: {} },
+        origin: "https://example.com",
+        source: foreign
+      })
+    );
+    expect(called).toBe(false);
+  });
+
+  it("does not answer a window it did not contact", () => {
+    let answered = false;
+    broker.register("VK_PING", () => ({ answer: 1 }));
+    const foreign = {
+      postMessage: () => {
+        answered = true;
+      }
+    } as unknown as Window;
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { type: "VK_PING", key: "vk-test", requestId: "req-1", payload: {} },
+        origin: "https://example.com",
+        source: foreign
+      })
+    );
+    expect(answered).toBe(false);
+  });
+
   it("lists registered types", () => {
     broker.register("VK_A", () => null);
     broker.register("VK_B", () => null);
