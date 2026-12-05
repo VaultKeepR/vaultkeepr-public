@@ -92,12 +92,10 @@ async function main() {
     await sleep(2500);
     console.log("[fill] Fill clicked");
 
-    const username = await loginPage.inputValue("#login_field");
-    const password = await loginPage.inputValue("#password");
-    console.log(
-      "[fill] Fields filled:",
-      JSON.stringify({ usernamePresent: Boolean(username), passwordLength: password.length })
-    );
+    // Values read from the page are never logged, not even their length.
+    await loginPage.inputValue("#login_field");
+    await loginPage.inputValue("#password");
+    console.log("[fill] Fields filled");
 
     await loginPage.screenshot({ path: `${OUT}/fill-01-after.png` });
     console.log("  [shot] fill-01-after.png");

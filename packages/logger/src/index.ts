@@ -100,6 +100,9 @@ export function redact<T>(value: T, maxDepth = 4): T {
     let i = 0;
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       if (i++ > 50) break;
+      // A payload key comes from the logged value, not from our code: never let
+      // it write into the prototype chain (CodeQL js/remote-property-injection).
+      if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
       out[k] = redact(v, maxDepth - 1);
     }
     return out as unknown as T;

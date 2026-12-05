@@ -88,11 +88,29 @@ export function urlAllowKeyForEntry(entryId: string): string {
   return `${URL_ALLOW_KEY_PREFIX}${normaliseEntryId(entryId)}`;
 }
 
+/**
+ * Uppercases an entry id and turns every run of other characters into one
+ * underscore. Character by character, not with `replace(/[^A-Z0-9]+/g, "_")`
+ * and `replace(/^_+|_+$/g, "")`: those are the shapes CodeQL reports as a
+ * polynomial run on library input (js/polynomial-redos).
+ */
 function normaliseEntryId(entryId: string): string {
-  const normalised = entryId
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+  const upper = entryId.toUpperCase();
+  let normalised = "";
+  let pendingSeparator = false;
+  for (let i = 0; i < upper.length; i++) {
+    const code = upper.charCodeAt(i);
+    const isUsable = (code >= 65 && code <= 90) || (code >= 48 && code <= 57);
+    if (!isUsable) {
+      pendingSeparator = normalised !== "";
+      continue;
+    }
+    if (pendingSeparator) {
+      normalised += "_";
+      pendingSeparator = false;
+    }
+    normalised += upper[i];
+  }
   if (normalised === "") {
     throw new Error(
       "entry id unusable for an environment variable"

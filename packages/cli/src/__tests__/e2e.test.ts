@@ -54,11 +54,16 @@ function json(res: ServerResponse, status: number, body: unknown): void {
 
 function isDatedProof(message: string, action: string): boolean {
   // The account address is EIP-55 checksummed in the message, as viem signs it.
-  return new RegExp(`^VaultKeepR:0x[0-9a-fA-F]{40}:${action}:\\d{1,16}$`).test(message);
+  return new RegExp(`^VaultKeepR:0x[0-9a-fA-F]{40}:${escapeRegExp(action)}:\\d{1,16}$`).test(message);
+}
+
+/** Values interpolated into a pattern are escaped, never trusted as pattern text. */
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function isDatedCidUpdate(message: string, cid: string): boolean {
-  return new RegExp(`^VaultKeepR CID Update:${cid}:\\d{1,16}$`).test(message);
+  return new RegExp(`^VaultKeepR CID Update:${escapeRegExp(cid)}:\\d{1,16}$`).test(message);
 }
 
 async function startMock(): Promise<{ server: Server; state: MockState; url: string }> {

@@ -82,7 +82,7 @@ export function formatTable(
         return color ? color(padded) : padded;
       })
       .join("  ")
-      .replace(/\s+$/, "");
+      .trimEnd();
 
   const header = line(headers.map((h) => h.toUpperCase()), false);
   const rule = widths.map((width) => "─".repeat(width)).join("  ");

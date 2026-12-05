@@ -9,6 +9,7 @@ import {
 } from "@vaultkeepr/core";
 import type { SyncTransport } from "./sync";
 import type { VaultAccount } from "./identity";
+import { stripTrailingSlashes } from "./text";
 import {
   fetchFromIpfs,
   setIpfsGateways
@@ -56,7 +57,7 @@ export interface PairTransport {
 }
 
 function trimBase(apiBase: string): string {
-  return apiBase.replace(/\/+$/, "");
+  return stripTrailingSlashes(apiBase);
 }
 
 /** Thin client over the existing `/api/pair` relay, unchanged (mode receive). */

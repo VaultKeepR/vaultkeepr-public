@@ -4,6 +4,7 @@ import {
   type PairPayload
 } from "@vaultkeepr/core";
 import { readTextFileOrNull, writePrivateFile } from "./config";
+import { stripTrailingSlashes } from "./text";
 
 /**
  * What the CLI needs to be a vault client: the vault password received from the
@@ -66,7 +67,7 @@ export async function identityFromPairPayload(
     secretKey,
     walletAddress: validOptionalString(payload.walletAddress),
     licenseKey: validOptionalString(payload.licenseKey),
-    apiBase: options.apiBase.replace(/\/+$/, ""),
+    apiBase: stripTrailingSlashes(options.apiBase),
     deviceName: options.deviceName,
     pairedAt: options.pairedAt ?? Date.now()
   };

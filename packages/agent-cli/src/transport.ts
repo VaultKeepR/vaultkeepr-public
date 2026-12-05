@@ -9,6 +9,8 @@ import {
   type PairKeypair
 } from "@vaultkeepr/core";
 
+import { stripTrailingSlashes } from "./text";
+
 /** Same default as the extension's pair flow (`PairQrCode.tsx`). */
 export const DEFAULT_API_BASE = "https://app.vaultkeepr.xyz";
 
@@ -53,7 +55,7 @@ export function createHttpTransport(
   apiBase: string,
   fetchImpl: FetchLike
 ): PairTransport {
-  const base = apiBase.replace(/\/+$/, "");
+  const base = stripTrailingSlashes(apiBase);
 
   return {
     async createSession(

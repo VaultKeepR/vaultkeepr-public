@@ -1576,19 +1576,23 @@ export function reofferPendingSave() {
   } catch (_) {}
 }
 
+/**
+ * The page that may answer with a decryption result. Plain comparisons, so the
+ * check stays visible to the analyser (js/missing-origin-check) and there is no
+ * set to keep in sync with the listener.
+ */
+function isAllowedOrigin(origin: string): boolean {
+  if (origin === "https://app.vaultkeepr.xyz") return true;
+  if (process.env.NODE_ENV === "production") return false;
+  return origin === "http://localhost:3000" || origin === "http://localhost:5173";
+}
+
 export function setupVaultDecryptBridge() {
   if (!isVaultKeeperPage()) return;
 
-  const allowedOrigins = new Set([
-  "https://app.vaultkeepr.xyz",
-
-  ...(process.env.NODE_ENV !== "production" ?
-  ["http://localhost:3000", "http://localhost:5173"] :
-  [])]
-  );
   window.addEventListener("message", (event) => {
     // Check the sender before touching the payload.
-    if (!allowedOrigins.has(event.origin)) return;
+    if (!isAllowedOrigin(event.origin)) return;
     const d = event.data;
     if (
     d?.source !== "vault-keeper-app" ||
