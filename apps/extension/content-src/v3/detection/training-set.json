@@ -1,0 +1,1347 @@
+{
+  "version": 2,
+  "description": "Mini-Fathom training set — intents + real-world unknown/FP cases",
+  "examples": [
+    {
+      "name": "github-login",
+      "url": "https://github.com/login",
+      "title": "Sign in to GitHub",
+      "headings": [
+        "Sign in to GitHub"
+      ],
+      "buttonText": "Sign in",
+      "fields": [
+        {
+          "name": "login",
+          "type": "text",
+          "autocomplete": "username"
+        },
+        {
+          "name": "password",
+          "type": "password",
+          "autocomplete": "current-password"
+        }
+      ],
+      "rememberMe": true,
+      "expectedIntent": "login"
+    },
+    {
+      "name": "github-signup",
+      "url": "https://github.com/signup",
+      "title": "Create your account",
+      "headings": [
+        "Create your account"
+      ],
+      "buttonText": "Create account",
+      "fields": [
+        {
+          "name": "user[email]",
+          "type": "email",
+          "autocomplete": "email"
+        },
+        {
+          "name": "user[password]",
+          "type": "password",
+          "autocomplete": "new-password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "stripe-checkout",
+      "url": "https://checkout.stripe.com/c/pay/cs_test_123",
+      "title": "Checkout",
+      "headings": [
+        "Pay with card"
+      ],
+      "buttonText": "Pay $25.00",
+      "fields": [
+        {
+          "name": "cardNumber",
+          "type": "text",
+          "autocomplete": "cc-number"
+        },
+        {
+          "name": "cardExpiry",
+          "type": "text",
+          "autocomplete": "cc-exp"
+        },
+        {
+          "name": "cardCvc",
+          "type": "text",
+          "autocomplete": "cc-csc"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "checkout"
+    },
+    {
+      "name": "amazon-login",
+      "url": "https://amazon.com/ap/signin",
+      "title": "Amazon Sign-In",
+      "headings": [
+        "Sign in"
+      ],
+      "buttonText": "Sign in",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email",
+          "autocomplete": "username"
+        },
+        {
+          "name": "password",
+          "type": "password",
+          "autocomplete": "current-password"
+        }
+      ],
+      "rememberMe": true,
+      "expectedIntent": "login"
+    },
+    {
+      "name": "amazon-signup",
+      "url": "https://amazon.com/ap/register",
+      "title": "Create account",
+      "headings": [
+        "Create account"
+      ],
+      "buttonText": "Create your Amazon account",
+      "fields": [
+        {
+          "name": "customerName",
+          "type": "text"
+        },
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "password",
+          "type": "password",
+          "autocomplete": "new-password"
+        },
+        {
+          "name": "passwordCheck",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "french-login-creer-un-compte",
+      "url": "https://example.fr/connexion",
+      "title": "Connexion - Mon Compte",
+      "headings": [
+        "S'identifier"
+      ],
+      "buttonText": "Se connecter",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "password",
+          "type": "password"
+        }
+      ],
+      "rememberMe": true,
+      "expectedIntent": "login"
+    },
+    {
+      "name": "french-signup-creer-un-compte",
+      "url": "https://example.fr/inscription",
+      "title": "Créer un compte",
+      "headings": [
+        "Créer un compte"
+      ],
+      "buttonText": "Créer mon compte",
+      "fields": [
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "password",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "forgot-password",
+      "url": "https://example.com/account/forgot-password",
+      "title": "Forgot your password?",
+      "headings": [
+        "Reset your password"
+      ],
+      "buttonText": "Reset password",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email",
+          "autocomplete": "email"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "changePassword"
+    },
+    {
+      "name": "change-password",
+      "url": "https://example.com/account/change-password",
+      "title": "Change your password",
+      "headings": [
+        "Change password"
+      ],
+      "buttonText": "Change password",
+      "fields": [
+        {
+          "name": "current",
+          "type": "password",
+          "autocomplete": "current-password"
+        },
+        {
+          "name": "new",
+          "type": "password",
+          "autocomplete": "new-password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "changePassword"
+    },
+    {
+      "name": "shopify-checkout",
+      "url": "https://checkout.shopify.com/checkout",
+      "title": "Checkout - My Shop",
+      "headings": [
+        "Contact information",
+        "Shipping address"
+      ],
+      "buttonText": "Continue to shipping",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "first_name",
+          "type": "text"
+        },
+        {
+          "name": "last_name",
+          "type": "text"
+        },
+        {
+          "name": "address1",
+          "type": "text"
+        },
+        {
+          "name": "city",
+          "type": "text"
+        },
+        {
+          "name": "zip",
+          "type": "text"
+        },
+        {
+          "name": "phone",
+          "type": "tel"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "checkout"
+    },
+    {
+      "name": "identity-form",
+      "url": "https://example.com/profile/edit",
+      "title": "Personal information",
+      "headings": [
+        "Your profile",
+        "Personal information"
+      ],
+      "buttonText": "Save changes",
+      "fields": [
+        {
+          "name": "firstName",
+          "type": "text"
+        },
+        {
+          "name": "lastName",
+          "type": "text"
+        },
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "phone",
+          "type": "tel"
+        },
+        {
+          "name": "address",
+          "type": "text"
+        },
+        {
+          "name": "city",
+          "type": "text"
+        },
+        {
+          "name": "zip",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "identity"
+    },
+    {
+      "name": "oauth-button-signin",
+      "url": "https://example.com/login",
+      "title": "Welcome back",
+      "headings": [
+        "Sign in"
+      ],
+      "buttonText": "Sign in with Google",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "login"
+    },
+    {
+      "name": "signup-free-trial",
+      "url": "https://example.com/get-started",
+      "title": "Start your free trial",
+      "headings": [
+        "Get started for free"
+      ],
+      "buttonText": "Get started",
+      "fields": [
+        {
+          "name": "workEmail",
+          "type": "email"
+        },
+        {
+          "name": "password",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "twitter-login",
+      "url": "https://twitter.com/login",
+      "title": "Sign in to X",
+      "headings": [
+        "Sign in to X"
+      ],
+      "buttonText": "Sign in",
+      "fields": [
+        {
+          "name": "username",
+          "type": "text",
+          "autocomplete": "username"
+        },
+        {
+          "name": "password",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "login"
+    },
+    {
+      "name": "linkedin-signup",
+      "url": "https://linkedin.com/signup",
+      "title": "Join LinkedIn",
+      "headings": [
+        "Make the most of your professional life"
+      ],
+      "buttonText": "Join now",
+      "fields": [
+        {
+          "name": "email-or-phone",
+          "type": "text"
+        },
+        {
+          "name": "password",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "google-oauth-button",
+      "url": "https://example.com/login",
+      "title": "Welcome",
+      "headings": [
+        "Welcome"
+      ],
+      "buttonText": "Continue with Google",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "login"
+    },
+    {
+      "name": "french-forgot-password",
+      "url": "https://example.fr/mot-de-passe-oublie",
+      "title": "Mot de passe oublié",
+      "headings": [
+        "Réinitialiser le mot de passe"
+      ],
+      "buttonText": "Réinitialiser",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "changePassword"
+    },
+    {
+      "name": "french-change-password",
+      "url": "https://example.fr/compte/securite",
+      "title": "Changer le mot de passe",
+      "headings": [
+        "Changer le mot de passe"
+      ],
+      "buttonText": "Enregistrer",
+      "fields": [
+        {
+          "name": "ancien",
+          "type": "password"
+        },
+        {
+          "name": "nouveau",
+          "type": "password"
+        },
+        {
+          "name": "confirmer",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "changePassword"
+    },
+    {
+      "name": "minimal-signup-no-2pw",
+      "url": "https://example.com/signup",
+      "title": "Create your account",
+      "headings": [
+        "Create your account"
+      ],
+      "buttonText": "Create account",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "password",
+          "type": "password",
+          "autocomplete": "new-password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "minimal-signup-2pw",
+      "url": "https://example.com/signup",
+      "title": "Sign up",
+      "headings": [
+        "Sign up"
+      ],
+      "buttonText": "Sign up",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "password",
+          "type": "password"
+        },
+        {
+          "name": "password_confirm",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "german-anmelden",
+      "url": "https://example.de/anmelden",
+      "title": "Anmelden",
+      "headings": [
+        "Anmelden bei Ihrem Konto"
+      ],
+      "buttonText": "Anmelden",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "passwort",
+          "type": "password"
+        }
+      ],
+      "rememberMe": true,
+      "expectedIntent": "login"
+    },
+    {
+      "name": "german-registrieren",
+      "url": "https://example.de/registrieren",
+      "title": "Konto erstellen",
+      "headings": [
+        "Konto erstellen"
+      ],
+      "buttonText": "Registrieren",
+      "fields": [
+        {
+          "name": "vorname",
+          "type": "text"
+        },
+        {
+          "name": "nachname",
+          "type": "text"
+        },
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "passwort",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "german-passwort-zuruecksetzen",
+      "url": "https://example.de/passwort-zuruecksetzen",
+      "title": "Passwort zurücksetzen",
+      "headings": [
+        "Passwort vergessen"
+      ],
+      "buttonText": "Passwort zurücksetzen",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "changePassword"
+    },
+    {
+      "name": "checkout-pay-button",
+      "url": "https://example.com/checkout",
+      "title": "Order summary",
+      "headings": [
+        "Complete your order"
+      ],
+      "buttonText": "Place order",
+      "fields": [
+        {
+          "name": "card_number",
+          "type": "text"
+        },
+        {
+          "name": "card_exp",
+          "type": "text"
+        },
+        {
+          "name": "card_cvc",
+          "type": "text"
+        },
+        {
+          "name": "name_on_card",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "checkout"
+    },
+    {
+      "name": "checkout-adyen",
+      "url": "https://checkoutshopper-live.adyen.com/checkoutshopper/",
+      "title": "Adyen Checkout",
+      "headings": [
+        "Payment",
+        "Shipping address"
+      ],
+      "buttonText": "Pay",
+      "fields": [
+        {
+          "name": "cardNumber",
+          "type": "text"
+        },
+        {
+          "name": "expiryMonth",
+          "type": "text"
+        },
+        {
+          "name": "expiryYear",
+          "type": "text"
+        },
+        {
+          "name": "securityCode",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "checkout"
+    },
+    {
+      "name": "twitter-multistep-login",
+      "url": "https://twitter.com/i/flow/login",
+      "title": "X - The Everything App",
+      "headings": [
+        "Ca se passe maintenant."
+      ],
+      "buttonText": "Suivant | Next | Se connecter | Sign in",
+      "fields": [
+        {
+          "name": "username_or_email",
+          "type": "text",
+          "autocomplete": "username"
+        },
+        {
+          "name": "password",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "login"
+    },
+    {
+      "name": "instagram-login",
+      "url": "https://www.instagram.com/accounts/login/",
+      "title": "Login - Instagram",
+      "headings": [
+        "Connecte-toi"
+      ],
+      "buttonText": "Se connecter | Log in",
+      "fields": [
+        {
+          "name": "username",
+          "type": "text"
+        },
+        {
+          "name": "password",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "login"
+    },
+    {
+      "name": "ovh-login",
+      "url": "https://www.ovh.com/auth/",
+      "title": "OVHcloud Login",
+      "headings": [
+        "Se connecter"
+      ],
+      "buttonText": "Se connecter",
+      "fields": [
+        {
+          "name": "username",
+          "type": "text"
+        },
+        {
+          "name": "password",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "login"
+    },
+    {
+      "name": "service-public-login",
+      "url": "https://www.service-public.fr/compte/se-connecter",
+      "title": "Se connecter - service-public.fr",
+      "headings": [
+        "Se connecter"
+      ],
+      "buttonText": "Se connecter",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "password",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "login"
+    },
+    {
+      "name": "impots-login",
+      "url": "https://cfspart.impots.gouv.fr/LoginMDP",
+      "title": "Acces par mot de passe - impots.gouv.fr",
+      "headings": [
+        "Acces par mot de passe"
+      ],
+      "buttonText": "Valider",
+      "fields": [
+        {
+          "name": "spi_tmp",
+          "type": "text"
+        },
+        {
+          "name": "MotDePasse_tmp",
+          "type": "password"
+        },
+        {
+          "name": "LostPassword_jourNaissance_tmp",
+          "type": "text",
+          "autocomplete": "bday-day"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "login"
+    },
+    {
+      "name": "ebay-signup",
+      "url": "https://signup.ebay.com/pa/crte",
+      "title": "Create an account - eBay",
+      "headings": [
+        "Create an account"
+      ],
+      "buttonText": "Create account",
+      "fields": [
+        {
+          "name": "firstname",
+          "type": "text"
+        },
+        {
+          "name": "lastname",
+          "type": "text"
+        },
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "password",
+          "type": "password"
+        },
+        {
+          "name": "suggestion",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "proton-signup",
+      "url": "https://account.proton.me/signup",
+      "title": "Sign up - Proton",
+      "headings": [
+        "Create your Proton account"
+      ],
+      "buttonText": "Create account",
+      "fields": [
+        {
+          "name": "username",
+          "type": "text"
+        },
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "password",
+          "type": "password",
+          "autocomplete": "new-password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "wikipedia-signup",
+      "url": "https://en.wikipedia.org/w/index.php?title=Special:CreateAccount",
+      "title": "Create account - Wikipedia",
+      "headings": [
+        "Create account"
+      ],
+      "buttonText": "Create your account",
+      "fields": [
+        {
+          "name": "wpName",
+          "type": "text"
+        },
+        {
+          "name": "wpPassword",
+          "type": "password"
+        },
+        {
+          "name": "wpRetype",
+          "type": "password"
+        },
+        {
+          "name": "wpEmail",
+          "type": "email"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "github-change-password",
+      "url": "https://github.com/settings/security",
+      "title": "Security - GitHub Settings",
+      "headings": [
+        "Change password"
+      ],
+      "buttonText": "Update password | Save",
+      "fields": [
+        {
+          "name": "old_password",
+          "type": "password",
+          "autocomplete": "current-password"
+        },
+        {
+          "name": "new_password",
+          "type": "password",
+          "autocomplete": "new-password"
+        },
+        {
+          "name": "confirm_password",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "changePassword"
+    },
+    {
+      "name": "instagram-change-password",
+      "url": "https://www.instagram.com/accounts/password/change/",
+      "title": "Change password - Instagram",
+      "headings": [
+        "Change password"
+      ],
+      "buttonText": "Change password | Enregistrer",
+      "fields": [
+        {
+          "name": "old_password",
+          "type": "password",
+          "autocomplete": "current-password"
+        },
+        {
+          "name": "new_password1",
+          "type": "password",
+          "autocomplete": "new-password"
+        },
+        {
+          "name": "new_password2",
+          "type": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "changePassword"
+    },
+    {
+      "name": "Twitter/X signup redirect",
+      "url": "https://x.com/i/jf/onboarding/web?mode=signup",
+      "title": "Create your account",
+      "headings": [
+        "Create your account"
+      ],
+      "buttonText": "Next",
+      "fields": [
+        {
+          "type": "text",
+          "name": "username_or_email"
+        },
+        {
+          "type": "password",
+          "name": "password"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "identity-profile-en",
+      "url": "https://account.example.com/profile",
+      "title": "Edit profile",
+      "headings": [
+        "Personal information"
+      ],
+      "buttonText": "Save changes",
+      "fields": [
+        {
+          "name": "first_name",
+          "type": "text",
+          "autocomplete": "given-name"
+        },
+        {
+          "name": "last_name",
+          "type": "text",
+          "autocomplete": "family-name"
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "autocomplete": "email"
+        },
+        {
+          "name": "phone",
+          "type": "tel",
+          "autocomplete": "tel"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "autocomplete": "street-address"
+        },
+        {
+          "name": "city",
+          "type": "text",
+          "autocomplete": "address-level2"
+        },
+        {
+          "name": "zip",
+          "type": "text",
+          "autocomplete": "postal-code"
+        },
+        {
+          "name": "country",
+          "type": "text",
+          "autocomplete": "country-name"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "identity"
+    },
+    {
+      "name": "identity-profile-fr",
+      "url": "https://moncompte.example.fr/profil",
+      "title": "Mon profil",
+      "headings": [
+        "Informations personnelles"
+      ],
+      "buttonText": "Enregistrer",
+      "fields": [
+        {
+          "name": "prenom",
+          "type": "text"
+        },
+        {
+          "name": "nom",
+          "type": "text"
+        },
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "telephone",
+          "type": "tel"
+        },
+        {
+          "name": "adresse",
+          "type": "text"
+        },
+        {
+          "name": "ville",
+          "type": "text"
+        },
+        {
+          "name": "code_postal",
+          "type": "text"
+        },
+        {
+          "name": "pays",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "identity"
+    },
+    {
+      "name": "identity-iban-payment",
+      "url": "https://bank.example.com/account/rib",
+      "title": "Mes coordonnées bancaires",
+      "headings": [
+        "Coordonnées bancaires"
+      ],
+      "buttonText": "Enregistrer",
+      "fields": [
+        {
+          "name": "holder",
+          "type": "text"
+        },
+        {
+          "name": "iban",
+          "type": "text"
+        },
+        {
+          "name": "bic",
+          "type": "text"
+        },
+        {
+          "name": "bank",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "identity"
+    },
+    {
+      "name": "checkout-adyen",
+      "url": "https://shop.com/checkout/payment",
+      "title": "Checkout",
+      "headings": [
+        "Payment method"
+      ],
+      "buttonText": "Place order",
+      "fields": [
+        {
+          "name": "card-number",
+          "type": "text",
+          "autocomplete": "cc-number"
+        },
+        {
+          "name": "expiry",
+          "type": "text",
+          "autocomplete": "cc-exp"
+        },
+        {
+          "name": "cvv",
+          "type": "text",
+          "autocomplete": "cc-csc"
+        },
+        {
+          "name": "holder",
+          "type": "text",
+          "autocomplete": "cc-name"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "checkout"
+    },
+    {
+      "name": "checkout-braintree",
+      "url": "https://store.com/checkout",
+      "title": "Secure Checkout",
+      "headings": [
+        "Payment details"
+      ],
+      "buttonText": "Pay now",
+      "fields": [
+        {
+          "name": "number",
+          "type": "tel",
+          "autocomplete": "cc-number"
+        },
+        {
+          "name": "cvv",
+          "type": "text",
+          "autocomplete": "cc-csc"
+        },
+        {
+          "name": "exp",
+          "type": "text",
+          "autocomplete": "cc-exp"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "checkout"
+    },
+    {
+      "name": "checkout-split-expiry",
+      "url": "https://shop.com/checkout",
+      "title": "Checkout",
+      "headings": [
+        "Card payment"
+      ],
+      "buttonText": "Pay",
+      "fields": [
+        {
+          "name": "number",
+          "type": "text",
+          "autocomplete": "cc-number"
+        },
+        {
+          "name": "month",
+          "type": "text",
+          "autocomplete": "cc-exp-month"
+        },
+        {
+          "name": "year",
+          "type": "text",
+          "autocomplete": "cc-exp-year"
+        },
+        {
+          "name": "cvv",
+          "type": "text",
+          "autocomplete": "cc-csc"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "checkout"
+    },
+    {
+      "name": "unknown-newsletter-signup",
+      "url": "https://blog.example.com/",
+      "title": "Blog — Weekly digest",
+      "headings": [
+        "Sign up for our newsletter"
+      ],
+      "buttonText": "Sign me up",
+      "fields": [
+        {
+          "name": "email",
+          "type": "email"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "unknown"
+    },
+    {
+      "name": "unknown-contact-form-fr",
+      "url": "https://example.fr/contact",
+      "title": "Contactez-nous",
+      "headings": [
+        "Une question ? Contactez-nous"
+      ],
+      "buttonText": "Envoyer le message",
+      "fields": [
+        {
+          "name": "nom",
+          "type": "text"
+        },
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "telephone",
+          "type": "tel"
+        },
+        {
+          "name": "message",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "unknown"
+    },
+    {
+      "name": "unknown-job-application",
+      "url": "https://careers.example.com/apply/product-designer",
+      "title": "Candidature — Product Designer",
+      "headings": [
+        "Rejoignez notre équipe"
+      ],
+      "buttonText": "Envoyer la candidature",
+      "fields": [
+        {
+          "name": "first_name",
+          "type": "text"
+        },
+        {
+          "name": "last_name",
+          "type": "text"
+        },
+        {
+          "name": "email",
+          "type": "email"
+        },
+        {
+          "name": "phone",
+          "type": "tel"
+        },
+        {
+          "name": "city",
+          "type": "text"
+        },
+        {
+          "name": "portfolio_url",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "unknown"
+    },
+    {
+      "name": "unknown-tax-id",
+      "url": "https://biz.example.com/settings/invoice",
+      "title": "Company details",
+      "headings": [
+        "Tax identification number"
+      ],
+      "buttonText": "Save",
+      "fields": [
+        {
+          "name": "company_name",
+          "type": "text"
+        },
+        {
+          "name": "vat_number",
+          "type": "text"
+        },
+        {
+          "name": "tax_id",
+          "type": "text"
+        },
+        {
+          "name": "siren",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "unknown"
+    },
+    {
+      "name": "unknown-coupon-field",
+      "url": "https://shop.example.com/cart",
+      "title": "Your cart",
+      "headings": [
+        "Shopping cart"
+      ],
+      "buttonText": "Apply",
+      "fields": [
+        {
+          "name": "coupon_code",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "unknown"
+    },
+    {
+      "name": "unknown-gift-card",
+      "url": "https://shop.example.com/redeem",
+      "title": "Redeem your gift card",
+      "headings": [
+        "Gift card redemption"
+      ],
+      "buttonText": "Redeem",
+      "fields": [
+        {
+          "name": "gift_card_number",
+          "type": "text",
+          "placeholder": "Gift card number"
+        },
+        {
+          "name": "gift_card_pin",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "unknown"
+    },
+    {
+      "name": "unknown-website-url",
+      "url": "https://app.example.com/onboarding/website",
+      "title": "Tell us about your business",
+      "headings": [
+        "Your website"
+      ],
+      "buttonText": "Continue",
+      "fields": [
+        {
+          "name": "website",
+          "type": "text",
+          "placeholder": "https://your-site.com"
+        },
+        {
+          "name": "slug",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "unknown"
+    },
+    {
+      "name": "signup-2fa-setup",
+      "url": "https://app.example.com/signup/2fa",
+      "title": "Secure your account",
+      "headings": [
+        "Two-factor authentication"
+      ],
+      "buttonText": "Verify",
+      "fields": [
+        {
+          "name": "phone_number",
+          "type": "tel"
+        },
+        {
+          "name": "verification_code",
+          "type": "text"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    },
+    {
+      "name": "signup-banking-kyc",
+      "url": "https://bank.example.com/signup/kyc",
+      "title": "Open your account",
+      "headings": [
+        "Verify your identity"
+      ],
+      "buttonText": "Continue",
+      "fields": [
+        {
+          "name": "first_name",
+          "type": "text"
+        },
+        {
+          "name": "last_name",
+          "type": "text"
+        },
+        {
+          "name": "date_of_birth",
+          "type": "text"
+        },
+        {
+          "name": "address",
+          "type": "text"
+        },
+        {
+          "name": "city",
+          "type": "text"
+        },
+        {
+          "name": "country",
+          "type": "text"
+        },
+        {
+          "name": "phone",
+          "type": "tel"
+        }
+      ],
+      "rememberMe": false,
+      "expectedIntent": "signup"
+    }
+  ]
+}

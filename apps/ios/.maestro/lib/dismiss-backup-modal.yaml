@@ -1,0 +1,29 @@
+appId: com.vaultkeeper.app
+---
+- runFlow:
+    when:
+      visible: ".*(isn.t responding|ne répond pas|not responding).*"
+    commands:
+      - tapOn: "Wait|Attendre"
+- runFlow:
+    when:
+      visible: "Back up your vault"
+    commands:
+      - tapOn: "Export backup file"
+      - waitForAnimationToEnd:
+          timeout: 6000
+      - runFlow:
+          when:
+            visible: "Copier|Copy"
+          commands:
+            - tapOn: "Copier|Copy"
+      - runFlow:
+          when:
+            notVisible: "I saved this file somewhere safe"
+          commands:
+            - pressKey: Back
+      - waitForAnimationToEnd:
+          timeout: 6000
+      - tapOn: "I saved this file somewhere safe"
+      - tapOn: "Continue"
+- assertVisible: "VaultKeepR"

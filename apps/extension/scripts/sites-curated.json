@@ -1,0 +1,4364 @@
+{
+  "version": 1,
+  "generatedAt": "2026-07-31T17:11:50.343Z",
+  "total": 870,
+  "breakdown": {
+    "login-global": 178,
+    "login-fr-eu": 170,
+    "banking-gov": 173,
+    "signup": 195,
+    "other": 154
+  },
+  "sites": [
+    {
+      "label": "Google Login",
+      "url": "https://accounts.google.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Microsoft Login",
+      "url": "https://login.live.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Facebook Login",
+      "url": "https://www.facebook.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Apple Login",
+      "url": "https://appleid.apple.com/sign-in",
+      "category": "login-global"
+    },
+    {
+      "label": "Amazon Login",
+      "url": "https://www.amazon.com/ap/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Amazon FR Login",
+      "url": "https://www.amazon.fr/ap/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Amazon DE Login",
+      "url": "https://www.amazon.de/ap/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Amazon UK Login",
+      "url": "https://www.amazon.co.uk/ap/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Amazon IT Login",
+      "url": "https://www.amazon.it/ap/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Amazon ES Login",
+      "url": "https://www.amazon.es/ap/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Amazon JP Login",
+      "url": "https://www.amazon.co.jp/ap/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Netflix Login",
+      "url": "https://www.netflix.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "YouTube Login",
+      "url": "https://accounts.google.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Instagram Login",
+      "url": "https://www.instagram.com/accounts/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "LinkedIn Login",
+      "url": "https://www.linkedin.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "X/Twitter Login",
+      "url": "https://twitter.com/i/flow/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Reddit Login",
+      "url": "https://www.reddit.com/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "Pinterest Login",
+      "url": "https://www.pinterest.com/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "TikTok Login",
+      "url": "https://www.tiktok.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Snapchat Login",
+      "url": "https://accounts.snapchat.com/accounts/login",
+      "category": "login-global"
+    },
+    {
+      "label": "WhatsApp Web",
+      "url": "https://web.whatsapp.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Telegram Web",
+      "url": "https://web.telegram.org/",
+      "category": "login-global"
+    },
+    {
+      "label": "Discord Login",
+      "url": "https://discord.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Slack Login",
+      "url": "https://slack.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Zoom Login",
+      "url": "https://zoom.us/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Spotify Login",
+      "url": "https://accounts.spotify.com/en/login",
+      "category": "login-global"
+    },
+    {
+      "label": "SoundCloud Login",
+      "url": "https://soundcloud.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Twitch Login",
+      "url": "https://www.twitch.tv/login",
+      "category": "login-global"
+    },
+    {
+      "label": "GitHub Login",
+      "url": "https://github.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "GitLab Login",
+      "url": "https://gitlab.com/users/sign_in",
+      "category": "login-global"
+    },
+    {
+      "label": "Bitbucket Login",
+      "url": "https://bitbucket.org/account/signin/",
+      "category": "login-global"
+    },
+    {
+      "label": "Stack Overflow Login",
+      "url": "https://stackoverflow.com/users/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Medium Login",
+      "url": "https://medium.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Quora Login",
+      "url": "https://www.quora.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "WordPress Login",
+      "url": "https://wordpress.com/log-in",
+      "category": "login-global"
+    },
+    {
+      "label": "Tumblr Login",
+      "url": "https://www.tumblr.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Wix Login",
+      "url": "https://www.wix.com/account/sign-in",
+      "category": "login-global"
+    },
+    {
+      "label": "Shopify Login",
+      "url": "https://accounts.shopify.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Etsy Login",
+      "url": "https://www.etsy.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "eBay Login",
+      "url": "https://www.ebay.com/signin/",
+      "category": "login-global"
+    },
+    {
+      "label": "eBay FR Login",
+      "url": "https://www.ebay.fr/signin/",
+      "category": "login-global"
+    },
+    {
+      "label": "eBay UK Login",
+      "url": "https://www.ebay.co.uk/signin/",
+      "category": "login-global"
+    },
+    {
+      "label": "eBay DE Login",
+      "url": "https://www.ebay.de/signin/",
+      "category": "login-global"
+    },
+    {
+      "label": "Walmart Login",
+      "url": "https://www.walmart.com/account/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Target Login",
+      "url": "https://www.target.com/account",
+      "category": "login-global"
+    },
+    {
+      "label": "Best Buy Login",
+      "url": "https://www.bestbuy.com/identity/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "PayPal Login",
+      "url": "https://www.paypal.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Stripe Dashboard",
+      "url": "https://dashboard.stripe.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Square Login",
+      "url": "https://squareup.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Coinbase Login",
+      "url": "https://www.coinbase.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Binance Login",
+      "url": "https://accounts.binance.com/en/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Kraken Login",
+      "url": "https://www.kraken.com/sign-in",
+      "category": "login-global"
+    },
+    {
+      "label": "Crypto.com Login",
+      "url": "https://crypto.com/exchange/login",
+      "category": "login-global"
+    },
+    {
+      "label": "MetaMask Login",
+      "url": "https://metamask.io/",
+      "category": "login-global"
+    },
+    {
+      "label": "OpenSea Login",
+      "url": "https://opensea.io/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Evernote Login",
+      "url": "https://www.evernote.com/Login.action",
+      "category": "login-global"
+    },
+    {
+      "label": "Dropbox Login",
+      "url": "https://www.dropbox.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Google Drive",
+      "url": "https://accounts.google.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "OneDrive Login",
+      "url": "https://onedrive.live.com/about/signin/",
+      "category": "login-global"
+    },
+    {
+      "label": "Box Login",
+      "url": "https://account.box.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Adobe Login",
+      "url": "https://auth.services.adobe.com/en_US/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Figma Login",
+      "url": "https://www.figma.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Canva Login",
+      "url": "https://www.canva.com/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "Notion Login",
+      "url": "https://www.notion.so/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Trello Login",
+      "url": "https://trello.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Jira Login",
+      "url": "https://id.atlassian.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Asana Login",
+      "url": "https://app.asana.com/-/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Monday.com Login",
+      "url": "https://auth.monday.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Basecamp Login",
+      "url": "https://launchpad.37signals.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Airtable Login",
+      "url": "https://airtable.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Miro Login",
+      "url": "https://miro.com/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "Loom Login",
+      "url": "https://www.loom.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Webflow Login",
+      "url": "https://webflow.com/dashboard/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Vercel Login",
+      "url": "https://vercel.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Heroku Login",
+      "url": "https://id.heroku.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "DigitalOcean Login",
+      "url": "https://cloud.digitalocean.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "AWS Console",
+      "url": "https://aws.amazon.com/console/",
+      "category": "login-global"
+    },
+    {
+      "label": "Google Cloud",
+      "url": "https://console.cloud.google.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Azure Portal",
+      "url": "https://portal.azure.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Cloudflare Login",
+      "url": "https://dash.cloudflare.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Datadog Login",
+      "url": "https://app.datadoghq.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "MongoDB Atlas",
+      "url": "https://account.mongodb.com/account/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Supabase Login",
+      "url": "https://supabase.com/dashboard/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Railway Login",
+      "url": "https://railway.app/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Fly.io Login",
+      "url": "https://fly.io/app/sign-in",
+      "category": "login-global"
+    },
+    {
+      "label": "Netlify Login",
+      "url": "https://app.netlify.com/signup",
+      "category": "login-global"
+    },
+    {
+      "label": "Render Login",
+      "url": "https://dashboard.render.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Namecheap Login",
+      "url": "https://www.namecheap.com/myaccount/signin/",
+      "category": "login-global"
+    },
+    {
+      "label": "GoDaddy Login",
+      "url": "https://sso.godaddy.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "OVHcloud Login",
+      "url": "https://www.ovh.com/auth/",
+      "category": "login-global"
+    },
+    {
+      "label": "Gandi Login",
+      "url": "https://admin.gandi.net/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Cloudways Login",
+      "url": "https://platform.cloudways.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "SiteGround Login",
+      "url": "https://auth.siteground.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Mailchimp Login",
+      "url": "https://login.mailchimp.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "SendGrid Login",
+      "url": "https://app.sendgrid.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Postmark Login",
+      "url": "https://account.postmarkapp.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "HubSpot Login",
+      "url": "https://app.hubspot.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Salesforce Login",
+      "url": "https://login.salesforce.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Zendesk Login",
+      "url": "https://vaultkeepr.zendesk.com/auth/",
+      "category": "login-global"
+    },
+    {
+      "label": "Intercom Login",
+      "url": "https://app.intercom.com/auth",
+      "category": "login-global"
+    },
+    {
+      "label": "Freshdesk Login",
+      "url": "https://vaultkeepr.freshdesk.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Stripe Express",
+      "url": "https://connect.stripe.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Shopify Partners",
+      "url": "https://partners.shopify.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "WooCommerce Login",
+      "url": "https://wordpress.com/log-in",
+      "category": "login-global"
+    },
+    {
+      "label": "BigCommerce Login",
+      "url": "https://login.bigcommerce.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Squarespace Login",
+      "url": "https://account.squarespace.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Weebly Login",
+      "url": "https://www.weebly.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "GoDaddy Email",
+      "url": "https://sso.godaddy.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "ProtonMail Login",
+      "url": "https://account.proton.me/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Tutanota Login",
+      "url": "https://mail.tutanota.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Fastmail Login",
+      "url": "https://www.fastmail.com/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "Zoho Mail",
+      "url": "https://mail.zoho.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Gmail Login",
+      "url": "https://accounts.google.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Outlook Login",
+      "url": "https://login.live.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Yahoo Mail Login",
+      "url": "https://login.yahoo.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "AOL Mail Login",
+      "url": "https://login.aol.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "GMX Login",
+      "url": "https://www.gmx.net/",
+      "category": "login-global"
+    },
+    {
+      "label": "Mail.ru Login",
+      "url": "https://account.mail.ru/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "Yandex Login",
+      "url": "https://passport.yandex.com/auth/",
+      "category": "login-global"
+    },
+    {
+      "label": "Airbnb Login",
+      "url": "https://www.airbnb.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Booking Login",
+      "url": "https://account.booking.com/sign-in",
+      "category": "login-global"
+    },
+    {
+      "label": "Expedia Login",
+      "url": "https://www.expedia.com/user/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Uber Login",
+      "url": "https://www.uber.com/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "Lyft Login",
+      "url": "https://www.lyft.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Doordash Login",
+      "url": "https://identity.doordash.com/auth",
+      "category": "login-global"
+    },
+    {
+      "label": "Grubhub Login",
+      "url": "https://www.grubhub.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Instacart Login",
+      "url": "https://www.instacart.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Postmates Login",
+      "url": "https://postmates.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Rakuten Login",
+      "url": "https://www.rakuten.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Groupon Login",
+      "url": "https://www.groupon.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Kickstarter Login",
+      "url": "https://www.kickstarter.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Indiegogo Login",
+      "url": "https://www.indiegogo.com/sign_in",
+      "category": "login-global"
+    },
+    {
+      "label": "Patreon Login",
+      "url": "https://www.patreon.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Substack Login",
+      "url": "https://substack.com/sign-in",
+      "category": "login-global"
+    },
+    {
+      "label": "Medium Membership",
+      "url": "https://medium.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Buy Me a Coffee",
+      "url": "https://www.buymeacoffee.com/sign-in",
+      "category": "login-global"
+    },
+    {
+      "label": "Venmo Login",
+      "url": "https://account.venmo.com/u/sign-in",
+      "category": "login-global"
+    },
+    {
+      "label": "Cash App Login",
+      "url": "https://cash.app/account",
+      "category": "login-global"
+    },
+    {
+      "label": "Revolut Login",
+      "url": "https://www.revolut.com/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "N26 Login",
+      "url": "https://app.n26.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Wise Login",
+      "url": "https://wise.com/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "TransferWise Login",
+      "url": "https://wise.com/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "Payoneer Login",
+      "url": "https://login.payoneer.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Skrill Login",
+      "url": "https://account.skrill.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Neteller Login",
+      "url": "https://www.neteller.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Duolingo Login",
+      "url": "https://www.duolingo.com/log-in",
+      "category": "login-global"
+    },
+    {
+      "label": "Chegg Login",
+      "url": "https://www.chegg.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Coursera Login",
+      "url": "https://www.coursera.org/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Udemy Login",
+      "url": "https://www.udemy.com/join/login-popup/",
+      "category": "login-global"
+    },
+    {
+      "label": "edX Login",
+      "url": "https://www.edx.org/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Khan Academy",
+      "url": "https://www.khanacademy.org/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Skillshare Login",
+      "url": "https://www.skillshare.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "MasterClass Login",
+      "url": "https://www.masterclass.com/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "Brilliant Login",
+      "url": "https://brilliant.org/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "Codecademy Login",
+      "url": "https://www.codecademy.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "LeetCode Login",
+      "url": "https://leetcode.com/accounts/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "HackerRank Login",
+      "url": "https://www.hackerrank.com/login/",
+      "category": "login-global"
+    },
+    {
+      "label": "Codewars Login",
+      "url": "https://www.codewars.com/users/sign_in",
+      "category": "login-global"
+    },
+    {
+      "label": "StackBlitz Login",
+      "url": "https://stackblitz.com/sign-in",
+      "category": "login-global"
+    },
+    {
+      "label": "CodePen Login",
+      "url": "https://codepen.io/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Replit Login",
+      "url": "https://replit.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Glitch Login",
+      "url": "https://glitch.com/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "IMDb Login",
+      "url": "https://www.imdb.com/ap/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "Rotten Tomatoes",
+      "url": "https://www.rottentomatoes.com/user/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Goodreads Login",
+      "url": "https://www.goodreads.com/user/sign_in",
+      "category": "login-global"
+    },
+    {
+      "label": "Letterboxd Login",
+      "url": "https://letterboxd.com/sign-in/",
+      "category": "login-global"
+    },
+    {
+      "label": "MyAnimeList",
+      "url": "https://myanimelist.net/login.php",
+      "category": "login-global"
+    },
+    {
+      "label": "Strava Login",
+      "url": "https://www.strava.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "MyFitnessPal",
+      "url": "https://www.myfitnesspal.com/account/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Fitbit Login",
+      "url": "https://www.fitbit.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Peloton Login",
+      "url": "https://www.onepeloton.com/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Nike Login",
+      "url": "https://www.nike.com/membership",
+      "category": "login-global"
+    },
+    {
+      "label": "Adidas Login",
+      "url": "https://www.adidas.com/us/account-login",
+      "category": "login-global"
+    },
+    {
+      "label": "Zalando Login",
+      "url": "https://www.zalando.com/myaccount/",
+      "category": "login-global"
+    },
+    {
+      "label": "ASOS Login",
+      "url": "https://www.asos.com/security/signin",
+      "category": "login-global"
+    },
+    {
+      "label": "H&M Login",
+      "url": "https://www.hm.com/entry/account/sign-in/",
+      "category": "login-global"
+    },
+    {
+      "label": "Zara Login",
+      "url": "https://www.zara.com/",
+      "category": "login-global"
+    },
+    {
+      "label": "Uniqlo Login",
+      "url": "https://www.uniqlo.com/us/en/account/login",
+      "category": "login-global"
+    },
+    {
+      "label": "Orange Login",
+      "url": "https://login.orange.fr/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "SFR Login",
+      "url": "https://www.sfr.fr/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Bouygues Login",
+      "url": "https://www.bouyguestelecom.fr/mon-compte",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Free Login",
+      "url": "https://subscribe.free.fr/login/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Free Mobile",
+      "url": "https://mobile.free.fr/mon-compte/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "La Poste Login",
+      "url": "https://compte.laposte.fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "SNCF Connect",
+      "url": "https://www.sncf-connect.com/compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "EDF Login",
+      "url": "https://www.edf.fr/espace-client/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Engie Login",
+      "url": "https://particuliers.engie.fr/espace-client/connexion.html",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "TotalEnergies",
+      "url": "https://www.totalenergies.fr/espace-client/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "SFR Mail",
+      "url": "https://webmail.sfr.fr/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Free Webmail",
+      "url": "https://webmail.free.fr/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "OVH Mail",
+      "url": "https://mail.ovh.net/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Laposte Mail",
+      "url": "https://webmail.laposte.net/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Mailo",
+      "url": "https://www.mailo.com/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "French Connect",
+      "url": "https://franceconnect.gouv.fr/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Ameli Login",
+      "url": "https://assure.ameli.fr/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "CAF Login",
+      "url": "https://www.caf.fr/allocataires/mon-compte/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Pole Emploi",
+      "url": "https://www.francetravail.fr/accueil/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "CPAM Login",
+      "url": "https://assure.ameli.fr/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Assurance Maladie",
+      "url": "https://assure.ameli.fr/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Retraite Login",
+      "url": "https://www.info-retraite.fr/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Agirc-Arrco",
+      "url": "https://www.agirc-arrco.fr/espace-personnel/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "MSA Login",
+      "url": "https://www.msa.fr/lfy/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "SNCF Grand Voyageur",
+      "url": "https://www.sncf.com/fr/compte-grand-voyageur",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Air France Login",
+      "url": "https://www.airfrance.fr/account/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "EasyJet Login",
+      "url": "https://www.easyjet.com/en/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Ryanair Login",
+      "url": "https://www.ryanair.com/fr/fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Transavia Login",
+      "url": "https://www.transavia.com/fr-FR/mon-compte/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Vueling Login",
+      "url": "https://www.vueling.com/fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Accor Login",
+      "url": "https://account.accor.com/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Ibis Login",
+      "url": "https://all.accor.com/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Fnac Login",
+      "url": "https://www.fnac.com/compte/connexion.aspx",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Darty Login",
+      "url": "https://www.darty.com/espace_client/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Auchan Login",
+      "url": "https://www.auchan.fr/mon-compte/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Carrefour Login",
+      "url": "https://www.carrefour.fr/compte/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Leclerc Login",
+      "url": "https://www.leclercdrive.fr/connexion.aspx",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Intermarché Login",
+      "url": "https://www.intermarche.com/mon-compte",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Monoprix Login",
+      "url": "https://www.monoprix.fr/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Casino Login",
+      "url": "https://www.casino.fr/mon-compte",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Leroy Merlin",
+      "url": "https://www.leroymerlin.fr/mon-compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Castorama Login",
+      "url": "https://www.castorama.fr/mon-compte",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Brico Depot",
+      "url": "https://www.bricodepot.fr/mon-compte/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Ikea FR Login",
+      "url": "https://www.ikea.com/fr/fr/profile/login/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "But Login",
+      "url": "https://www.but.fr/mon-compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Conforama Login",
+      "url": "https://www.conforama.fr/mon-compte",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Boulanger Login",
+      "url": "https://www.boulanger.com/espace-client/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Materiel.net",
+      "url": "https://www.materiel.net/mon_compte/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "LDLC Login",
+      "url": "https://www.ldlc.com/mon-compte/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Cdiscount Login",
+      "url": "https://www.cdiscount.com/compte/login.html",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Veepee Login",
+      "url": "https://www.veepee.fr/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Showroomprive",
+      "url": "https://www.showroomprive.com/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "La Redoute",
+      "url": "https://www.laredoute.fr/compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Kiabi Login",
+      "url": "https://www.kiabi.com/mon-compte",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Decathlon Login",
+      "url": "https://www.decathlon.fr/compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Go Sport",
+      "url": "https://www.go-sport.com/mon-compte",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Courir Login",
+      "url": "https://www.courir.com/fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Sephora Login",
+      "url": "https://www.sephora.fr/account/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Marionnaud Login",
+      "url": "https://www.marionnaud.fr/account/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Nocibe Login",
+      "url": "https://www.nocibe.fr/account/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Yves Rocher",
+      "url": "https://www.yves-rocher.fr/account/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "L'Occitane",
+      "url": "https://fr.loccitane.com/account/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Printemps Login",
+      "url": "https://www.printemps.com/fr/fr/account/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Le Bon Marché",
+      "url": "https://www.lebonmarche.com/compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Galeries Lafayette",
+      "url": "https://www.galerieslafayette.com/compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "BHV Login",
+      "url": "https://www.bhv.fr/compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Doctolib Login",
+      "url": "https://www.doctolib.fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Qare Login",
+      "url": "https://www.qare.fr/connexion/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Livi Login",
+      "url": "https://www.livi.fr/connexion/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "ManoMano Login",
+      "url": "https://www.manomano.fr/mon-compte",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Videdressing",
+      "url": "https://www.videdressing.com/connexion/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Leboncoin Login",
+      "url": "https://www.leboncoin.fr/compte/connexion/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "ParuVendu Login",
+      "url": "https://www.paruvendu.fr/membre/login/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Seloger Login",
+      "url": "https://www.seloger.com/mon-compte/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "BienIci Login",
+      "url": "https://www.bienici.com/mon-espace",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "LogicImmo",
+      "url": "https://www.logic-immo.com/mon-compte",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Meilleurs Agents",
+      "url": "https://www.meilleursagents.com/mon-compte/login/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "PAP Login",
+      "url": "https://www.pap.fr/compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Fnac Darty",
+      "url": "https://www.fnac.com/compte/connexion.aspx",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Voyages SNCF",
+      "url": "https://www.voyages-sncf.com/compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Trainline FR",
+      "url": "https://www.trainline.fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "FlixBus FR",
+      "url": "https://www.flixbus.fr/mon-compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Blablacar Login",
+      "url": "https://www.blablacar.fr/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Uber FR Login",
+      "url": "https://www.uber.com/fr/fr/login/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Cityscoot Login",
+      "url": "https://www.cityscoot.eu/fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Lime Login",
+      "url": "https://www.li.me/fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Vélib Login",
+      "url": "https://www.velib-metropole.fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Ile-de-France Mobilités",
+      "url": "https://www.iledefrance-mobilites.fr/mon-compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "RATP Login",
+      "url": "https://www.ratp.fr/mon-compte",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Vinci Autoroutes",
+      "url": "https://www.vinci-autoroutes.com/fr/mon-compte",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Sanef Login",
+      "url": "https://www.sanef.com/espace-client/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "APRR Login",
+      "url": "https://www.aprr.fr/espace-client/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Engie Home",
+      "url": "https://monespace.engie.fr/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Veolia Login",
+      "url": "https://www.veolia.fr/espace-client",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Suez Login",
+      "url": "https://www.suez.fr/espace-client",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "La Poste Mobile",
+      "url": "https://monespace.lapostemobile.fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Prixtel Login",
+      "url": "https://www.prixtel.com/mon-compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Red by SFR",
+      "url": "https://www.red-by-sfr.fr/mon-compte/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "NRJ Mobile",
+      "url": "https://www.nrjmobile.fr/mon-compte/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Syma Mobile",
+      "url": "https://www.symamobile.fr/mon-compte/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Orange Pro",
+      "url": "https://espace-clientpro.orange.fr/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "SFR Pro Login",
+      "url": "https://pro.sfr.fr/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Bouygues Pro",
+      "url": "https://www.bouyguestelecom.fr/pro",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "OVHcloud Manager",
+      "url": "https://www.ovh.com/auth/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Online.net Login",
+      "url": "https://console.online.net/fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Scaleway Login",
+      "url": "https://console.scaleway.com/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Infomaniak Login",
+      "url": "https://www.infomaniak.com/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Amen Login",
+      "url": "https://www.amen.fr/mon-compte/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "PlanetHoster",
+      "url": "https://www.planethoster.com/fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "LWS Login",
+      "url": "https://www.lws.fr/login.php",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Hostinger Login",
+      "url": "https://hpanel.hostinger.com/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Ionos Login",
+      "url": "https://login.ionos.fr/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "1and1 Login",
+      "url": "https://login.1and1.fr/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "M6 Web",
+      "url": "https://www.m6.fr/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "TF1 Login",
+      "url": "https://www.tf1.fr/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Canal+ Login",
+      "url": "https://www.canalplus.com/mon-compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Disney+ Login",
+      "url": "https://www.disneyplus.com/fr-fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Netflix FR Login",
+      "url": "https://www.netflix.com/fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Prime Video FR",
+      "url": "https://www.primevideo.com/fr/auth",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Molotov TV",
+      "url": "https://www.molotov.tv/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Salto Login",
+      "url": "https://www.salto.fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "OCS Login",
+      "url": "https://www.ocs.fr/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Arte Login",
+      "url": "https://www.arte.tv/fr/accounts/login/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "France TV",
+      "url": "https://www.france.tv/compte/connexion/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Radio France",
+      "url": "https://www.radiofrance.com/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Le Monde Login",
+      "url": "https://login.lemonde.fr/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Le Figaro Login",
+      "url": "https://www.lefigaro.fr/mon-compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Les Echos",
+      "url": "https://www.lesechos.fr/mon-compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Libération Login",
+      "url": "https://www.liberation.fr/connexion/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Mediapart Login",
+      "url": "https://www.mediapart.fr/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "L'Equipe Login",
+      "url": "https://www.lequipe.fr/mon-compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "20 Minutes Login",
+      "url": "https://www.20minutes.fr/connexion/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "BFM TV Login",
+      "url": "https://www.bfmtv.com/mon-compte/login/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "CNEWS Login",
+      "url": "https://www.cnews.fr/connexion",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Télérama Login",
+      "url": "https://www.telerama.fr/compte/login/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Konbini Login",
+      "url": "https://www.konbini.com/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Numerama Login",
+      "url": "https://www.numerama.com/login/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Frandroid Login",
+      "url": "https://www.frandroid.com/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "01net Login",
+      "url": "https://www.01net.com/espace-client/login/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Clubic Login",
+      "url": "https://www.clubic.com/mon-compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Boursorama Login",
+      "url": "https://www.boursorama.com/espace-client/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Investir Login",
+      "url": "https://www.investir.lesechos.fr/mon-compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "ABC Bourse",
+      "url": "https://www.abcbourse.com/mon-compte/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Trading View FR",
+      "url": "https://fr.tradingview.com/accounts/signin/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Deutsche Telekom",
+      "url": "https://www.telekom.de/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "1&1 Ionos DE",
+      "url": "https://login.ionos.de/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Telefonica DE",
+      "url": "https://www.telefonica.de/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Vodafone DE",
+      "url": "https://www.vodafone.de/login/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Telecom Italia",
+      "url": "https://www.tim.it/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Vodafone IT",
+      "url": "https://www.vodafone.it/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Poste Italiane",
+      "url": "https://www.poste.it/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "ENEL Login",
+      "url": "https://www.enel.it/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Telefonica ES",
+      "url": "https://www.telefonica.es/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Movistar ES",
+      "url": "https://www.movistar.es/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Vodafone ES",
+      "url": "https://www.vodafone.es/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Orange ES",
+      "url": "https://www.orange.es/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "KPN Login NL",
+      "url": "https://www.kpn.com/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Ziggo NL",
+      "url": "https://www.ziggo.nl/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "T-Mobile NL",
+      "url": "https://www.t-mobile.nl/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Proximus BE",
+      "url": "https://www.proximus.be/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Telenet BE",
+      "url": "https://www.telenet.be/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Scarlet BE",
+      "url": "https://www.scarlet.be/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Swisscom CH",
+      "url": "https://login.swisscom.ch/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Sunrise CH",
+      "url": "https://www.sunrise.ch/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Salt CH",
+      "url": "https://www.salt.ch/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Telia SE",
+      "url": "https://www.telia.se/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Telenor NO",
+      "url": "https://www.telenor.no/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Telia DK",
+      "url": "https://www.telia.dk/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "Elisa FI",
+      "url": "https://www.elisa.fi/login/",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "DNA FI",
+      "url": "https://www.dna.fi/login",
+      "category": "login-fr-eu"
+    },
+    {
+      "label": "BNP Paribas FR",
+      "url": "https://mabanque.bnpparibas/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Société Générale",
+      "url": "https://particuliers.societegenerale.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Crédit Agricole",
+      "url": "https://www.credit-agricole.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Crédit Mutuel",
+      "url": "https://www.creditmutuel.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Caisse d'Epargne",
+      "url": "https://www.caisse-epargne.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Banque Populaire",
+      "url": "https://www.banquepopulaire.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "LCL Login",
+      "url": "https://particuliers.lcl.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "La Banque Postale",
+      "url": "https://www.labanquepostale.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "HSBC FR Login",
+      "url": "https://www.hsbc.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "CIC Login",
+      "url": "https://www.cic.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Hello Bank",
+      "url": "https://www.hellobank.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Boursorama Banque",
+      "url": "https://www.boursorama.com/espace-client/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Fortuneo Login",
+      "url": "https://www.fortuneo.fr/espace-client/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ING FR Login",
+      "url": "https://www.ing.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Monabanq Login",
+      "url": "https://www.monabanq.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Younited Credit",
+      "url": "https://www.younited-credit.com/espace-client/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "N26 Login",
+      "url": "https://app.n26.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Revolut Login",
+      "url": "https://www.revolut.com/login/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Wise Login",
+      "url": "https://wise.com/login/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "PayPal FR Login",
+      "url": "https://www.paypal.com/fr/signin",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Lydia Login",
+      "url": "https://www.lydia-app.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Nickel Login",
+      "url": "https://compte.nickel.eu/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Max Login",
+      "url": "https://www.max.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Qonto Login",
+      "url": "https://app.qonto.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Shine Login",
+      "url": "https://web.shine.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Pennylane Login",
+      "url": "https://app.pennylane.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Dougs Login",
+      "url": "https://app.dougs.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "October FR",
+      "url": "https://www.october.eu/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Credit Agricole IT",
+      "url": "https://www.credit-agricole.it/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "UniCredit IT",
+      "url": "https://www.unicredit.it/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Intesa Sanpaolo",
+      "url": "https://www.intesasanpaolo.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Banco BPM IT",
+      "url": "https://www.bancobpm.it/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Monte dei Paschi",
+      "url": "https://www.mps.it/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Poste Italiane",
+      "url": "https://www.poste.it/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ING IT Login",
+      "url": "https://www.ing.it/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Fineco Bank IT",
+      "url": "https://www.finecobank.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "BNP Paribas IT",
+      "url": "https://www.bnpparibas.it/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Deutsche Bank DE",
+      "url": "https://www.deutsche-bank.de/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Commerzbank DE",
+      "url": "https://www.commerzbank.de/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Sparkasse DE",
+      "url": "https://www.sparkasse.de/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Volksbank DE",
+      "url": "https://www.vr.de/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Postbank DE",
+      "url": "https://www.postbank.de/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ING DE Login",
+      "url": "https://www.ing.de/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "N26 DE Login",
+      "url": "https://app.n26.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "DKB DE Login",
+      "url": "https://www.dkb.de/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Comdirect DE",
+      "url": "https://www.comdirect.de/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Targo Bank DE",
+      "url": "https://www.targobank.de/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Santander DE",
+      "url": "https://www.santander.de/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Consorsbank DE",
+      "url": "https://www.consorsbank.de/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Santander ES",
+      "url": "https://www.bancosantander.es/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "BBVA ES Login",
+      "url": "https://www.bbva.es/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "CaixaBank ES",
+      "url": "https://www.caixabank.es/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Banco Sabadell",
+      "url": "https://www.bancsabadell.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Bankinter ES",
+      "url": "https://www.bankinter.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ING ES Login",
+      "url": "https://www.ing.es/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ABN AMRO NL",
+      "url": "https://www.abnamro.nl/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ING NL Login",
+      "url": "https://www.ing.nl/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Rabobank NL",
+      "url": "https://www.rabobank.nl/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "SNS Bank NL",
+      "url": "https://www.snsbank.nl/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Triodos NL",
+      "url": "https://www.triodos.nl/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "BNP Paribas Fortis BE",
+      "url": "https://www.bnpparifortis.be/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "KBC BE Login",
+      "url": "https://www.kbc.be/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ING BE Login",
+      "url": "https://www.ing.be/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Belfius BE",
+      "url": "https://www.belfius.be/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Argenta BE",
+      "url": "https://www.argenta.be/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "UBS CH Login",
+      "url": "https://www.ubs.com/ch/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Credit Suisse CH",
+      "url": "https://www.credit-suisse.com/ch/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Zurich CH Login",
+      "url": "https://www.zurich.ch/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Raiffeisen CH",
+      "url": "https://www.raiffeisen.ch/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "PostFinance CH",
+      "url": "https://www.postfinance.ch/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Nordea SE Login",
+      "url": "https://www.nordea.se/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "SEB SE Login",
+      "url": "https://www.seb.se/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Swedbank SE",
+      "url": "https://www.swedbank.se/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Danske Bank DK",
+      "url": "https://www.danskebank.dk/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Jyske Bank DK",
+      "url": "https://www.jyskebank.dk/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "DNB NO Login",
+      "url": "https://www.dnb.no/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Nordea FI Login",
+      "url": "https://www.nordea.fi/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "OP Financial FI",
+      "url": "https://www.op.fi/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Impots FR Login",
+      "url": "https://cfspart.impots.gouv.fr/LoginMDP",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Service Public",
+      "url": "https://www.service-public.fr/compte/se-connecter",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Ameli Login",
+      "url": "https://assure.ameli.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "CAF Login",
+      "url": "https://www.caf.fr/allocataires/mon-compte/connexion",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Pole Emploi",
+      "url": "https://www.francetravail.fr/accueil/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Info Retraite",
+      "url": "https://www.info-retraite.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Mesdroitssociaux",
+      "url": "https://www.mesdroitssociaux.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "France Connect",
+      "url": "https://franceconnect.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ANTS Login",
+      "url": "https://ants.gouv.fr/connexion",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Mon Compte Formation",
+      "url": "https://www.moncompteformation.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "CAF Pro Login",
+      "url": "https://pro.caf.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "URSSAF Login",
+      "url": "https://www.urssaf.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Msa Login",
+      "url": "https://www.msa.fr/lfy/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Agirc Arrco",
+      "url": "https://www.agirc-arrco.fr/espace-personnel/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "CPAM Login",
+      "url": "https://assure.ameli.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Sécurité Sociale",
+      "url": "https://www.securite-sociale.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Dossier Medical",
+      "url": "https://www.dmp.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Mon Espace Santé",
+      "url": "https://www.monespacesante.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Doctolib FR",
+      "url": "https://www.doctolib.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Qare FR Login",
+      "url": "https://www.qare.fr/connexion/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Maprimerenov",
+      "url": "https://maprimerenov.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Taxe Foncière",
+      "url": "https://www.impots.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Amendes GR",
+      "url": "https://www.amendes.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Telepoint FR",
+      "url": "https://telepoint.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Education Nationale",
+      "url": "https://www.education.gouv.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "APB / Parcoursup",
+      "url": "https://www.parcoursup.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Université Login",
+      "url": "https://www.etudiant.gouv.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Crous Login",
+      "url": "https://www.crous.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Bourse Crous",
+      "url": "https://www.messervices.etudiant.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Pôle Emploi",
+      "url": "https://www.francetravail.fr/accueil/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Assedic Login",
+      "url": "https://www.francetravail.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "DGFiP Login",
+      "url": "https://cfspart.impots.gouv.fr/LoginMDP",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Cadastre FR",
+      "url": "https://www.cadastre.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Insee Login",
+      "url": "https://www.insee.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "INPI Login",
+      "url": "https://www.inpi.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "RNCS Login",
+      "url": "https://www.rncs.gouv.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Infogreffe",
+      "url": "https://www.infogreffe.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Service Public Pro",
+      "url": "https://pro.service-public.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Chambres Metiers",
+      "url": "https://www.cma-france.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Chambres Commerce",
+      "url": "https://www.cci.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Banque de France",
+      "url": "https://www.banque-france.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "AMF Login",
+      "url": "https://www.amf-france.org/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ACPR Login",
+      "url": "https://acpr.banque-france.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Autorité Santé",
+      "url": "https://www.has-sante.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "HAS Login",
+      "url": "https://www.has-sante.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ANSM Login",
+      "url": "https://www.ansm.sante.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ARS Login",
+      "url": "https://www.ars.sante.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ADELI Login",
+      "url": "https://www.adeli.sante.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "RPPS Login",
+      "url": "https://www.rpps.sante.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Conseil Ordre Medecins",
+      "url": "https://www.conseil-national.medecin.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Ordre Infirmiers",
+      "url": "https://www.ordre-infirmiers.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Ordre Pharmaciens",
+      "url": "https://www.ordre.pharmacien.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Ordre Avocats",
+      "url": "https://www.cnb.avocat.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Ordre Architectes",
+      "url": "https://www.architectes.org/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Ordre Experts Comptables",
+      "url": "https://www.oec.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "CNIL Login",
+      "url": "https://www.cnil.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "DILA Login",
+      "url": "https://www.dila.premier-ministre.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Legifrance",
+      "url": "https://www.legifrance.gouv.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Gouv FR Login",
+      "url": "https://www.gouv.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Service Public FR",
+      "url": "https://www.service-public.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Erasmus+ Login",
+      "url": "https://webgate.ec.europa.eu/erasmus-esc/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "EU Login",
+      "url": "https://ecas.ec.europa.eu/cas/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "EU Commission",
+      "url": "https://webgate.ec.europa.eu/cas/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Europa Login",
+      "url": "https://europa.eu/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "British Gov Gateway",
+      "url": "https://www.gov.uk/government-gateway",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Gov UK Verify",
+      "url": "https://www.gov.uk/log-in-register-hmrc-online-services",
+      "category": "banking-gov"
+    },
+    {
+      "label": "HMRC Login",
+      "url": "https://www.gov.uk/log-in-register-hmrc-online-services",
+      "category": "banking-gov"
+    },
+    {
+      "label": "NHS Login",
+      "url": "https://www.nhs.uk/nhs-services/gp/nhs-login/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "US Login Gov",
+      "url": "https://www.login.gov/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "SSA Gov",
+      "url": "https://www.ssa.gov/myaccount/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "IRS Login",
+      "url": "https://www.irs.gov/payments",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Canada Gov",
+      "url": "https://www.canada.ca/en/government/sign-in",
+      "category": "banking-gov"
+    },
+    {
+      "label": "France Travel",
+      "url": "https://www.diplomatie.gouv.fr/fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Visas FR",
+      "url": "https://france-visas.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "OFII Login",
+      "url": "https://administration-etrangers-en-france.interieur.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Prefecture FR",
+      "url": "https://www.prefecture.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ANTS Permis",
+      "url": "https://permisdeconduire.ants.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ANTS Carte Grise",
+      "url": "https://immatriculation.ants.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "ANTS Passeport",
+      "url": "https://passeport.ants.gouv.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "MonIdenum",
+      "url": "https://monidenum.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "La Poste Identité",
+      "url": "https://identite.laposte.fr/",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Yousign Login",
+      "url": "https://www.yousign.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Docaposte Login",
+      "url": "https://www.docaposte.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Lexis Nexis FR",
+      "url": "https://www.lexisnexis.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Dalloz Login",
+      "url": "https://www.dalloz.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Lefebvre Dalloz",
+      "url": "https://www.lefebvre-dalloz.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Wolters Kluwer FR",
+      "url": "https://www.wkf.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Navis Login",
+      "url": "https://www.navis.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Edfen Login",
+      "url": "https://www.edfen.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Malt Login",
+      "url": "https://www.malt.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Comeup Login",
+      "url": "https://www.comeup.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Upwork Login",
+      "url": "https://www.upwork.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Fiverr Login",
+      "url": "https://www.fiverr.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Freelancer Login",
+      "url": "https://www.freelancer.com/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "Malt Login",
+      "url": "https://www.malt.fr/login",
+      "category": "banking-gov"
+    },
+    {
+      "label": "GitHub Signup",
+      "url": "https://github.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "GitLab Signup",
+      "url": "https://gitlab.com/users/sign_up",
+      "category": "signup"
+    },
+    {
+      "label": "Bitbucket Signup",
+      "url": "https://bitbucket.org/account/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Twitter Signup",
+      "url": "https://twitter.com/i/flow/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Facebook Signup",
+      "url": "https://www.facebook.com/r.php",
+      "category": "signup"
+    },
+    {
+      "label": "Instagram Signup",
+      "url": "https://www.instagram.com/accounts/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "LinkedIn Signup",
+      "url": "https://www.linkedin.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Pinterest Signup",
+      "url": "https://www.pinterest.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Reddit Signup",
+      "url": "https://www.reddit.com/register/",
+      "category": "signup"
+    },
+    {
+      "label": "TikTok Signup",
+      "url": "https://www.tiktok.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Spotify Signup",
+      "url": "https://www.spotify.com/fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Patreon Signup",
+      "url": "https://www.patreon.com/register",
+      "category": "signup"
+    },
+    {
+      "label": "Medium Signup",
+      "url": "https://medium.com/m/signin",
+      "category": "signup"
+    },
+    {
+      "label": "Quora Signup",
+      "url": "https://www.quora.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "WordPress Signup",
+      "url": "https://wordpress.com/start/",
+      "category": "signup"
+    },
+    {
+      "label": "Tumblr Signup",
+      "url": "https://www.tumblr.com/register",
+      "category": "signup"
+    },
+    {
+      "label": "Wix Signup",
+      "url": "https://www.wix.com/account/sign-up",
+      "category": "signup"
+    },
+    {
+      "label": "Shopify Signup",
+      "url": "https://accounts.shopify.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Etsy Signup",
+      "url": "https://www.etsy.com/join",
+      "category": "signup"
+    },
+    {
+      "label": "eBay Signup",
+      "url": "https://signup.ebay.com/pa/crte",
+      "category": "signup"
+    },
+    {
+      "label": "eBay FR Signup",
+      "url": "https://signup.ebay.fr/pa/crte",
+      "category": "signup"
+    },
+    {
+      "label": "Amazon Signup",
+      "url": "https://www.amazon.com/ap/register",
+      "category": "signup"
+    },
+    {
+      "label": "Amazon FR Signup",
+      "url": "https://www.amazon.fr/ap/register",
+      "category": "signup"
+    },
+    {
+      "label": "Walmart Signup",
+      "url": "https://www.walmart.com/account/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Target Signup",
+      "url": "https://www.target.com/account",
+      "category": "signup"
+    },
+    {
+      "label": "PayPal Signup",
+      "url": "https://www.paypal.com/fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Coinbase Signup",
+      "url": "https://www.coinbase.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Binance Signup",
+      "url": "https://accounts.binance.com/en/register",
+      "category": "signup"
+    },
+    {
+      "label": "Kraken Signup",
+      "url": "https://www.kraken.com/sign-up",
+      "category": "signup"
+    },
+    {
+      "label": "Proton Signup",
+      "url": "https://account.proton.me/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Tutanota Signup",
+      "url": "https://app.tutanota.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Fastmail Signup",
+      "url": "https://www.fastmail.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Zoho Signup",
+      "url": "https://www.zoho.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "GMX Signup",
+      "url": "https://www.gmx.com/",
+      "category": "signup"
+    },
+    {
+      "label": "Dropbox Signup",
+      "url": "https://www.dropbox.com/register",
+      "category": "signup"
+    },
+    {
+      "label": "Box Signup",
+      "url": "https://account.box.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Evernote Signup",
+      "url": "https://www.evernote.com/Registration.action",
+      "category": "signup"
+    },
+    {
+      "label": "Figma Signup",
+      "url": "https://www.figma.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Canva Signup",
+      "url": "https://www.canva.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Notion Signup",
+      "url": "https://www.notion.so/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Trello Signup",
+      "url": "https://trello.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Asana Signup",
+      "url": "https://app.asana.com/-/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Monday Signup",
+      "url": "https://auth.monday.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Airtable Signup",
+      "url": "https://airtable.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Miro Signup",
+      "url": "https://miro.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Loom Signup",
+      "url": "https://www.loom.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Webflow Signup",
+      "url": "https://webflow.com/dashboard/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Vercel Signup",
+      "url": "https://vercel.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Netlify Signup",
+      "url": "https://app.netlify.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Heroku Signup",
+      "url": "https://signup.heroku.com/",
+      "category": "signup"
+    },
+    {
+      "label": "DigitalOcean Signup",
+      "url": "https://cloud.digitalocean.com/registrations/new",
+      "category": "signup"
+    },
+    {
+      "label": "Cloudflare Signup",
+      "url": "https://dash.cloudflare.com/sign-up",
+      "category": "signup"
+    },
+    {
+      "label": "Supabase Signup",
+      "url": "https://supabase.com/dashboard/sign-up",
+      "category": "signup"
+    },
+    {
+      "label": "Railway Signup",
+      "url": "https://railway.app/login",
+      "category": "signup"
+    },
+    {
+      "label": "Fly Signup",
+      "url": "https://fly.io/app/sign-up",
+      "category": "signup"
+    },
+    {
+      "label": "Render Signup",
+      "url": "https://dashboard.render.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Namecheap Signup",
+      "url": "https://www.namecheap.com/myaccount/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "GoDaddy Signup",
+      "url": "https://sso.godaddy.com/",
+      "category": "signup"
+    },
+    {
+      "label": "OVH Signup",
+      "url": "https://www.ovh.com/auth/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Gandi Signup",
+      "url": "https://admin.gandi.net/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Hostinger Signup",
+      "url": "https://www.hostinger.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Ionos Signup",
+      "url": "https://www.ionos.fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "HubSpot Signup",
+      "url": "https://app.hubspot.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Mailchimp Signup",
+      "url": "https://login.mailchimp.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "SendGrid Signup",
+      "url": "https://signup.sendgrid.com/",
+      "category": "signup"
+    },
+    {
+      "label": "Slack Signup",
+      "url": "https://slack.com/get-started",
+      "category": "signup"
+    },
+    {
+      "label": "Discord Signup",
+      "url": "https://discord.com/register",
+      "category": "signup"
+    },
+    {
+      "label": "Zoom Signup",
+      "url": "https://zoom.us/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Twitch Signup",
+      "url": "https://www.twitch.tv/signup",
+      "category": "signup"
+    },
+    {
+      "label": "SoundCloud Signup",
+      "url": "https://soundcloud.com/signin",
+      "category": "signup"
+    },
+    {
+      "label": "Hulu Signup",
+      "url": "https://www.hulu.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "HBO Max Signup",
+      "url": "https://www.max.com/sign-up",
+      "category": "signup"
+    },
+    {
+      "label": "Netflix Signup",
+      "url": "https://www.netflix.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Disney+ Signup",
+      "url": "https://www.disneyplus.com/sign-up",
+      "category": "signup"
+    },
+    {
+      "label": "Paramount+ Signup",
+      "url": "https://www.paramountplus.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Peacock Signup",
+      "url": "https://www.peacocktv.com/sign-up",
+      "category": "signup"
+    },
+    {
+      "label": "Apple TV+ Signup",
+      "url": "https://tv.apple.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Spotify Signup",
+      "url": "https://www.spotify.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Deezer Signup",
+      "url": "https://www.deezer.com/register",
+      "category": "signup"
+    },
+    {
+      "label": "Tidal Signup",
+      "url": "https://tidal.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "YouTube Music",
+      "url": "https://music.youtube.com/",
+      "category": "signup"
+    },
+    {
+      "label": "SoundCloud Signup",
+      "url": "https://soundcloud.com/signin",
+      "category": "signup"
+    },
+    {
+      "label": "Strava Signup",
+      "url": "https://www.strava.com/register",
+      "category": "signup"
+    },
+    {
+      "label": "MyFitnessPal Signup",
+      "url": "https://www.myfitnesspal.com/account/create",
+      "category": "signup"
+    },
+    {
+      "label": "Fitbit Signup",
+      "url": "https://www.fitbit.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Peloton Signup",
+      "url": "https://www.onepeloton.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Nike Signup",
+      "url": "https://www.nike.com/membership",
+      "category": "signup"
+    },
+    {
+      "label": "Adidas Signup",
+      "url": "https://www.adidas.com/us/account-login",
+      "category": "signup"
+    },
+    {
+      "label": "Zalando Signup",
+      "url": "https://www.zalando.com/myaccount/",
+      "category": "signup"
+    },
+    {
+      "label": "ASOS Signup",
+      "url": "https://www.asos.com/security/signin",
+      "category": "signup"
+    },
+    {
+      "label": "H&M Signup",
+      "url": "https://www.hm.com/entry/account/create/",
+      "category": "signup"
+    },
+    {
+      "label": "Duolingo Signup",
+      "url": "https://www.duolingo.com/register",
+      "category": "signup"
+    },
+    {
+      "label": "Coursera Signup",
+      "url": "https://www.coursera.org/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Udemy Signup",
+      "url": "https://www.udemy.com/join/signup-popup/",
+      "category": "signup"
+    },
+    {
+      "label": "edX Signup",
+      "url": "https://www.edx.org/register",
+      "category": "signup"
+    },
+    {
+      "label": "Khan Academy Signup",
+      "url": "https://www.khanacademy.org/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Skillshare Signup",
+      "url": "https://www.skillshare.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "MasterClass Signup",
+      "url": "https://www.masterclass.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Codecademy Signup",
+      "url": "https://www.codecademy.com/register",
+      "category": "signup"
+    },
+    {
+      "label": "LeetCode Signup",
+      "url": "https://leetcode.com/accounts/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "HackerRank Signup",
+      "url": "https://www.hackerrank.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Codewars Signup",
+      "url": "https://www.codewars.com/users/sign_up",
+      "category": "signup"
+    },
+    {
+      "label": "Replit Signup",
+      "url": "https://replit.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Glitch Signup",
+      "url": "https://glitch.com/signin",
+      "category": "signup"
+    },
+    {
+      "label": "StackBlitz Signup",
+      "url": "https://stackblitz.com/sign-in",
+      "category": "signup"
+    },
+    {
+      "label": "CodePen Signup",
+      "url": "https://codepen.io/accounts/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Wikipedia Signup",
+      "url": "https://en.wikipedia.org/w/index.php?title=Special:CreateAccount",
+      "category": "signup"
+    },
+    {
+      "label": "Wikipedia FR Signup",
+      "url": "https://fr.wikipedia.org/w/index.php?title=Special:CreateAccount",
+      "category": "signup"
+    },
+    {
+      "label": "Goodreads Signup",
+      "url": "https://www.goodreads.com/user/sign_up",
+      "category": "signup"
+    },
+    {
+      "label": "Letterboxd Signup",
+      "url": "https://letterboxd.com/create-account/",
+      "category": "signup"
+    },
+    {
+      "label": "IMDb Signup",
+      "url": "https://www.imdb.com/registration/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Rotten Tomatoes Signup",
+      "url": "https://www.rottentomatoes.com/user/register",
+      "category": "signup"
+    },
+    {
+      "label": "Airbnb Signup",
+      "url": "https://www.airbnb.com/signup/login",
+      "category": "signup"
+    },
+    {
+      "label": "Booking Signup",
+      "url": "https://account.booking.com/sign-in",
+      "category": "signup"
+    },
+    {
+      "label": "Expedia Signup",
+      "url": "https://www.expedia.com/user/signin",
+      "category": "signup"
+    },
+    {
+      "label": "Uber Signup",
+      "url": "https://www.uber.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Lyft Signup",
+      "url": "https://www.lyft.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Doordash Signup",
+      "url": "https://identity.doordash.com/auth",
+      "category": "signup"
+    },
+    {
+      "label": "Uber Eats Signup",
+      "url": "https://www.ubereats.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Deliveroo Signup",
+      "url": "https://deliveroo.fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Just Eat Signup",
+      "url": "https://www.just-eat.fr/login",
+      "category": "signup"
+    },
+    {
+      "label": "FNAC Signup",
+      "url": "https://www.fnac.com/compte/inscription.aspx",
+      "category": "signup"
+    },
+    {
+      "label": "Darty Signup",
+      "url": "https://www.darty.com/espace_client/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Auchan Signup",
+      "url": "https://www.auchan.fr/mon-compte/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Carrefour Signup",
+      "url": "https://www.carrefour.fr/compte/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Leclerc Signup",
+      "url": "https://www.leclercdrive.fr/inscription.aspx",
+      "category": "signup"
+    },
+    {
+      "label": "Leroy Merlin Signup",
+      "url": "https://www.leroymerlin.fr/mon-compte/creer-mon-compte",
+      "category": "signup"
+    },
+    {
+      "label": "Castorama Signup",
+      "url": "https://www.castorama.fr/mon-compte/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Ikea FR Signup",
+      "url": "https://www.ikea.com/fr/fr/profile/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Decathlon Signup",
+      "url": "https://www.decathlon.fr/compte/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Sephora Signup",
+      "url": "https://www.sephora.fr/account/create",
+      "category": "signup"
+    },
+    {
+      "label": "Veepee Signup",
+      "url": "https://www.veepee.fr/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Showroomprive Signup",
+      "url": "https://www.showroomprive.com/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "La Redoute Signup",
+      "url": "https://www.laredoute.fr/compte/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Kiabi Signup",
+      "url": "https://www.kiabi.com/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Cdiscount Signup",
+      "url": "https://www.cdiscount.com/compte/inscription.html",
+      "category": "signup"
+    },
+    {
+      "label": "LDLC Signup",
+      "url": "https://www.ldlc.com/mon-compte/inscription/",
+      "category": "signup"
+    },
+    {
+      "label": "Materiel.net Signup",
+      "url": "https://www.materiel.net/inscription/",
+      "category": "signup"
+    },
+    {
+      "label": "Boulanger Signup",
+      "url": "https://www.boulanger.com/espace-client/creation",
+      "category": "signup"
+    },
+    {
+      "label": "Manomano Signup",
+      "url": "https://www.manomano.fr/mon-compte/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Seloger Signup",
+      "url": "https://www.seloger.com/mon-compte/inscription/",
+      "category": "signup"
+    },
+    {
+      "label": "Le Bon Coin Signup",
+      "url": "https://www.leboncoin.fr/compte/inscription/",
+      "category": "signup"
+    },
+    {
+      "label": "BlaBlaCar Signup",
+      "url": "https://www.blablacar.fr/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Trainline Signup",
+      "url": "https://www.trainline.fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "FlixBus Signup",
+      "url": "https://www.flixbus.fr/mon-compte/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "SNCF Signup",
+      "url": "https://www.sncf-connect.com/compte/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Air France Signup",
+      "url": "https://www.airfrance.fr/account/register",
+      "category": "signup"
+    },
+    {
+      "label": "EasyJet Signup",
+      "url": "https://www.easyjet.com/en/register",
+      "category": "signup"
+    },
+    {
+      "label": "Ryanair Signup",
+      "url": "https://www.ryanair.com/fr/fr/registration",
+      "category": "signup"
+    },
+    {
+      "label": "OVHcloud Signup",
+      "url": "https://www.ovh.com/auth/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Scaleway Signup",
+      "url": "https://console.scaleway.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Infomaniak Signup",
+      "url": "https://www.infomaniak.com/fr/creer-compte",
+      "category": "signup"
+    },
+    {
+      "label": "PlanetHoster Signup",
+      "url": "https://www.planethoster.com/fr/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "LWS Signup",
+      "url": "https://www.lws.fr/inscription.php",
+      "category": "signup"
+    },
+    {
+      "label": "Online Signup FR",
+      "url": "https://www.online.net/fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Free Signup",
+      "url": "https://subscribe.free.fr/inscription/",
+      "category": "signup"
+    },
+    {
+      "label": "Orange Signup",
+      "url": "https://login.orange.fr/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "SFR Signup",
+      "url": "https://www.sfr.fr/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Bouygues Signup",
+      "url": "https://www.bouyguestelecom.fr/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Prixtel Signup",
+      "url": "https://www.prixtel.com/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Red SFR Signup",
+      "url": "https://www.red-by-sfr.fr/inscription/",
+      "category": "signup"
+    },
+    {
+      "label": "Free Mobile Signup",
+      "url": "https://mobile.free.fr/inscription/",
+      "category": "signup"
+    },
+    {
+      "label": "Malt Signup FR",
+      "url": "https://www.malt.fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Comeup Signup FR",
+      "url": "https://www.comeup.com/fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Upwork Signup",
+      "url": "https://www.upwork.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Fiverr Signup",
+      "url": "https://www.fiverr.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Freelancer Signup",
+      "url": "https://www.freelancer.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Malt Signup",
+      "url": "https://www.malt.fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Doctolib Signup",
+      "url": "https://www.doctolib.fr/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Qare Signup",
+      "url": "https://www.qare.fr/inscription/",
+      "category": "signup"
+    },
+    {
+      "label": "Livi Signup",
+      "url": "https://www.livi.fr/inscription/",
+      "category": "signup"
+    },
+    {
+      "label": "Yousign Signup",
+      "url": "https://www.yousign.com/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Docaposte Signup",
+      "url": "https://www.docaposte.com/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Lydia Signup",
+      "url": "https://www.lydia-app.fr/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Nickel Signup",
+      "url": "https://compte.nickel.eu/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Max Signup",
+      "url": "https://www.max.fr/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "N26 FR Signup",
+      "url": "https://www.n26.com/fr-fr/inscription",
+      "category": "signup"
+    },
+    {
+      "label": "Revolut FR Signup",
+      "url": "https://www.revolut.com/fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Wise FR Signup",
+      "url": "https://wise.com/fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Qonto Signup",
+      "url": "https://app.qonto.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Shine Signup",
+      "url": "https://web.shine.fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Pennylane Signup",
+      "url": "https://app.pennylane.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Dougs Signup",
+      "url": "https://app.dougs.fr/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Stripe Signup",
+      "url": "https://dashboard.stripe.com/register",
+      "category": "signup"
+    },
+    {
+      "label": "Square Signup",
+      "url": "https://squareup.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Lemon Squeezy",
+      "url": "https://app.lemonsqueezy.com/register",
+      "category": "signup"
+    },
+    {
+      "label": "Paddle Signup",
+      "url": "https://vendors.paddle.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Gumroad Signup",
+      "url": "https://app.gumroad.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Shopify Signup",
+      "url": "https://accounts.shopify.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "WooCommerce Signup",
+      "url": "https://wordpress.com/start/",
+      "category": "signup"
+    },
+    {
+      "label": "BigCommerce Signup",
+      "url": "https://www.bigcommerce.com/signup/",
+      "category": "signup"
+    },
+    {
+      "label": "Squarespace Signup",
+      "url": "https://www.squarespace.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Webflow Signup",
+      "url": "https://webflow.com/dashboard/signup",
+      "category": "signup"
+    },
+    {
+      "label": "Wix Signup",
+      "url": "https://www.wix.com/account/sign-up",
+      "category": "signup"
+    },
+    {
+      "label": "Weebly Signup",
+      "url": "https://www.weebly.com/signup",
+      "category": "signup"
+    },
+    {
+      "label": "GitHub Change Password",
+      "url": "https://github.com/settings/security",
+      "category": "other"
+    },
+    {
+      "label": "GitLab Change Password",
+      "url": "https://gitlab.com/-/profile/password/edit",
+      "category": "other"
+    },
+    {
+      "label": "Reddit Change Password",
+      "url": "https://www.reddit.com/settings/security",
+      "category": "other"
+    },
+    {
+      "label": "Twitter Change Password",
+      "url": "https://twitter.com/settings/password",
+      "category": "other"
+    },
+    {
+      "label": "Instagram Change Password",
+      "url": "https://www.instagram.com/accounts/password/change/",
+      "category": "other"
+    },
+    {
+      "label": "Facebook Change Password",
+      "url": "https://www.facebook.com/settings?tab=security",
+      "category": "other"
+    },
+    {
+      "label": "LinkedIn Change Password",
+      "url": "https://www.linkedin.com/psettings/change-password",
+      "category": "other"
+    },
+    {
+      "label": "Microsoft Change Password",
+      "url": "https://account.microsoft.com/security/password",
+      "category": "other"
+    },
+    {
+      "label": "Apple Change Password",
+      "url": "https://appleid.apple.com/account/manage",
+      "category": "other"
+    },
+    {
+      "label": "Google Change Password",
+      "url": "https://myaccount.google.com/signinoptions/password",
+      "category": "other"
+    },
+    {
+      "label": "Amazon Change Password",
+      "url": "https://www.amazon.com/ap/change-password",
+      "category": "other"
+    },
+    {
+      "label": "PayPal Change Password",
+      "url": "https://www.paypal.com/myaccount/security/password/",
+      "category": "other"
+    },
+    {
+      "label": "Dropbox Change Password",
+      "url": "https://www.dropbox.com/account/security",
+      "category": "other"
+    },
+    {
+      "label": "Spotify Change Password",
+      "url": "https://www.spotify.com/account/set-password/",
+      "category": "other"
+    },
+    {
+      "label": "Netflix Change Password",
+      "url": "https://www.netflix.com/ChangePin",
+      "category": "other"
+    },
+    {
+      "label": "Airbnb Change Password",
+      "url": "https://www.airbnb.com/account-settings/security",
+      "category": "other"
+    },
+    {
+      "label": "Slack Change Password",
+      "url": "https://slack.com/account/password",
+      "category": "other"
+    },
+    {
+      "label": "Discord Change Password",
+      "url": "https://discord.com/settings/account",
+      "category": "other"
+    },
+    {
+      "label": "Twitch Change Password",
+      "url": "https://www.twitch.tv/settings/security",
+      "category": "other"
+    },
+    {
+      "label": "Epic Games Change Password",
+      "url": "https://www.epicgames.com/account/password",
+      "category": "other"
+    },
+    {
+      "label": "Steam Change Password",
+      "url": "https://store.steampowered.com/account/changepassword",
+      "category": "other"
+    },
+    {
+      "label": "Stripe Dashboard Change",
+      "url": "https://dashboard.stripe.com/settings/user",
+      "category": "other"
+    },
+    {
+      "label": "Coinbase Change Password",
+      "url": "https://www.coinbase.com/settings/password",
+      "category": "other"
+    },
+    {
+      "label": "Binance Change Password",
+      "url": "https://www.binance.com/en/settings/security",
+      "category": "other"
+    },
+    {
+      "label": "Kraken Change Password",
+      "url": "https://www.kraken.com/settings/security",
+      "category": "other"
+    },
+    {
+      "label": "Proton Change Password",
+      "url": "https://account.proton.me/settings/password",
+      "category": "other"
+    },
+    {
+      "label": "GitHub Settings Profile",
+      "url": "https://github.com/settings/profile",
+      "category": "other"
+    },
+    {
+      "label": "GitLab Settings Profile",
+      "url": "https://gitlab.com/-/profile",
+      "category": "other"
+    },
+    {
+      "label": "LinkedIn Profile",
+      "url": "https://www.linkedin.com/psettings/",
+      "category": "other"
+    },
+    {
+      "label": "Facebook Settings",
+      "url": "https://www.facebook.com/settings",
+      "category": "other"
+    },
+    {
+      "label": "Instagram Edit Profile",
+      "url": "https://www.instagram.com/accounts/edit/",
+      "category": "other"
+    },
+    {
+      "label": "Twitter Settings",
+      "url": "https://twitter.com/settings/profile",
+      "category": "other"
+    },
+    {
+      "label": "Amazon Address",
+      "url": "https://www.amazon.com/gp/css/account/address/view.html",
+      "category": "other"
+    },
+    {
+      "label": "Amazon Payment",
+      "url": "https://www.amazon.com/gp/css/homepage.html",
+      "category": "other"
+    },
+    {
+      "label": "PayPal Settings",
+      "url": "https://www.paypal.com/myaccount/settings/",
+      "category": "other"
+    },
+    {
+      "label": "Airbnb Profile",
+      "url": "https://www.airbnb.com/account-settings/personal-info",
+      "category": "other"
+    },
+    {
+      "label": "Uber Profile",
+      "url": "https://www.uber.com/account-settings/",
+      "category": "other"
+    },
+    {
+      "label": "Lyft Profile",
+      "url": "https://www.lyft.com/settings",
+      "category": "other"
+    },
+    {
+      "label": "Doordash Account",
+      "url": "https://www.doordash.com/accounts/settings/",
+      "category": "other"
+    },
+    {
+      "label": "Instacart Account",
+      "url": "https://www.instacart.com/account",
+      "category": "other"
+    },
+    {
+      "label": "Stripe Checkout Demo",
+      "url": "https://checkout.stripe.com/c/pay/cs_test_a",
+      "category": "other"
+    },
+    {
+      "label": "Shopify Checkout Demo",
+      "url": "https://checkout.shopify.com/",
+      "category": "other"
+    },
+    {
+      "label": "PayPal Checkout Demo",
+      "url": "https://www.paypal.com/checkoutnow/",
+      "category": "other"
+    },
+    {
+      "label": "Mollie Checkout Demo",
+      "url": "https://www.mollie.com/checkout/",
+      "category": "other"
+    },
+    {
+      "label": "Adyen Checkout Demo",
+      "url": "https://www.adyen.com/checkout-demo/",
+      "category": "other"
+    },
+    {
+      "label": "Square Checkout Demo",
+      "url": "https://squareup.com/checkout/",
+      "category": "other"
+    },
+    {
+      "label": "Lemon Squeezy Checkout",
+      "url": "https://app.lemonsqueezy.com/checkout/",
+      "category": "other"
+    },
+    {
+      "label": "Paddle Checkout",
+      "url": "https://vendors.paddle.com/checkout/",
+      "category": "other"
+    },
+    {
+      "label": "Gumroad Checkout",
+      "url": "https://app.gumroad.com/checkout/",
+      "category": "other"
+    },
+    {
+      "label": "BNP Profile",
+      "url": "https://mabanque.bnpparibas/",
+      "category": "other"
+    },
+    {
+      "label": "SG Profile",
+      "url": "https://particuliers.societegenerale.fr/",
+      "category": "other"
+    },
+    {
+      "label": "CA Profile",
+      "url": "https://www.credit-agricole.fr/",
+      "category": "other"
+    },
+    {
+      "label": "CM Profile",
+      "url": "https://www.creditmutuel.fr/",
+      "category": "other"
+    },
+    {
+      "label": "LCL Profile",
+      "url": "https://particuliers.lcl.fr/",
+      "category": "other"
+    },
+    {
+      "label": "BP Profile",
+      "url": "https://www.labanquepostale.fr/",
+      "category": "other"
+    },
+    {
+      "label": "Fortuneo Profile",
+      "url": "https://www.fortuneo.fr/espace-client/",
+      "category": "other"
+    },
+    {
+      "label": "Boursorama Profile",
+      "url": "https://www.boursorama.com/espace-client/",
+      "category": "other"
+    },
+    {
+      "label": "Hello Bank Profile",
+      "url": "https://www.hellobank.fr/",
+      "category": "other"
+    },
+    {
+      "label": "N26 Settings",
+      "url": "https://app.n26.com/settings",
+      "category": "other"
+    },
+    {
+      "label": "Revolut Settings",
+      "url": "https://www.revolut.com/settings",
+      "category": "other"
+    },
+    {
+      "label": "Wise Settings",
+      "url": "https://wise.com/settings/",
+      "category": "other"
+    },
+    {
+      "label": "Qonto Settings",
+      "url": "https://app.qonto.com/settings",
+      "category": "other"
+    },
+    {
+      "label": "Shine Settings",
+      "url": "https://web.shine.fr/settings",
+      "category": "other"
+    },
+    {
+      "label": "ING NL Settings",
+      "url": "https://www.ing.nl/particulier/instellingen/",
+      "category": "other"
+    },
+    {
+      "label": "ABN AMRO Settings",
+      "url": "https://www.abnamro.nl/instellingen/",
+      "category": "other"
+    },
+    {
+      "label": "Rabobank Settings",
+      "url": "https://www.rabobank.nl/instellingen/",
+      "category": "other"
+    },
+    {
+      "label": "KBC Settings",
+      "url": "https://www.kbc.be/instellingen/",
+      "category": "other"
+    },
+    {
+      "label": "ING BE Settings",
+      "url": "https://www.ing.be/instellingen/",
+      "category": "other"
+    },
+    {
+      "label": "Belfius Settings",
+      "url": "https://www.belfius.be/instellingen/",
+      "category": "other"
+    },
+    {
+      "label": "UBS Settings",
+      "url": "https://www.ubs.com/ch/settings/",
+      "category": "other"
+    },
+    {
+      "label": "Nordea Settings",
+      "url": "https://www.nordea.se/instaliningar/",
+      "category": "other"
+    },
+    {
+      "label": "SEB Settings",
+      "url": "https://www.seb.se/instaliningar/",
+      "category": "other"
+    },
+    {
+      "label": "Danske Bank Settings",
+      "url": "https://www.danskebank.dk/instillinger/",
+      "category": "other"
+    },
+    {
+      "label": "DNB Settings",
+      "url": "https://www.dnb.no/instillinger/",
+      "category": "other"
+    },
+    {
+      "label": "GitHub Email Settings",
+      "url": "https://github.com/settings/emails",
+      "category": "other"
+    },
+    {
+      "label": "GitHub Notification",
+      "url": "https://github.com/settings/notifications",
+      "category": "other"
+    },
+    {
+      "label": "GitHub Billing",
+      "url": "https://github.com/settings/billing",
+      "category": "other"
+    },
+    {
+      "label": "GitLab Notification",
+      "url": "https://gitlab.com/-/profile/notifications",
+      "category": "other"
+    },
+    {
+      "label": "GitLab SSH Keys",
+      "url": "https://gitlab.com/-/profile/keys",
+      "category": "other"
+    },
+    {
+      "label": "GitLab Two Factor",
+      "url": "https://gitlab.com/-/profile/two_factor_auth",
+      "category": "other"
+    },
+    {
+      "label": "Google Security",
+      "url": "https://myaccount.google.com/security",
+      "category": "other"
+    },
+    {
+      "label": "Google Privacy",
+      "url": "https://myaccount.google.com/privacy",
+      "category": "other"
+    },
+    {
+      "label": "Google Payment",
+      "url": "https://payments.google.com/",
+      "category": "other"
+    },
+    {
+      "label": "Microsoft Security",
+      "url": "https://account.microsoft.com/security",
+      "category": "other"
+    },
+    {
+      "label": "Microsoft Privacy",
+      "url": "https://account.microsoft.com/privacy",
+      "category": "other"
+    },
+    {
+      "label": "Microsoft Billing",
+      "url": "https://account.microsoft.com/billing",
+      "category": "other"
+    },
+    {
+      "label": "Apple ID Manage",
+      "url": "https://appleid.apple.com/account/manage",
+      "category": "other"
+    },
+    {
+      "label": "Apple Payment",
+      "url": "https://appleid.apple.com/payment",
+      "category": "other"
+    },
+    {
+      "label": "Apple Devices",
+      "url": "https://appleid.apple.com/devices",
+      "category": "other"
+    },
+    {
+      "label": "Amazon Pay",
+      "url": "https://pay.amazon.com/",
+      "category": "other"
+    },
+    {
+      "label": "Amazon Gift Cards",
+      "url": "https://www.amazon.com/gc/",
+      "category": "other"
+    },
+    {
+      "label": "Amazon Subscribe",
+      "url": "https://www.amazon.com/auto-deliveries",
+      "category": "other"
+    },
+    {
+      "label": "PayPal Wallet",
+      "url": "https://www.paypal.com/myaccount/wallet/",
+      "category": "other"
+    },
+    {
+      "label": "PayPal Activity",
+      "url": "https://www.paypal.com/myaccount/activity/",
+      "category": "other"
+    },
+    {
+      "label": "PayPal Notifications",
+      "url": "https://www.paypal.com/myaccount/notifications/",
+      "category": "other"
+    },
+    {
+      "label": "Coinbase Settings",
+      "url": "https://www.coinbase.com/settings",
+      "category": "other"
+    },
+    {
+      "label": "Coinbase API",
+      "url": "https://www.coinbase.com/settings/api",
+      "category": "other"
+    },
+    {
+      "label": "Coinbase Payment",
+      "url": "https://www.coinbase.com/payment-methods",
+      "category": "other"
+    },
+    {
+      "label": "Binance Settings",
+      "url": "https://www.binance.com/en/settings",
+      "category": "other"
+    },
+    {
+      "label": "Binance API",
+      "url": "https://www.binance.com/en/settings/api-management",
+      "category": "other"
+    },
+    {
+      "label": "Binance Payment",
+      "url": "https://www.binance.com/en/payment",
+      "category": "other"
+    },
+    {
+      "label": "Kraken Settings",
+      "url": "https://www.kraken.com/settings",
+      "category": "other"
+    },
+    {
+      "label": "Kraken Funding",
+      "url": "https://www.kraken.com/funding",
+      "category": "other"
+    },
+    {
+      "label": "Slack Preferences",
+      "url": "https://slack.com/account/settings",
+      "category": "other"
+    },
+    {
+      "label": "Slack Notification",
+      "url": "https://slack.com/account/notifications",
+      "category": "other"
+    },
+    {
+      "label": "Slack Billing",
+      "url": "https://slack.com/billing",
+      "category": "other"
+    },
+    {
+      "label": "Discord Settings",
+      "url": "https://discord.com/settings",
+      "category": "other"
+    },
+    {
+      "label": "Discord Billing",
+      "url": "https://discord.com/settings/billing",
+      "category": "other"
+    },
+    {
+      "label": "Discord Privacy",
+      "url": "https://discord.com/settings/privacy",
+      "category": "other"
+    },
+    {
+      "label": "Twitch Settings",
+      "url": "https://www.twitch.tv/settings",
+      "category": "other"
+    },
+    {
+      "label": "Twitch Billing",
+      "url": "https://www.twitch.tv/settings/billing",
+      "category": "other"
+    },
+    {
+      "label": "Twitch Subscriptions",
+      "url": "https://www.twitch.tv/subscriptions",
+      "category": "other"
+    },
+    {
+      "label": "Zoom Profile",
+      "url": "https://zoom.us/profile",
+      "category": "other"
+    },
+    {
+      "label": "Zoom Settings",
+      "url": "https://zoom.us/settings",
+      "category": "other"
+    },
+    {
+      "label": "Zoom Billing",
+      "url": "https://zoom.us/billing",
+      "category": "other"
+    },
+    {
+      "label": "Spotify Account",
+      "url": "https://www.spotify.com/account/",
+      "category": "other"
+    },
+    {
+      "label": "Spotify Payment",
+      "url": "https://www.spotify.com/account/payment/",
+      "category": "other"
+    },
+    {
+      "label": "Spotify Privacy",
+      "url": "https://www.spotify.com/account/privacy/",
+      "category": "other"
+    },
+    {
+      "label": "Netflix Account",
+      "url": "https://www.netflix.com/YourAccount",
+      "category": "other"
+    },
+    {
+      "label": "Netflix Billing",
+      "url": "https://www.netflix.com/billinghistory",
+      "category": "other"
+    },
+    {
+      "label": "Netflix Profile",
+      "url": "https://www.netflix.com/profiles/manage",
+      "category": "other"
+    },
+    {
+      "label": "Disney+ Account",
+      "url": "https://www.disneyplus.com/account",
+      "category": "other"
+    },
+    {
+      "label": "Disney+ Billing",
+      "url": "https://www.disneyplus.com/billing",
+      "category": "other"
+    },
+    {
+      "label": "HBO Max Account",
+      "url": "https://www.max.com/account",
+      "category": "other"
+    },
+    {
+      "label": "HBO Max Billing",
+      "url": "https://www.max.com/billing",
+      "category": "other"
+    },
+    {
+      "label": "Hulu Account",
+      "url": "https://www.hulu.com/account",
+      "category": "other"
+    },
+    {
+      "label": "Hulu Billing",
+      "url": "https://www.hulu.com/account/billing",
+      "category": "other"
+    },
+    {
+      "label": "Orange Account",
+      "url": "https://login.orange.fr/mon-compte",
+      "category": "other"
+    },
+    {
+      "label": "SFR Account",
+      "url": "https://www.sfr.fr/mon-compte",
+      "category": "other"
+    },
+    {
+      "label": "Free Account",
+      "url": "https://subscribe.free.fr/",
+      "category": "other"
+    },
+    {
+      "label": "Bouygues Account",
+      "url": "https://www.bouyguestelecom.fr/mon-compte",
+      "category": "other"
+    },
+    {
+      "label": "OVH Account",
+      "url": "https://www.ovh.com/auth/",
+      "category": "other"
+    },
+    {
+      "label": "Free Mobile Account",
+      "url": "https://mobile.free.fr/mon-compte/",
+      "category": "other"
+    },
+    {
+      "label": "SFR Mail Settings",
+      "url": "https://webmail.sfr.fr/",
+      "category": "other"
+    },
+    {
+      "label": "La Poste Account",
+      "url": "https://compte.laposte.fr/",
+      "category": "other"
+    },
+    {
+      "label": "EDF Account",
+      "url": "https://www.edf.fr/espace-client/",
+      "category": "other"
+    },
+    {
+      "label": "Engie Account",
+      "url": "https://particuliers.engie.fr/espace-client/",
+      "category": "other"
+    },
+    {
+      "label": "TotalEnergies Account",
+      "url": "https://www.totalenergies.fr/espace-client/",
+      "category": "other"
+    },
+    {
+      "label": "Veolia Account",
+      "url": "https://www.veolia.fr/espace-client",
+      "category": "other"
+    },
+    {
+      "label": "Suez Account",
+      "url": "https://www.suez.fr/espace-client",
+      "category": "other"
+    },
+    {
+      "label": "CAF Account",
+      "url": "https://www.caf.fr/allocataires/mon-compte/",
+      "category": "other"
+    },
+    {
+      "label": "Ameli Account",
+      "url": "https://assure.ameli.fr/",
+      "category": "other"
+    },
+    {
+      "label": "DGFiP Account",
+      "url": "https://cfspart.impots.gouv.fr/",
+      "category": "other"
+    },
+    {
+      "label": "SNCF Account",
+      "url": "https://www.sncf-connect.com/compte/",
+      "category": "other"
+    },
+    {
+      "label": "FNAC Account",
+      "url": "https://www.fnac.com/compte/",
+      "category": "other"
+    },
+    {
+      "label": "Darty Account",
+      "url": "https://www.darty.com/espace_client/",
+      "category": "other"
+    },
+    {
+      "label": "Cdiscount Account",
+      "url": "https://www.cdiscount.com/compte/",
+      "category": "other"
+    },
+    {
+      "label": "Air France Account",
+      "url": "https://www.airfrance.fr/account/",
+      "category": "other"
+    },
+    {
+      "label": "FNAC Payment",
+      "url": "https://www.fnac.com/compte/moyens-de-paiement",
+      "category": "other"
+    },
+    {
+      "label": "Darty Payment",
+      "url": "https://www.darty.com/espace_client/moyens-paiement",
+      "category": "other"
+    },
+    {
+      "label": "Cdiscount Payment",
+      "url": "https://www.cdiscount.com/compte/moyens-paiement.html",
+      "category": "other"
+    },
+    {
+      "label": "FNAC Address",
+      "url": "https://www.fnac.com/compte/adresses",
+      "category": "other"
+    },
+    {
+      "label": "Darty Address",
+      "url": "https://www.darty.com/espace_client/adresses",
+      "category": "other"
+    },
+    {
+      "label": "Cdiscount Address",
+      "url": "https://www.cdiscount.com/compte/adresses.html",
+      "category": "other"
+    }
+  ]
+}

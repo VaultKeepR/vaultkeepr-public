@@ -19,10 +19,12 @@ This policy covers the open-source packages and Solidity contracts in this repos
 `packages/core`, `packages/sync`, `packages/ipfs`, `packages/recovery`, `packages/premium`,
 `packages/wallet-messages`, `packages/smart-account`, `packages/cloud`,
 `packages/alias`, `packages/logger`, `packages/i18n`, `packages/ui`, `packages/sentry`,
-`packages/legacy`, `packages/ocr-native`, and `contracts/`.
+`packages/legacy`, `packages/ocr-native`, `packages/cli`, `packages/agent-cli`,
+`packages/agent-http`, `packages/mcp-agent`, the browser extension and the mobile apps
+under `apps/`, and `contracts/`.
 
-The web app, browser extension, iOS/Android apps, and the enterprise/API server are in a
-private repository and are **out of scope** for this public policy.
+The web app, the backend API and the enterprise server are in a private repository and
+are **out of scope** for this public policy.
 
 ## Response
 

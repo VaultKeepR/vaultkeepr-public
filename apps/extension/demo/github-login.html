@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GitHub · Sign in</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: #0d1117; color: #e6edf3;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 100vh; gap: 16px;
+    }
+    .logo { font-size: 28px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .logo .mark { width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #e55757, #7c2d2d); }
+    .card {
+      width: 320px; background: #161b22; border: 1px solid #30363d;
+      border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .card h2 { font-size: 18px; font-weight: 400; text-align: center; }
+    label { font-size: 13px; color: #8b949e; font-weight: 600; margin-bottom: 4px; display: block; }
+    input {
+      width: 100%; padding: 9px 12px; border-radius: 8px; font-size: 14px;
+      background: #0d1117; color: #e6edf3; border: 1px solid #30363d; outline: none;
+    }
+    input:focus { border-color: #e55757; box-shadow: 0 0 0 3px rgba(229,87,87,0.25); }
+    .field { display: flex; flex-direction: column; }
+    .hint { font-size: 11px; color: #8b949e; }
+    button {
+      background: #e55757; border: none; color: #fff; font-size: 14px; font-weight: 700;
+      padding: 10px; border-radius: 8px; cursor: pointer; margin-top: 6px;
+    }
+    button:hover { background: #f06a6a; }
+    .footer { font-size: 12px; color: #8b949e; }
+    .footer a { color: #58a6ff; text-decoration: none; }
+    .vk-fill-badge {
+      position: fixed; bottom: 18px; right: 18px;
+      background: rgba(12,7,7,0.92); border: 1px solid rgba(229,87,87,0.4);
+      color: #e55757; font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
+      padding: 8px 14px; border-radius: 999px; font-family: ui-monospace, monospace;
+      box-shadow: 0 0 16px rgba(229,87,87,0.25); z-index: 999;
+    }
+    .filled-flash { animation: flash 1.2s ease; border-color: #34d399 !important; }
+    @keyframes flash { 0% { box-shadow: 0 0 0 3px rgba(52,211,153,0.5); } 100% { box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="logo"><div class="mark"></div>GitHub</div>
+  <form class="card" id="login-form" autocomplete="on">
+    <h2>Sign in to GitHub</h2>
+    <div class="field">
+      <label for="login_field">Username or email address</label>
+      <input type="text" id="login_field" name="login" autocomplete="username" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" autocomplete="current-password">
+      <span class="hint" style="margin-top:6px">Forgot password?</span>
+    </div>
+    <button type="submit">Sign in</button>
+  </form>
+  <div class="footer">Login page mock for VaultKeepR autofill demo · <a href="#" onclick="return false">Create an account</a></div>
+  <div class="vk-fill-badge">VaultKeepR autofill demo</div>
+  <script>
+    document.getElementById('login-form').addEventListener('submit', (e) => e.preventDefault());
+  </script>
+</body>
+</html>

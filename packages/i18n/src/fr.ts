@@ -24,6 +24,8 @@ export const fr: Translations = {
     success: "Succès",
     copy: "Copier",
     copied: "Copié !",
+    clipboardClearCountdown: "Presse-papiers effacé dans {n} s",
+    clipboardClearNow: "Effacer maintenant",
     close: "Fermer",
     mainNav: "Navigation principale",
     apply: "Appliquer",
@@ -71,7 +73,7 @@ export const fr: Translations = {
     recommended: "Recommandé",
     ipfsSync: "Sync IPFS",
     featurePillNoAccount: "Aucun compte requis",
-    featurePillEncryption: "Chiffrement militaire",
+    featurePillEncryption: "Chiffrement zero-knowledge",
     featurePillMultiDevice: "Sync multi-appareils",
     create: "Cr\u00e9er",
     importTitle: "Importer depuis un autre gestionnaire",
@@ -247,9 +249,25 @@ export const fr: Translations = {
     ipfsGatewayHint:
       "Optionnel. Utilisez votre propre passerelle IPFS pour lire votre coffre au lieu des passerelles par défaut (ipfs.vaultkeepr.xyz, gateway.pinata.cloud). Laissez vide pour utiliser les valeurs par défaut.",
     ipfsGatewayDisabledNote:
-      "Désactivée : par sécurité, l'extension ne se connecte qu'aux passerelles IPFS officielles (CSP stricte).",
+      "Désactivé. Pour synchroniser via votre propre node IPFS, utilisez les réglages du node perso ci-dessous.",
+    personalNodeTitle: "Node IPFS perso (self-hosting)",
+    personalNodeHint:
+      "Vide = cloud managé (défaut). Rempli = votre vault passe par votre propre node Kubo via IPNS. Gratuit, sans compte. Le vault reste chiffré ; le node ne voit jamais le contenu.",
+    personalNodePaste: "Coller vaultkeepr-node.json",
+    personalNodePasteInvalid: "Config illisible : attendu { rpcUrl, token, gatewayUrl }",
+    personalNodeRpcLabel: "URL RPC (http://127.0.0.1:5001)",
+    personalNodeTokenLabel: "Token Bearer",
+    personalNodeIpnsLabel: "Nom IPNS (adresse du vault)",
+    personalNodeIpnsPending: "Généré à la première synchro",
+    personalNodeTest: "Tester la connexion",
+    personalNodeTestOk: "Node joignable",
+    personalNodeTestFail: "Node injoignable ou token invalide",
+    personalNodeActive:
+      "Mode perso actif : vos données vivent sur votre node, pas chez nous. Le publish échoue explicitement si le node est éteint (jamais de repli silencieux).",
+    personalNodeClear: "Revenir au cloud managé",
+    personalNodeSaved: "Enregistré",
     clipboardAutoClear: "Auto-clear presse-papiers",
-    clipboardAutoClearHint: "Efface le presse-papiers 30s après copie",
+    clipboardAutoClearHint: "Efface le presse-papiers 15s après copie",
     breachAlerts: "Alertes de compromission",
     breachAlertsHint: "Vérifie une fois par jour, même app fermée, si vos mots de passe apparaissent dans des fuites connues. Vous êtes notifié si de nouveaux compromis sont détectés.",
     connectedDevices: "Appareils connectés ({count}/{max})",
@@ -399,6 +417,10 @@ export const fr: Translations = {
     newVault: "Nouveau coffre",
     alreadyHaveVault: "J'ai déjà un coffre sur IPFS",
     enterPassword: "Saisissez votre mot de passe maître.",
+    wrongPassword: "Mot de passe incorrect.",
+    openWithDeviceKey: "Ouvrir avec la clé de cet appareil",
+    deviceKeyHint: "Le mot de passe saisi devient celui de la sauvegarde locale.",
+    backupResealed: "Sauvegarde locale réécrite avec ce mot de passe.",
     passwordsMismatch: "Les mots de passe ne correspondent pas.",
     tooManyAttempts: "Trop de tentatives. Réessayez dans {seconds} secondes.",
     minPasswordLength: "Minimum 8 caractères.",
@@ -572,7 +594,7 @@ export const fr: Translations = {
     autoFill: "Auto-remplissage",
     autoFillDesc: "Remplir sur chargement de page",
     clipboardTimeout: "Nettoyage presse-papiers",
-    clipboardTimeoutDesc: "Effacer après 30 secondes",
+    clipboardTimeoutDesc: "Effacer après 15 secondes",
     tabSync: "Stockage & Sync",
     tabGeneral: "Général",
     tabAccount: "Compte",
@@ -583,7 +605,7 @@ export const fr: Translations = {
     ipfsGatewayLabel: "Passerelle IPFS",
     ipfsGatewayPlaceholder: "https://ipfs.io",
     ipfsGatewayDisabledNote:
-      "Désactivée : par sécurité, l'extension ne se connecte qu'aux passerelles IPFS officielles (CSP stricte).",
+      "Désactivé. Pour synchroniser via votre propre node IPFS, utilisez les réglages du node perso ci-dessous.",
     clearCacheConfirm: "Vider le cache de synchronisation pour ce wallet ?",
     syncSuccess: "Synchronisation réussie !",
     alreadyLatest: "Votre coffre est déjà à jour",
@@ -1074,7 +1096,7 @@ export const fr: Translations = {
     licensePlaceholder: "VK-XXXX-XXXX-XXXX-XXXX",
     activateLicense: "Activer la clé",
     planPremiumName: "Premium",
-    planProName: "Pro",
+    planProName: "Cloud Pro",
     planUltimateName: "Ultimate",
     planPremiumDesc: "TOTP, Alias, Shamir + 1 Go cloud",
     planProDesc: "50 Go cloud chiffré, 25 Mo/fichier",
@@ -1214,6 +1236,8 @@ export const fr: Translations = {
     recoverLink: "Récupérer vault fragmenté",
     storeOnChain: "Stocker la part on-chain (Base)",
     storeOnChainDone: "Part stockée on-chain",
+    storeVerifyFailed:
+      "Échec de la vérification on-chain : l’emplacement du fragment appartient à une autre adresse (front-run possible). Générez un nouvel identifiant de récupération et relancez l’étape on-chain.",
     storeOnChainConfigHint:
       "Pour activer le stockage on-chain, déployez le contrat et ajoutez fragmentContractAddress dans config.json.",
     viewTransaction: "Voir la transaction",
@@ -1292,6 +1316,7 @@ export const fr: Translations = {
     cards: "Cartes",
     notes: "Notes",
     identities: "Identités",
+    apiKeys: "Clés API",
     searchPlaceholder: "Rechercher…",
     entry: "entrée",
     entries: "entrées",
@@ -1411,11 +1436,30 @@ export const fr: Translations = {
     card: "Carte",
     note: "Note",
     identity: "Identité",
+    apiKey: "Clé API",
     favorite: "Favori",
     favoriteYes: "Oui",
     favoriteNo: "Non",
     newGroup: "Nouveau groupe",
     groupNamePlaceholder: "Nom du groupe",
+  },
+  apiEntry: {
+    newTitle: "Nouvelle clé API",
+    editTitle: "Modifier la clé API",
+    label: "Nom",
+    labelPlaceholder: "ex. OpenRouter",
+    key: "Clé API",
+    keyPlaceholder: "Collez la clé",
+    serviceUrl: "URL du service (facultatif)",
+    serviceUrlPlaceholder: "ex. https://openrouter.ai/api/v1",
+    serviceUrlHint:
+      "Sert de domaine autorisé par défaut à l'émission d'un mandat d'agent. Saisie libre, aucune requête réseau.",
+    note: "Note (facultatif)",
+    notePlaceholder: "Usage, offre, restrictions…",
+    expirationDays: "Expire dans (jours, facultatif)",
+    expirationDaysPlaceholder: "ex. 90",
+    expiresOn: "Expire le {date}",
+    errorRequired: "Le nom et la clé sont obligatoires.",
   },
   settingsPage: {
     back: "Retour",
@@ -1456,7 +1500,7 @@ export const fr: Translations = {
     exportPgpHint: "Passphrase PGP pour chiffrer l'export :",
     exportSaved: "Fichier enregistré avec succès.",
     premiumLegacyHint:
-      "Vous utilisez le Premium via votre Wallet. Pour utiliser le Premium sur d'autres appareils (iOS, Firefox), générez une clé de licence sur la Web App.",
+      "Vous utilisez le Premium via votre Wallet. Pour utiliser le Premium sur d'autres appareils (iOS, Android), générez une clé de licence sur la Web App.",
     manageOnWeb: "Gérer sur le Web",
     migrateHint: "Migrez votre abonnement mobile existant vers VaultKeepR.",
     migrateButton: "Migrer VaultKeepR Go",
@@ -1637,7 +1681,6 @@ export const fr: Translations = {
     navTerms: "CGU",
     navPrivacy: "Confidentialité",
     chromeExtension: "Extension Chrome",
-    firefoxAddon: "Add-on Firefox",
     appStore: "App Store",
     navPremium: "Premium",
     navDownload: "Télécharger",
@@ -1702,15 +1745,19 @@ export const fr: Translations = {
     feat5Title: "Biométrie + PRF",
     feat5Desc:
       "WebAuthn PRF dérive la clé de votre empreinte ou de votre visage. Un véritable chiffrement sans mot de passe ni portefeuille externe.",
+    featPersonalNodeTitle: "Votre propre node IPFS",
+    featPersonalNodeDesc:
+      "Hébergez un node sur votre propre machine : stockage et pointeur restent vôtres, synchronisation entre appareils via IPNS. Gratuit.",
     feat6Title: "Chiffrement moderne",
     feat6Desc:
       "Dérivation Argon2id et chiffrement XChaCha20-Poly1305. Des primitives éprouvées, pas de crypto maison.",
-    feat7Title: "Extension, iOS, Android",
+    feat7Title: "Extension, apps, CLI",
     feat7Desc:
-      "Autofill navigateur, AutoFill iOS et Android, interface coffre complète : groupes, identités, TOTP.",
+      "Remplissage automatique dans l'extension Chrome, AutoFill sur iOS et Android, et une interface de coffre complète avec groupes et identités. Les codes TOTP sont une fonction Premium. La CLI vaultkeepr et vaultkeepr-agent utilisent le même coffre chiffré, et un agent ne reçoit que les entrées que vous mandatez.",
     feat8Title: "Import & export",
     feat8Desc:
       "Bitwarden, CSV, JSON, PGP. Export clair, chiffré ou enveloppe PGP pour vos propres sauvegardes.",
+    feat8Link: "Migrer depuis 1Password, Bitwarden, LastPass…",
     feat9Title: "Pas de pub, pas de tracking",
     feat9Desc:
       "Aucune publicité, aucun profilage comportemental. Premium et alias : flux standards uniquement si vous y consentez.",
@@ -1761,9 +1808,10 @@ export const fr: Translations = {
       "Vos mots de passe sont chiffrés sur votre appareil avant stockage. Nous ne détenons que des coffres scellés, il n'y a rien à pirater.",
     privacyBadge3Title: "Verrouillé avant de partir",
     privacyBadge3Desc:
-      "Chiffré de bout en bout avec des algorithmes de grade militaire. Votre mot de passe maître ne quitte jamais votre appareil.",
-    heroH1Prefix: "Le",
+      "Chiffré de bout en bout avec une cryptographie éprouvée. Votre mot de passe maître ne quitte jamais votre appareil.",
+    heroH1Prefix: "VaultKeepR, le",
     heroH1Main: "Gestionnaire Zero-Knowledge",
+    heroEyebrow: "Le gestionnaire de mots de passe qui ne vous demande pas de lui faire confiance.",
     heroCtaDetailed: "Essayer gratuitement",
     heroSecondaryCta: "ou voir comment ça marche",
     heroGitHubStars: "étoiles sur GitHub",
@@ -1780,7 +1828,7 @@ export const fr: Translations = {
     miniPricingFreeCta: "Essayer gratuitement",
     miniPricingFreeFeat1: "Mots de passe & cartes illimités",
     miniPricingFreeFeat2: "Chiffrement XChaCha20 + Argon2id",
-    miniPricingFreeFeat3: "Chrome, Firefox, iOS, Android",
+    miniPricingFreeFeat3: "Chrome, iOS, Android",
     miniPricingFreeFeat4: "Sync décentralisé IPFS",
     miniPricingFreeFeat5: "Pas d'email, pas de compte",
     miniPricingPremiumTitle: "Premium",
@@ -1830,14 +1878,14 @@ export const fr: Translations = {
     featuresPremiumLink: "Outils Premium",
     heroPill1: "SDK open source",
     heroPill2: "Sans e-mail",
-    heroPill3: "Chaque affirmation vérifiable plus bas",
+    heroPill3: "Hébergez votre propre node IPFS",
+    heroPill4: "Mandats d'agent",
     appshotCaption: "Vraie application, pas une maquette",
-    appshotVersion: "v1.6",
     receiptsKicker: "Des preuves, pas des promesses",
     receiptsTitle: "Tout ce qui est ici, vous pouvez le vérifier vous-même.",
     receiptsIntro:
       "Pas de « sécurité de niveau banque », pas de badges auto-attribués. Chaque affirmation renvoie vers la chose elle-même.",
-    receipt1Num: "813 tests",
+    receipt1Num: "4 926 tests",
     receipt1Text:
       "La CI tourne à chaque pull request. Couverture minimale de 80 % sur le nouveau code.",
     receipt1Check: "vérifier : CI",
@@ -1845,9 +1893,9 @@ export const fr: Translations = {
     receipt2Text:
       "Sécurité, fiabilité, maintenabilité : trois fois A. SonarCloud scanne chaque push, tableau de bord public.",
     receipt2Check: "vérifier : dashboard",
-    receipt3Num: "7,6/10",
+    receipt3Num: "8/10",
     receipt3Text:
-      "OpenSSF Scorecard (scan du 7 oct. 2026) : workflows épinglés, permissions minimales, releases signées.",
+      "OpenSSF Scorecard (scan du 23 oct. 2026) : workflows épinglés, permissions minimales, releases signées.",
     receipt3Check: "vérifier : scorecard",
     receipt4Num: "minisign",
     receipt4Text:
@@ -1947,6 +1995,26 @@ export const fr: Translations = {
     playStore: "Play Store",
     langSwitchToEn: "Switch to English",
     langSwitchToFr: "Passer en français",
+    agentTitle: "Donnez un périmètre à un agent, pas votre coffre",
+    agentIntro:
+      "Un mandat d'agent vous permet d'approuver les entrées qu'un agent IA peut utiliser, les programmes autorisés à les utiliser et la durée de l'autorisation.",
+    agentPoint1:
+      "Le secret n'est jamais affiché. La CLI n'imprime aucune valeur, et aucune valeur ne passe en argument.",
+    agentPoint2:
+      "La valeur n'entre que dans l'environnement d'une commande autorisée, et seulement si le mandat l'autorise.",
+    agentPoint3:
+      "Votre téléphone ou l'extension de navigateur signe chaque mandat. Il expire après 30 jours par défaut. Pour le remplacer, émettez-en un nouveau.",
+    agentCta: "Lire le guide des mandats d'agent",
+    cliTitle: "CLI d'agent",
+    cliIntro:
+      "vaultkeepr-agent lance vos commandes avec les secrets autorisés par votre mandat, sans jamais les afficher.",
+    cliCta: "Lire le guide de la CLI",
+    selfHostTitle: "Faites tourner votre propre node IPFS",
+    selfHostIntro:
+      "Installez le script vaultkeepr-node pour synchroniser votre coffre via un node que vous exécutez. Le node ne stocke que des données chiffrées.",
+    selfHostNote:
+      "La dernière release publie aussi les scripts de démarrage et d'arrêt. L'installeur vérifie la somme de Kubo et lie la RPC et la passerelle à la boucle locale sauf si vous passez --lan.",
+    selfHostCta: "Guide de l'auto-hébergement",
   },
   vaultAppEntry: {
     subtitle: "Connectez votre wallet pour ouvrir votre coffre sur ce domaine.",
@@ -1960,7 +2028,7 @@ export const fr: Translations = {
     freeCol: "Gratuit",
     premiumCol: "Premium",
     ultimateCol: "Ultimate",
-    proCol: "Pro",
+    proCol: "Cloud Pro",
     featPrice: "Tarif",
     priceFree: "0 €",
     pricePremium: "14,99 € / an · 2,49 € / mois",
@@ -2038,7 +2106,7 @@ export const fr: Translations = {
     paymentError: "Erreur lors du paiement",
     serverError: "Réponse invalide du serveur",
     networkError: "Erreur réseau",
-    proAddon: "VaultKeepR Pro",
+    proAddon: "VaultKeepR Cloud Pro",
     proAddonDesc: "Passez à 50 Go de stockage cloud chiffré IPFS.",
     ultimateBundle: "VaultKeepR Ultimate",
     ultimateBundleDesc:
@@ -2047,7 +2115,7 @@ export const fr: Translations = {
     planPremium: "Premium",
     planPremiumPrice: "2,49 €/mois",
     planPremiumPriceYearly: "17,99 €/an",
-    planPro: "Pro",
+    planPro: "Cloud Pro",
     planProPrice: "3,99 €/mois",
     planProPriceYearly: "39,99 €/an",
     planProRequires: "Le plus populaire",
@@ -2066,6 +2134,7 @@ export const fr: Translations = {
   onboarding: {
     landingCreateBtn: "Créer mon coffre",
     landingUnlockBtn: "J'ai déjà un coffre",
+    landingRestoreBtn: "Restaurer une sauvegarde",
     landingSubtitle: "Votre gestionnaire de mots de passe zero-knowledge.",
     landingDeviceSync: "Synchroniser depuis un autre appareil",
     loadingVault: "Chargement de votre coffre…",
@@ -2563,6 +2632,50 @@ export const fr: Translations = {
     biometricIris: "Iris",
     biometricGeneric: "Déverrouillage biométrique",
   },
+  agentMandate: {
+    title: "Mandat pour un agent",
+    entries: "Entrées accessibles",
+    allowedCommands: "Commandes autorisées",
+    duration: "Durée du mandat : 30 jours",
+    issue: "Émettre le mandat",
+    issued: "Mandat émis. Expiration le {date}",
+    rotate: "Révoquer et réémettre",
+    preset: "Préréglage",
+    presetManual: "Autre / avancé",
+    interpreterRefused:
+      "Ce programme est un interpréteur : un mandat ne peut pas déléguer à un shell ni à un moteur de script.",
+    urlPrefixes: "Domaines autorisés (préfixes URL)",
+    urlPrefixesPlaceholder: "https://api.exemple.com",
+    urlPrefixesHint:
+      "Prérempli depuis l'URL de service de l'entrée. Vide signifie aucune restriction de domaine.",
+    showAllEntries: "Tout afficher",
+    apiEntriesHint: "Seules les clés API sont listées.",
+    prefixMismatchTitle: "Domaine non autorisé",
+    prefixMismatchMessage:
+      "L'URL de service de {names} est hors des domaines autorisés : le mandat refusera ces appels. Émettre quand même ?",
+    issueAnyway: "Émettre quand même",
+    done: "Terminé",
+    delegatedEntryHint:
+      "Cette entrée est déléguée à un agent : le mandat actuel ne suivra pas ce changement. Ré-émettez le mandat (Réglages → Mandat d'agent).",
+    requestTitle: "Demande du terminal",
+    requestHint:
+      "Le terminal demande {count} entrée(s). La sélection ci-dessous est préremplie : vérifiez-la puis confirmez, c'est le téléphone qui signe.",
+    requestMissing:
+      "{count} entrée(s) demandée(s) sont absentes de ce coffre et ont été ignorées.",
+    domainsAdjusted: "Domaines ajustés à l'URL de service de l'entrée.",
+    domainsSuggestion: "Suggestion du préréglage : {domains} (toucher pour utiliser).",
+    reviewHint:
+      "Le terminal demande ce mandat. Vérifiez les entrées demandées puis signez : le téléphone est le seul signataire.",
+    reviewConfirm: "Confirmer et signer",
+    reviewEdit: "Modifier…",
+    reviewTtl: "{days} jours",
+    reviewDomain: "Domaine : ",
+    reviewDomainNone: "Aucune restriction de domaine",
+    reviewBin: "Binaire : ",
+    reviewKindApi: "API",
+    reviewKindLogin: "Connexion",
+    reviewKindOther: "Autre"
+  },
   security: {
     passwordHealth: "Santé des mots de passe",
     passwordHealthDesc: "Audit de la robustesse de vos mots de passe",
@@ -2615,7 +2728,7 @@ export const fr: Translations = {
       "Héritage réclamé avec succès. Vous avez maintenant accès au coffre.",
     premiumRequired: "Premium requis",
     premiumRequiredDescription:
-      "L'héritage numérique est disponible sur les plans Premium, Pro et Ultimate.",
+      "L'héritage numérique est disponible sur les plans Premium, Cloud Pro et Ultimate.",
     days: "jours",
     activate: "Activer l'héritage",
     activateConfirm:
@@ -2751,6 +2864,7 @@ export const fr: Translations = {
       deletionWarning: "La suppression de compte pourrait être complexe",
       riskLabel: "Score de risque",
       basicModeHint: "Analyse de base (mode hors ligne)",
+      partialHint: "Analyse partielle : seule une partie des conditions a été évaluée",
       closeClause: "Clauses citées",
       trackingSafe: "Aucun suivi inter-site évident",
       trackingDanger: "Suivi inter-site / profilage comportemental détecté",

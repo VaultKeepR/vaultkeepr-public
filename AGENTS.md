@@ -1,6 +1,6 @@
 # VaultKeepR Core
 
-Open-source cryptographic SDK (TypeScript packages) and Solidity contracts powering the VaultKeepR password manager. Client apps (web, extension, iOS/Android) live in private repos and are out of scope here.
+Open-source cryptographic SDK (TypeScript packages), the browser extension and the mobile apps under `apps/`, and Solidity contracts powering the VaultKeepR password manager. The web app, the backend API and the enterprise server live in a private repo and are out of scope here.
 
 ## Quick Reference
 

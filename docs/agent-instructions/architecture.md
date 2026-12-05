@@ -2,7 +2,7 @@
 
 ## Overview
 
-pnpm + Turborepo monorepo (`vaultkeepr-core`). 15 MIT SDK packages under `packages/*` (npm scope `@vaultkeepr`) plus a Foundry project under `contracts/` (Base L2). Clients (web app, browser extension, iOS/Android) live in private repos — never reference or modify them here.
+pnpm + Turborepo monorepo (`vaultkeepr-core`). 19 MIT packages under `packages/*` (npm scope `@vaultkeepr`), the browser extension and the iOS/Android apps under `apps/*`, plus a Foundry project under `contracts/` (Base L2). The web app, the backend API and the enterprise server live in private repos — never reference or modify them here. The extension reaches the private backend API over HTTPS; no server code is published here.
 
 ## Package Inventory
 
@@ -23,6 +23,20 @@ pnpm + Turborepo monorepo (`vaultkeepr-core`). 15 MIT SDK packages under `packag
 | `@vaultkeepr/ui` | Shared React components (Tailwind + shadcn), exports `./theme.css` | — |
 | `@vaultkeepr/wallet-messages` | EIP-4361 + delegation message schemas | — |
 | `@vaultkeepr/ocr-native` | Native OCR (VisionKit iOS, ML Kit Android) | logger |
+| `@vaultkeepr/cli` | Command line client: unlock, list, read and edit a vault | core, sync, ipfs, logger |
+| `@vaultkeepr/agent-cli` | Agent client: holds a mandate and acts inside its scope | core, logger |
+| `@vaultkeepr/agent-http` | HTTP bridge in front of the agent client | agent-cli, logger |
+| `@vaultkeepr/mcp-agent` | MCP server exposing the agent tools | agent-cli, logger |
+
+## Apps
+
+| App | Path | Notes |
+|---|---|---|
+| Browser extension | `apps/extension` | Manifest V3, workspace member with its `popup-src`; `node build.js` writes `dist/`. Its server side (backend, enterprise SSO) is not in this repository. |
+| iOS app | `apps/ios` | Expo/React Native; native modules under `modules/`, credential provider extension under `plugins/` and a Swift target. |
+| Android app | `apps/android` | Expo/React Native; autofill service and credential provider in Kotlin. |
+
+The web app, the backend API and the enterprise server are not part of this repository.
 
 ## Contracts ↔ SDK Correspondence
 

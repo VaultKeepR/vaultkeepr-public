@@ -48,12 +48,17 @@ jobs:
         run: pnpm --filter @vaultkeepr/sync exec vitest run --coverage
       - name: Coverage (legacy, lcov for SonarCloud)
         run: pnpm --filter @vaultkeepr/legacy exec vitest run --coverage
+      - name: Coverage (extension, lcov for SonarCloud)
+        # vitest writes paths relative to the workspace it ran in; SonarCloud
+        # resolves them against the project base directory (the repository
+        # root), so prefix them here.
+        run: |
+          pnpm --filter @vaultkeepr/extension run test:coverage
+          sed -i 's|^SF:|SF:apps/extension/|' apps/extension/coverage/lcov.info
+      # Exclusions and lcov paths live in sonar-project.properties (single
+      # source of truth): -D args here would override the file and silently
+      # drop its entries, which is how apps/extension coverage was missed.
       - name: SonarCloud scan
         uses: SonarSource/sonarqube-scan-action@ba9859eae8dd6bd29e412f25ddbbef3d032000f4 # v8.2.2
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        with:
-          # Exclusions live in sonar-project.properties (single source of truth):
-          # -D args here would override the file and silently drop its entries.
-          args: >
-            -Dsonar.javascript.lcov.reportPaths=packages/core/coverage/lcov.info,packages/alias/coverage/lcov.info,packages/cloud/coverage/lcov.info,packages/smart-account/coverage/lcov.info,packages/logger/coverage/lcov.info,packages/sentry/coverage/lcov.info,packages/sync/coverage/lcov.info,packages/legacy/coverage/lcov.info

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Créer un compte</title></head>
+<body>
+<form id="signup" action="/inscription" method="POST">
+  <label for="email">Adresse email</label>
+  <input type="email" id="email" name="email" autocomplete="email" />
+  <label for="name">Nom complet</label>
+  <input type="text" id="name" name="name" autocomplete="name" />
+  <label for="new-pw">Mot de passe</label>
+  <input type="password" id="new-pw" name="new-pw" autocomplete="new-password" />
+  <label for="confirm">Confirmer le mot de passe</label>
+  <input type="password" id="confirm" name="confirm" placeholder="Confirmer le mot de passe" />
+  <button type="submit">Créer un compte</button>
+</form>
+</body></html>

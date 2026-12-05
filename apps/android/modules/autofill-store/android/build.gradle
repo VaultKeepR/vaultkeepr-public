@@ -1,0 +1,32 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'xyz.vaultkeepr'
+version = '1.0.0'
+
+android {
+  namespace "xyz.vaultkeepr.app.autofill"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  implementation "androidx.autofill:autofill:1.1.0"
+  // Credential provider (Android 14+): BeginGetCredential / PublicKeyCredentialEntry APIs.
+  implementation "androidx.credentials:credentials:1.3.0"
+  // androidx.autofill:1.1.0 pins androidx.core:1.1.0 transitively, which itself pins
+  // versionedparcelable:1.1.0 — an artifact this build's repositories no longer serve
+  // (404) and which is absent from the Gradle cache. Raising core to 1.13.1 re-roots the
+  // transitive chain (annotation 1.6.0, collection 1.0.0, lifecycle-runtime 2.6.2,
+  // versionedparcelable 1.1.1), all of which resolve from cache.
+  constraints {
+    implementation "androidx.core:core:1.13.1"
+    implementation "androidx.profileinstaller:profileinstaller:1.4.0"
+    implementation "androidx.tracing:tracing:1.2.0"
+    implementation "androidx.startup:startup-runtime:1.1.1"
+  }
+}

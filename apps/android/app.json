@@ -1,0 +1,71 @@
+{
+  "expo": {
+    "plugins": [
+      "./plugins/withStrippedPermissions.js",
+      "./plugins/withAllowBackup.js",
+      "./plugins/withCertPinning",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 29,
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36
+          }
+        }
+      ],
+      "./plugins/withR8Flags.js",
+      "./plugins/withWalletQueries",
+      "./plugins/withAndroidAutofill.js",
+      "./plugins/withCredentialProvider.js",
+      "./plugins/withAbiFilters.js"
+    ],
+    "name": "VaultKeepR",
+    "slug": "vault-keeper",
+    "scheme": "vaultkeeper",
+    "version": "1.8.12",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "updates": {
+      "enabled": false
+    },
+    "splash": {
+      "image": "./assets/splash-logo.png",
+      "resizeMode": "contain",
+      "imageWidth": 288,
+      "backgroundColor": "#150d0d"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#150d0d",
+        "foregroundImage": "./assets/icon.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "xyz.vaultkeepr.app",
+      "permissions": [
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.CAMERA",
+        "android.permission.VIBRATE",
+        "com.android.vending.BILLING"
+      ],
+      "versionCode": 55,
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ac83f648-2010-4215-8672-47bc23b93241"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "xyz.vaultkeeper.app"
+    },
+    "owner": "0xjust1"
+  }
+}

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand-coloured row: readable on both light and dark system themes (RemoteViews has no theme attrs). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="horizontal"
+  android:gravity="center_vertical"
+  android:background="#B83E45"
+  android:paddingStart="16dp"
+  android:paddingEnd="16dp"
+  android:paddingTop="12dp"
+  android:paddingBottom="12dp">
+
+  <ImageView
+    android:id="@+id/vk_autofill_icon"
+    android:layout_width="24dp"
+    android:layout_height="24dp"
+    android:scaleType="centerInside" />
+
+  <TextView
+    android:id="@+id/vk_autofill_text"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="12dp"
+    android:textColor="#FFFFFF"
+    android:textSize="16sp"
+    android:textStyle="bold"
+    android:maxLines="1"
+    android:ellipsize="end" />
+</LinearLayout>

@@ -96,13 +96,20 @@ export function redact<T>(value: T, maxDepth = 4): T {
   }
   if (typeof value === "object") {
     if (maxDepth <= 0) return value;
-    const out: Record<string, unknown> = {};
+    // The keys come from the payload, so the result is built as a list of
+    // entries and handed to Object.fromEntries: it defines own data
+    // properties instead of assigning through the prototype chain, which is
+    // what CodeQL js/remote-property-injection reports on `out[k] = …`.
+    const pairs: Array<[string, unknown]> = [];
     let i = 0;
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       if (i++ > 50) break;
-      out[k] = redact(v, maxDepth - 1);
+      // A payload key comes from the logged value, not from our code: never let
+      // it write into the prototype chain (CodeQL js/remote-property-injection).
+      if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+      pairs.push([k, redact(v, maxDepth - 1)]);
     }
-    return out as unknown as T;
+    return Object.fromEntries(pairs) as unknown as T;
   }
   return value;
 }

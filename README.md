@@ -26,7 +26,7 @@
 
 VaultKeepR is a password manager. This repository contains its reusable building blocks: the cryptographic SDK packages shared by every VaultKeepR client, and the Solidity contracts that anchor vault locations, recovery fragments, and digital legacy on Base.
 
-The web app, the browser extension, and the iOS/Android apps live in a private repository. Everything here is MIT and safe to reuse in your own projects.
+It also carries the clients that are developed in the open: the browser extension, the iOS app and the Android app under `apps/`, and the command line and agent clients under `packages/`. The web app, the backend API and the enterprise server stay in a private repository. Everything here is MIT and safe to reuse in your own projects.
 
 ## Packages
 
@@ -53,6 +53,18 @@ npm install @vaultkeepr/core
 | [`sentry`](./packages/sentry) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/sentry)](https://www.npmjs.com/package/@vaultkeepr/sentry) | Error tracking adapters (browser, React Native) |
 | [`legacy`](./packages/legacy) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/legacy)](https://www.npmjs.com/package/@vaultkeepr/legacy) | Digital inheritance types and beneficiary management |
 | [`ocr-native`](./packages/ocr-native) | — | Native OCR module (VisionKit on iOS, ML Kit on Android) |
+| [`cli`](./packages/cli) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/cli)](https://www.npmjs.com/package/@vaultkeepr/cli) | Command line client: unlock, list, read and edit a vault from a terminal |
+| [`agent-cli`](./packages/agent-cli) | — | Agent command line client: holds a mandate and acts on the vault within its scope |
+| [`agent-http`](./packages/agent-http) | — | HTTP bridge exposing the agent client to a co-located process |
+| [`mcp-agent`](./packages/mcp-agent) | — | MCP server exposing agent tools over the same mandate model |
+
+## Clients
+
+| Client | Path | Scope of the published build |
+|---|---|---|
+| Browser extension | [`apps/extension`](./apps/extension) | Manifest V3. Talks to the private backend API over HTTPS; the server side is not here. |
+| iOS app | [`apps/ios`](./apps/ios) | Expo/React Native project, with the credential provider extension. |
+| Android app | [`apps/android`](./apps/android) | Expo/React Native project, with the autofill service. |
 
 ## Smart contracts
 
@@ -100,7 +112,8 @@ forge test
 
 ```
 vaultkeepr-public/
-├── packages/        15 MIT SDK packages (see table above)
+├── packages/        19 MIT packages: SDK, CLI and agent clients (see table above)
+├── apps/            browser extension, iOS app, Android app
 ├── contracts/       Solidity sources + Foundry tests (Base L2)
 ├── turbo.json       build/test task graph
 └── pnpm-workspace.yaml

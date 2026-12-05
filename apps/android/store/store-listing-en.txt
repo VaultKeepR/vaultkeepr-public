@@ -1,0 +1,56 @@
+VaultKeepR — Google Play listing (EN)
+Source: .agents/product-marketing.md v2 + reports/vaultkeepr-growth-2026-10-23/store-copies-a-coller.md
+Update this file on every Play release so the repo stays the source of truth.
+
+## Title (28/30)
+VaultKeepR: Password Manager
+
+## Short description (79/80)
+Zero-knowledge password manager. No email, no account. Autofill, 2FA, passkeys.
+
+## Full description (2 565/4 000)
+Your passwords, your cards, your passkeys: everything that identifies you online lives in an encrypted vault that belongs to you.
+
+VaultKeepR is a password manager with no email, no account, and no server that can read your vault. Everything is encrypted on your device (XChaCha20-Poly1305, keys derived with Argon2id) before anything leaves your phone. Unlock with a master password or a passkey. Nothing to cancel, nothing to hand over.
+
+THE VAULT
+- Logins, bank cards, identities, secure notes
+- Passkeys stored encrypted with everything else
+- Built-in TOTP authenticator, one-tap copy (Premium)
+- Search, tags, folders, favorites, quick access to recent entries
+
+PASSWORD MANAGER ESSENTIALS
+- Autofill: native autofill on Android, extensions for Chrome and other Chromium browsers
+- Password generator with length, symbol and passphrase options (EFF wordlist)
+- Breach monitoring via Have I Been Pwned with k-anonymity: only a 5-character hash prefix is sent, never your password
+- Password health dashboard: weak, reused and stale passwords flagged
+
+SECURITY
+- Fingerprint and face unlock
+- Encryption is 100% local: your master password never leaves your device
+- An HMAC-SHA256 commitment detects any substitution of your vault on the storage side
+
+SYNC
+- Encrypted vault stored on IPFS: no central server that can shut down or get breached
+- Move between devices with an end-to-end encrypted QR transfer; the relay sees nothing
+- Run your own IPFS node and sync peer-to-peer — your vault, your hardware.
+
+SECURE SHARING
+- Send a login or a note through an encrypted link, protected by a 6-digit PIN you share separately
+- Links expire after 1 hour, 24 hours, or 7 days
+
+IMPORT AND EXPORT
+- Import from Bitwarden, 1Password, Proton Pass, KeePass, Dashlane, LastPass, NordPass, Chrome
+- Password-protected encrypted export: your data follows you if you leave. No lock-in.
+
+DIGITAL LEGACY (Premium)
+After an inactivity period you choose (30 days to 2 years), your designated beneficiaries can claim your vault; it stays encrypted for them until they unlock it. Revocable at any time, silently.
+
+OPEN SOURCE
+The cryptographic core is public under the MIT license. Audit it or compile it yourself. Public CI, SonarCloud A/A/A, OpenSSF Scorecard 7.6/10, signed releases.
+
+FREE AND PREMIUM
+The vault, sync, passkeys, breach monitoring and autofill are free. Premium (2.49 EUR/month or lifetime) adds TOTP, email aliases, secure documents, encrypted cloud storage, and digital legacy. Subscribe through Google Play.
+
+Encrypted on your device, stored on IPFS. No email account. Open source.
+Questions, bugs, or audits: support@vaultkeepr.xyz

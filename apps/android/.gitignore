@@ -1,0 +1,25 @@
+# Android build
+/android/
+*.apk
+*.aab
+
+# Native module build outputs (the module's own android/ source IS tracked)
+modules/*/android/build/
+modules/*/android/.gradle/
+
+# Node
+node_modules/
+dist/
+
+# Expo
+.expo/
+
+# Build
+build/
+
+# DS_Store
+.DS_Store
+
+# Env
+.env
+.env.local

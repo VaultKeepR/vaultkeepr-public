@@ -1,0 +1,1065 @@
+
+
+
+
+
+
+
+
+
+
+import {
+  generatePasskeyKeyPair,
+  generateCredentialId,
+  buildAuthDataForCreate,
+  buildAuthDataForGet,
+  buildAttestationObject,
+  publicKeyToSpki,
+  toBase64Url,
+  signPasskeyAssertion,
+  hexToBytes,
+  bytesToHex,
+  importEncryptedVault } from
+"@vaultkeepr/core";
+import {
+  isPrfEncryptedBlob,
+  decryptPasswordFromPrf,
+  encryptPasswordForPrf } from
+"../../lib/prf-password-crypto.js";
+import { scheduleIpfsUpload, pollCidAndSyncFromTab, scheduleBackupFromSession, saveLocalBackup } from "../vault-sync.js";
+import { getLocalBackupBlob, setCachedPassword, getCachedPasswordAsync, getStoredSecretKey, appendPendingOp, getPendingOps, clearPendingOps } from "../storage.js";
+import { withVaultWriteLock } from "../vault-write-lock.js";
+import { applyPendingOpsToEntries } from "../messaging.js";
+import { checkUnlockRateLimit, resetUnlockRateLimit } from "./rate-limit.js";
+import { logger } from "@vaultkeepr/logger";
+
+
+
+
+
+
+
+
+
+async function syncFromIpfsAfterPrfUnlock(timeoutMs = 6000) {
+  try {
+    await Promise.race([
+    pollCidAndSyncFromTab({ manual: true }),
+    new Promise((_, rej) =>
+    setTimeout(() => rej(new Error("prf-sync-timeout")), timeoutMs)
+    )]
+    );
+  } catch (e) {
+    logger.debug("[VK-bg] PRF unlock IPFS sync skipped:", e?.message);
+  }
+  try {
+    const sess = await chrome.storage.session.get("vaultEntries");
+    return Array.isArray(sess?.vaultEntries) ? sess.vaultEntries : null;
+  } catch {
+    return null;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+function isRpIdAllowedForOrigin(rpId, hostname) {
+  try {
+    const rp = (rpId || "").toLowerCase().replace(/^www\./, "");
+    const host = (hostname || "").toLowerCase().replace(/^www\./, "");
+    if (!rp || !host) return false;
+    return host === rp || host.endsWith("." + rp);
+  } catch {
+    return false;
+  }
+}
+
+function getSenderHostname(sender, fallbackOrigin) {
+  try {
+    const tabUrl = sender?.tab?.url || sender?.url;
+    if (tabUrl && /^https?:/i.test(tabUrl)) return new URL(tabUrl).hostname;
+  } catch {}
+  try {
+    if (fallbackOrigin && /^https?:/i.test(fallbackOrigin)) {
+      return new URL(fallbackOrigin).hostname;
+    }
+  } catch {}
+  return "";
+}
+
+
+
+
+
+
+
+
+let _passkeyMutex = Promise.resolve();
+function withPasskeyLock(fn) {
+  const run = _passkeyMutex.then(fn, fn);
+  _passkeyMutex = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
+}
+
+
+async function persistPasskeyWrite(newEntry) {
+  await withVaultWriteLock(async () => {
+    await appendPendingOp("add", newEntry);
+    const ops = await getPendingOps();
+    const sess = await chrome.storage.session.get(["vaultEntries"]);
+    const currentEntries = Array.isArray(sess?.vaultEntries) ?
+    sess.vaultEntries :
+    [];
+    const updated = applyPendingOpsToEntries(currentEntries, ops);
+    await chrome.storage.session.set({ vaultEntries: updated });
+    await clearPendingOps();
+    const cachedPwd = await getCachedPasswordAsync();
+    if (typeof cachedPwd === "string" && cachedPwd.length > 0) {
+      await saveLocalBackup(updated, cachedPwd);
+    }
+  });
+  scheduleBackupFromSession();
+}
+
+async function persistVaultEntries(updatedEntries) {
+  await withVaultWriteLock(async () => {
+    await chrome.storage.session.set({ vaultEntries: updatedEntries });
+    const cachedPwd = await getCachedPasswordAsync();
+    if (typeof cachedPwd === "string" && cachedPwd.length > 0) {
+      await saveLocalBackup(updatedEntries, cachedPwd);
+    }
+  });
+  scheduleBackupFromSession();
+}
+
+
+
+
+
+export function registerPasskeyHandlers(dispatch) {
+
+  dispatch.set("PASSKEY_CREATE", (message, sender, sendResponse) => {
+    withPasskeyLock(async () => {
+      try {
+        const {
+          rpId,
+          rpName,
+          userId,
+          userName,
+          userDisplayName,
+          challenge,
+          origin,
+          excludeCredentials
+        } = message;
+        if (!rpId || !userName || !challenge) {
+          sendResponse({ ok: false, error: "Missing required fields" });
+          return;
+        }
+
+
+        if (!isRpIdAllowedForOrigin(rpId, getSenderHostname(sender, origin))) {
+          logger.warn("[VK-bg] PASSKEY_CREATE rejected: rpId not allowed for origin");
+          sendResponse({ ok: false, error: "SecurityError: rpId does not match origin" });
+          return;
+        }
+
+        const { vaultLocked } =
+        await chrome.storage.session.get("vaultLocked");
+        if (vaultLocked) {
+          sendResponse({ ok: false, error: "Vault is locked" });
+          return;
+        }
+
+
+
+
+        if (Array.isArray(excludeCredentials) && excludeCredentials.length > 0) {
+          const data0 = await chrome.storage.session.get("vaultEntries");
+          const existing = Array.isArray(data0?.vaultEntries) ? data0.vaultEntries : [];
+          const excludedIds = new Set(excludeCredentials.map((c) => c.id));
+          const dup = existing.find(
+            (e) => e.type === "passkey" && e.rpId === rpId && excludedIds.has(e.credentialId)
+          );
+          if (dup) {
+            sendResponse({
+              ok: false,
+              error: "InvalidStateError: A passkey for this account already exists"
+            });
+            return;
+          }
+        }
+
+        const keyPair = generatePasskeyKeyPair();
+        const credentialId = generateCredentialId();
+        const credentialIdB64 = toBase64Url(credentialId);
+
+        const authData = buildAuthDataForCreate(
+          rpId,
+          credentialId,
+          keyPair.publicKeyCose,
+          0
+        );
+
+        const attestationObject = buildAttestationObject(authData);
+
+        const clientData = JSON.stringify({
+          type: "webauthn.create",
+          challenge: challenge,
+          origin: origin,
+          crossOrigin: false
+        });
+        const clientDataJSON = new TextEncoder().encode(clientData);
+
+        const passkeyEntry = {
+          id: crypto.randomUUID(),
+          type: "passkey",
+          rpId,
+          rpName: rpName || rpId,
+          userName,
+          userDisplayName: userDisplayName || userName,
+          userId,
+          credentialId: credentialIdB64,
+          privateKeyHex: bytesToHex(keyPair.privateKey),
+          publicKeyHex: bytesToHex(keyPair.publicKey),
+          algorithm: -7,
+          counter: 0,
+          createdAt: new Date().toISOString(),
+          transports: ["internal"],
+          url: rpId,
+          folder: "passkeys",
+          username: userName,
+          password: ""
+        };
+
+        // persistPasskeyWrite stages a pending "add" op and replays it over
+        // the session entries (applyPendingOpsToEntries preserves the
+        // passkey-shaped fields, so the entry stays findable by PASSKEY_GET).
+        await persistPasskeyWrite(passkeyEntry);
+
+        scheduleIpfsUpload();
+
+        logger.debug(`[VK-bg] Passkey created for ${rpId} (${userName})`);
+
+        sendResponse({
+          ok: true,
+          credentialId: credentialIdB64,
+          attestationObject: toBase64Url(attestationObject),
+          clientDataJSON: toBase64Url(clientDataJSON),
+          publicKey: toBase64Url(keyPair.publicKey),
+          publicKeySpki: toBase64Url(publicKeyToSpki(keyPair.publicKey)),
+          authenticatorData: toBase64Url(authData),
+          transports: ["internal"]
+        });
+      } catch (e) {
+        logger.error("[VK-bg] PASSKEY_CREATE error:", e);
+        sendResponse({
+          ok: false,
+          error: e?.message || "Failed to create passkey"
+        });
+      }
+    });
+    return true;
+  });
+
+
+  dispatch.set("PASSKEY_GET", (message, sender, sendResponse) => {
+    withPasskeyLock(async () => {
+      try {
+        const { rpId, credentialId, challenge, origin, allowCredentials } = message;
+        if (!rpId || !credentialId || !challenge) {
+          sendResponse({ ok: false, error: "Missing required fields" });
+          return;
+        }
+
+
+        if (!isRpIdAllowedForOrigin(rpId, getSenderHostname(sender, origin))) {
+          logger.warn("[VK-bg] PASSKEY_GET rejected: rpId not allowed for origin");
+          sendResponse({ ok: false, error: "SecurityError: rpId does not match origin" });
+          return;
+        }
+
+        const { vaultLocked } =
+        await chrome.storage.session.get("vaultLocked");
+        if (vaultLocked) {
+          sendResponse({ ok: false, error: "Vault is locked" });
+          return;
+        }
+
+        const data = await chrome.storage.session.get("vaultEntries");
+        const entries = Array.isArray(data?.vaultEntries) ?
+        data.vaultEntries :
+        [];
+        const passkey = entries.find(
+          (e) =>
+          e.type === "passkey" &&
+          e.credentialId === credentialId &&
+          e.rpId === rpId
+        );
+
+        if (!passkey) {
+          sendResponse({ ok: false, error: "Passkey not found" });
+          return;
+        }
+
+
+
+
+        if (Array.isArray(allowCredentials) && allowCredentials.length > 0) {
+          const allowedIds = new Set(allowCredentials.map((c) => c.id));
+          if (!allowedIds.has(passkey.credentialId)) {
+            sendResponse({ ok: false, error: "Passkey not allowed" });
+            return;
+          }
+        }
+
+        // Cloud-style : counter 0 (les RPs sautent la vérification si 0/0) ;
+        // un compteur par appareil casse les autres appareils (régression).
+        const authData = buildAuthDataForGet(
+          rpId,
+          0,
+          message.userVerification || "preferred"
+        );
+
+        const clientData = JSON.stringify({
+          type: "webauthn.get",
+          challenge: challenge,
+          origin: origin,
+          crossOrigin: false
+        });
+        const clientDataJSON = new TextEncoder().encode(clientData);
+        const clientDataHash = new Uint8Array(
+          await crypto.subtle.digest("SHA-256", clientDataJSON)
+        );
+
+        const privateKey = hexToBytes(passkey.privateKeyHex);
+        const signature = signPasskeyAssertion(
+          privateKey,
+          authData,
+          clientDataHash
+        );
+
+        const updatedEntries = entries.map((e) =>
+          e.id === passkey.id ? { ...e, counter: 0, lastUsedAt: new Date().toISOString() } : e
+        );
+        await persistVaultEntries(updatedEntries);
+
+        scheduleIpfsUpload();
+
+        logger.debug(`[VK-bg] Passkey auth for ${rpId} (counter: 0)`);
+
+        sendResponse({
+          ok: true,
+          credentialId: passkey.credentialId,
+          authenticatorData: toBase64Url(authData),
+          clientDataJSON: toBase64Url(clientDataJSON),
+          signature: toBase64Url(signature),
+          userHandle: passkey.userId || null
+        });
+      } catch (e) {
+        logger.error("[VK-bg] PASSKEY_GET error:", e);
+        sendResponse({
+          ok: false,
+          error: e?.message || "Failed to authenticate"
+        });
+      }
+    });
+    return true;
+  });
+
+
+  dispatch.set("PASSKEY_CHECK_AVAILABLE", (message, _sender, sendResponse) => {
+    (async () => {
+      try {
+        const { rpId, allowCredentials } = message;
+        if (!rpId) {
+          sendResponse({ ok: false, passkeys: [] });
+          return;
+        }
+
+        const { vaultLocked } =
+        await chrome.storage.session.get("vaultLocked");
+        if (vaultLocked) {
+          sendResponse({ ok: false, passkeys: [] });
+          return;
+        }
+
+        const data = await chrome.storage.session.get("vaultEntries");
+        const entries = Array.isArray(data?.vaultEntries) ?
+        data.vaultEntries :
+        [];
+
+        let passkeys = entries.filter(
+          (e) => e.type === "passkey" && e.rpId === rpId
+        );
+
+        if (allowCredentials && allowCredentials.length > 0) {
+          const allowedIds = new Set(allowCredentials.map((c) => c.id));
+          passkeys = passkeys.filter((p) => allowedIds.has(p.credentialId));
+        }
+
+        sendResponse({
+          ok: passkeys.length > 0,
+          passkeys: passkeys.map((p) => ({
+            credentialId: p.credentialId,
+            userName: p.userName,
+            userDisplayName: p.userDisplayName
+          }))
+        });
+      } catch (e) {
+        sendResponse({ ok: false, passkeys: [] });
+      }
+    })();
+    return true;
+  });
+
+
+  dispatch.set("PASSKEY_DELETE", (message, _sender, sendResponse) => {
+    withPasskeyLock(async () => {
+      try {
+        const { credentialId } = message;
+        if (!credentialId) {
+          sendResponse({ ok: false, error: "Missing credential ID" });
+          return;
+        }
+
+        const data = await chrome.storage.session.get("vaultEntries");
+        const entries = Array.isArray(data?.vaultEntries) ?
+        data.vaultEntries :
+        [];
+        const updated = entries.filter(
+          (e) => !(e.type === "passkey" && e.credentialId === credentialId)
+        );
+
+        if (updated.length === entries.length) {
+          sendResponse({ ok: false, error: "Passkey not found" });
+          return;
+        }
+
+        await chrome.storage.session.set({ vaultEntries: updated });
+        logger.debug(
+          `[VK-bg] Passkey deleted: ${credentialId.slice(0, 8)}...`
+        );
+        sendResponse({ ok: true });
+      } catch (e) {
+        sendResponse({
+          ok: false,
+          error: e?.message || "Failed to delete passkey"
+        });
+      }
+    });
+    return true;
+  });
+
+
+  dispatch.set("PASSKEY_USE", (message, _sender, sendResponse) => {
+    (async () => {
+      try {
+        const { passkeyId, rpId, challenge, origin } = message;
+        if (!passkeyId || !rpId) {
+          sendResponse({ ok: false, error: "Missing passkey or rpId" });
+          return;
+        }
+
+        if (!isRpIdAllowedForOrigin(rpId, getSenderHostname(sender, origin))) {
+          logger.warn("[VK-bg] PASSKEY_USE rejected: rpId not allowed for origin");
+          sendResponse({ ok: false, error: "SecurityError: rpId does not match origin" });
+          return;
+        }
+
+        const { vaultLocked } = await chrome.storage.session.get("vaultLocked");
+        if (vaultLocked) {
+          sendResponse({ ok: false, error: "Vault is locked" });
+          return;
+        }
+        const data = await chrome.storage.session.get("vaultEntries");
+        const entries = Array.isArray(data?.vaultEntries) ? data.vaultEntries : [];
+        const passkey = entries.find(
+          (e) => e.type === "passkey" && e.credentialId === passkeyId && e.rpId === rpId
+        );
+        if (!passkey) {
+          sendResponse({ ok: false, error: "Passkey not found" });
+          return;
+        }
+        // Cloud-style : counter 0 (les RPs sautent la vérification si 0/0) ;
+        // un compteur par appareil casse les autres appareils (régression).
+        const authData = buildAuthDataForGet(rpId, 0, message.userVerification || "preferred");
+        const clientData = JSON.stringify({
+          type: "webauthn.get",
+          challenge: challenge || "",
+          origin: origin || "",
+          crossOrigin: false
+        });
+        const clientDataJSON = new TextEncoder().encode(clientData);
+        const clientDataHash = new Uint8Array(
+          await crypto.subtle.digest("SHA-256", clientDataJSON)
+        );
+        const privateKey = hexToBytes(passkey.privateKeyHex);
+        const signature = signPasskeyAssertion(privateKey, authData, clientDataHash);
+        const updatedEntries = entries.map((e) =>
+        e.id === passkey.id ? { ...e, counter: 0, lastUsedAt: new Date().toISOString() } : e
+        );
+        await chrome.storage.session.set({ vaultEntries: updatedEntries });
+        scheduleIpfsUpload();
+        sendResponse({
+          ok: true,
+          credentialId: passkey.credentialId,
+          authenticatorData: toBase64Url(authData),
+          clientDataJSON: toBase64Url(clientDataJSON),
+          signature: toBase64Url(signature),
+          userHandle: passkey.userId || null
+        });
+      } catch (e) {
+        logger.error("[VK-bg] PASSKEY_USE error:", e);
+        sendResponse({ ok: false, error: e?.message || "Failed to use passkey" });
+      }
+    })();
+    return true;
+  });
+
+
+  dispatch.set("PASSKEY_CANCEL", (message, _sender, sendResponse) => {
+    sendResponse({ ok: true, cancelled: true });
+    return true;
+  });
+
+
+  dispatch.set("PASSKEY_PRF_ENROLL", (message, _sender, sendResponse) => {
+    (async () => {
+      try {
+        const { credentialId, prfSalt, authenticatorType, deviceName } =
+        message;
+        if (!credentialId || !prfSalt) {
+          sendResponse({
+            ok: false,
+            error: "Missing credential ID or PRF salt"
+          });
+          return;
+        }
+
+
+        const cachedPassword = await getCachedPasswordAsync();
+        if (!cachedPassword) {
+          sendResponse({
+            ok: false,
+            error: "Vault must be unlocked to enroll passkey"
+          });
+          return;
+        }
+
+        const existing =
+        (await chrome.storage.local.get("vaultKeeperPrfCredentials")).
+        vaultKeeperPrfCredentials || [];
+        const newCred = {
+          credentialId,
+          prfSalt,
+          authenticatorType: authenticatorType || "platform",
+          deviceName: deviceName || "Unknown device",
+          createdAt: new Date().toISOString(),
+          lastUsedAt: null,
+          passwordHash: bytesToHex(
+            new Uint8Array(
+              await crypto.subtle.digest(
+                "SHA-256",
+                new TextEncoder().encode(cachedPassword)
+              )
+            )
+          )
+        };
+
+        const updated = existing.filter(
+          (c) => c.credentialId !== credentialId
+        );
+        updated.push(newCred);
+
+        await chrome.storage.local.set({
+          vaultKeeperPrfCredentials: updated
+        });
+
+        const sessionVault = await chrome.storage.session.get([
+        "vaultEntries"]
+        );
+        const entriesToCache = Array.isArray(sessionVault?.vaultEntries) ?
+        sessionVault.vaultEntries :
+        [];
+        const encryptedPwd = await encryptPasswordForPrf(
+          cachedPassword,
+          message.prfKey,
+          credentialId
+        );
+        await chrome.storage.session.set({
+          vaultKeeperPrfCachedEntries: entriesToCache,
+          vaultKeeperPrfCachedPassword: encryptedPwd
+        });
+        await chrome.storage.local.
+        set({ vaultKeeperPrfCachedPassword: encryptedPwd }).
+        catch(() => {});
+        logger.debug(
+          `[VK-bg] PRF credential enrolled + ${entriesToCache.length} entries cached (with password)`
+        );
+        sendResponse({ ok: true });
+      } catch (e) {
+        sendResponse({ ok: false, error: e?.message || "Enrollment failed" });
+      }
+    })();
+    return true;
+  });
+
+
+  async function restorePasswordlessPrfPassword(prfKey, credentialId) {
+    try {
+      const secretKey = await getStoredSecretKey();
+      const smartAccount = await import("@vaultkeepr/smart-account");
+      if (!secretKey) throw new Error("No secret key on this device.");
+      const owner = await smartAccount.getOwnerFromPassword(prfKey, secretKey);
+      const localState = await chrome.storage.local.get([
+        "vaultKeeperVaultMode",
+        "vaultKeeperWalletAddress",
+        "vaultKeeperSAAddress"
+      ]);
+      let trusted = false;
+      if (localState.vaultKeeperVaultMode === "prf-only") {
+        trusted = true;
+      } else if (
+        typeof localState.vaultKeeperWalletAddress === "string" &&
+        localState.vaultKeeperWalletAddress.toLowerCase() ===
+        owner.address.toLowerCase()
+      ) {
+        trusted = true;
+      } else if (typeof localState.vaultKeeperSAAddress === "string") {
+        try {
+          const sa = await smartAccount.computeSmartAccountAddress(owner);
+          trusted =
+          sa.toLowerCase() ===
+          localState.vaultKeeperSAAddress.toLowerCase();
+        } catch (e) {
+          logger.debug(
+            "[VK-bg] SA address check failed:",
+            e?.message || String(e)
+          );
+        }
+      }
+      if (!trusted) {
+        const encrypted = await getLocalBackupBlob();
+        if (!encrypted) {
+          logger.debug(
+            "[VK-bg] passwordless prf fallback: no trusted reference"
+          );
+          return null;
+        }
+        await importEncryptedVault(encrypted, prfKey);
+      }
+      const encPwd = await encryptPasswordForPrf(
+        prfKey,
+        prfKey,
+        credentialId
+      );
+      await chrome.storage.local.
+      set({ vaultKeeperPrfCachedPassword: encPwd }).
+      catch(() => {});
+      await chrome.storage.session.
+      set({ vaultKeeperPrfCachedPassword: encPwd }).
+      catch(() => {});
+      return prfKey;
+    } catch (e) {
+      logger.debug(
+        "[VK-bg] passwordless prf fallback failed:",
+        e?.message || String(e)
+      );
+      return null;
+    }
+  }
+
+  async function persistIdentityAfterUnlock(password) {
+    try {
+      const secretKey = await getStoredSecretKey();
+      const { initIdentityFromPassword } = await import(
+      "@vaultkeepr/smart-account");
+      const { address, smartAccountAddress } = await initIdentityFromPassword(
+        password,
+        secretKey || undefined
+      );
+      if (address) {
+        await chrome.storage.session.set({
+          vaultKeeperWalletAddress: String(address).toLowerCase()
+        });
+        await chrome.storage.local.set({
+          vaultKeeperWalletAddress: String(address).toLowerCase()
+        });
+      }
+      if (smartAccountAddress) {
+        await chrome.storage.session.set({
+          vaultKeeperSAAddress: smartAccountAddress
+        });
+        await chrome.storage.local.set({
+          vaultKeeperSAAddress: smartAccountAddress
+        });
+      }
+    } catch (e) {
+      logger.warn(
+        "[VK-bg] identity persist after unlock failed:",
+        e?.message || String(e)
+      );
+    }
+  }
+
+  dispatch.set("PASSKEY_PRF_UNLOCK", (message, _sender, sendResponse) => {
+    (async () => {
+      const rateCheck = await checkUnlockRateLimit();
+      if (rateCheck.blocked) {
+        logger.warn("[VK-bg] PASSKEY_PRF_UNLOCK rate limited:", rateCheck.reason);
+        sendResponse({ ok: false, error: rateCheck.reason, retryAfterMs: rateCheck.retryAfterMs });
+        return;
+      }
+      try {
+        const data = await chrome.storage.local.get(
+          "vaultKeeperPrfCredentials"
+        );
+        const creds = data?.vaultKeeperPrfCredentials;
+        if (!Array.isArray(creds) || creds.length === 0) {
+          sendResponse({
+            ok: false,
+            error: "No passkey enrolled for vault unlock"
+          });
+          return;
+        }
+
+        const cred = creds[0];
+
+
+        if (message.prfKey && typeof message.prfKey === "string") {
+          logger.debug(
+            "[VK-bg] PASSKEY_PRF_UNLOCK: prfKey provided (biometric auth confirmed)"
+          );
+
+          const sessionData = await chrome.storage.session.get([
+          "vaultEntries",
+          "vaultLocked"]
+          );
+          let entries = sessionData?.vaultEntries;
+
+          if (Array.isArray(entries) && entries.length > 0) {
+            let pwData = await chrome.storage.session.get(
+              "vaultKeeperPrfCachedPassword"
+            );
+            let cachedPw = pwData?.vaultKeeperPrfCachedPassword;
+            if (!cachedPw) {
+              pwData = await chrome.storage.local.get(
+                "vaultKeeperPrfCachedPassword"
+              );
+              cachedPw = pwData?.vaultKeeperPrfCachedPassword;
+              if (cachedPw) {
+                await chrome.storage.session.set({
+                  vaultKeeperPrfCachedPassword: cachedPw
+                });
+              }
+            }
+            if (!cachedPw) {
+              cachedPw = await restorePasswordlessPrfPassword(
+                message.prfKey,
+                cred.credentialId
+              );
+            }
+            if (cachedPw && isPrfEncryptedBlob(cachedPw)) {
+              const prfBlob = cachedPw;
+              cachedPw = await decryptPasswordFromPrf(
+                cachedPw,
+                message.prfKey,
+                cred.credentialId
+              );
+              await chrome.storage.local.
+              set({ vaultKeeperPrfCachedPassword: prfBlob }).
+              catch(() => {});
+            } else if (cachedPw && typeof cachedPw === "string") {
+              const encrypted = await encryptPasswordForPrf(
+                cachedPw,
+                message.prfKey,
+                cred.credentialId
+              );
+              await chrome.storage.local.set({
+                vaultKeeperPrfCachedPassword: encrypted
+              });
+            }
+            await chrome.storage.session.set({
+              vaultEntries: entries,
+              vaultLocked: false
+            });
+
+            if (cachedPw) {
+              setCachedPassword(cachedPw);
+              void persistIdentityAfterUnlock(cachedPw);
+            } else {
+              await chrome.storage.session.remove(["vaultKeeperWalletAddress", "vaultKeeperSAAddress"]);
+              await chrome.storage.local.remove("vaultKeeperSAAddress");
+            }
+            cred.lastUsedAt = new Date().toISOString();
+            await chrome.storage.local.set({
+              vaultKeeperPrfCredentials: creds
+            });
+            logger.debug(
+              "[VK-bg] PASSKEY_PRF_UNLOCK: restored from session (" +
+              entries.length +
+              " entries)"
+            );
+            const synced = await syncFromIpfsAfterPrfUnlock();
+            sendResponse({ ok: true, entries: synced || entries });
+            return;
+          }
+
+          const cached = await chrome.storage.session.get([
+          "vaultKeeperPrfCachedEntries",
+          "vaultKeeperPrfCachedPassword"]
+          );
+          let fallbackLocal;
+          if (
+          !cached?.vaultKeeperPrfCachedEntries &&
+          !cached?.vaultKeeperPrfCachedPassword)
+          {
+            fallbackLocal = await chrome.storage.local.get([
+            "vaultKeeperPrfCachedEntries",
+            "vaultKeeperPrfCachedPassword"]
+            );
+
+            if (
+            fallbackLocal?.vaultKeeperPrfCachedEntries ||
+            fallbackLocal?.vaultKeeperPrfCachedPassword)
+            {
+              await chrome.storage.session.set({
+                vaultKeeperPrfCachedEntries:
+                fallbackLocal.vaultKeeperPrfCachedEntries,
+                vaultKeeperPrfCachedPassword:
+                fallbackLocal.vaultKeeperPrfCachedPassword
+              });
+            }
+          }
+          const cachedData = cached?.vaultKeeperPrfCachedEntries ?
+          cached :
+          fallbackLocal;
+          entries = cachedData?.vaultKeeperPrfCachedEntries;
+          let cachedPw = cachedData?.vaultKeeperPrfCachedPassword;
+          if (!cachedPw) {
+            cachedPw = await restorePasswordlessPrfPassword(
+              message.prfKey,
+              cred.credentialId
+            );
+          }
+          if (cachedPw && isPrfEncryptedBlob(cachedPw)) {
+            const prfBlob2 = cachedPw;
+            cachedPw = await decryptPasswordFromPrf(
+              cachedPw,
+              message.prfKey,
+              cred.credentialId
+            );
+            await chrome.storage.local.
+            set({ vaultKeeperPrfCachedPassword: prfBlob2 }).
+            catch(() => {});
+          } else if (cachedPw && typeof cachedPw === "string") {
+            const encrypted = await encryptPasswordForPrf(
+              cachedPw,
+              message.prfKey,
+              cred.credentialId
+            );
+            await chrome.storage.session.set({
+              vaultKeeperPrfCachedPassword: encrypted
+            });
+          }
+
+          if (Array.isArray(entries) && (entries.length > 0 || cachedPw)) {
+            await chrome.storage.session.set({
+              vaultEntries: entries,
+              vaultLocked: false
+            });
+
+            if (cachedPw) {
+              setCachedPassword(cachedPw);
+              void persistIdentityAfterUnlock(cachedPw);
+            } else {
+              await chrome.storage.session.remove(["vaultKeeperWalletAddress", "vaultKeeperSAAddress"]);
+              await chrome.storage.local.remove("vaultKeeperSAAddress");
+            }
+            cred.lastUsedAt = new Date().toISOString();
+            await chrome.storage.local.set({
+              vaultKeeperPrfCredentials: creds
+            });
+            logger.debug(
+              "[VK-bg] PASSKEY_PRF_UNLOCK: restored from PRF cache (" +
+              entries.length +
+              " entries)" + (
+              cachedPw ? " (with password)" : "")
+            );
+            const synced = await syncFromIpfsAfterPrfUnlock();
+            sendResponse({ ok: true, entries: synced || entries });
+            return;
+          }
+          const encrypted = await getLocalBackupBlob();
+          if (encrypted) {
+            try {
+              const importResult = await importEncryptedVault(
+                encrypted,
+                message.prfKey
+              );
+              entries = importResult?.vault?.entries ?? [];
+              if (entries.length > 0) {
+                await chrome.storage.session.set({
+                  vaultEntries: entries,
+                  vaultLocked: false
+                });
+
+                setCachedPassword(message.prfKey);
+                void persistIdentityAfterUnlock(message.prfKey);
+                const encPwd = await encryptPasswordForPrf(
+                  message.prfKey,
+                  message.prfKey,
+                  cred.credentialId
+                );
+                await chrome.storage.local.set({
+                  vaultKeeperPrfCachedEntries: entries,
+                  vaultKeeperPrfCachedPassword: encPwd
+                });
+                cred.lastUsedAt = new Date().toISOString();
+                await chrome.storage.local.set({
+                  vaultKeeperPrfCredentials: creds
+                });
+                logger.debug(
+                  "[VK-bg] PASSKEY_PRF_UNLOCK: decrypted from local backup with prfKey"
+                );
+                const synced = await syncFromIpfsAfterPrfUnlock();
+                await resetUnlockRateLimit();
+                sendResponse({ ok: true, entries: synced || entries });
+                return;
+              }
+            } catch (decryptErr) {
+              logger.warn(
+                "[VK-bg] PASSKEY_PRF_UNLOCK: local backup decrypt with prfKey failed:",
+                decryptErr?.message
+              );
+            }
+          }
+
+          sendResponse({
+            ok: false,
+            error:
+            "Session expiree -- deverrouillez d'abord avec votre mot de passe, puis le Passkey fonctionnera pour les prochains deverrouillages"
+          });
+          return;
+        }
+
+
+        const sessionData2 = await chrome.storage.session.get([
+        "vaultEntries",
+        "vaultLocked"]
+        );
+        let entries2 = sessionData2?.vaultEntries;
+
+        if (!Array.isArray(entries2) || entries2.length === 0) {
+          const cached2 = await chrome.storage.local.get(
+            "vaultKeeperPrfCachedEntries"
+          );
+          entries2 = cached2?.vaultKeeperPrfCachedEntries;
+        }
+
+        if (Array.isArray(entries2) && entries2.length > 0) {
+          const pwData2 = await chrome.storage.local.get(
+            "vaultKeeperPrfCachedPassword"
+          );
+          let cachedPw2 = pwData2?.vaultKeeperPrfCachedPassword;
+          if (!cachedPw2) {
+            cachedPw2 = await restorePasswordlessPrfPassword(
+              message.prfKey,
+              cred.credentialId
+            );
+          }
+          if (cachedPw2 && isPrfEncryptedBlob(cachedPw2)) {
+            try {
+              cachedPw2 = await decryptPasswordFromPrf(
+                cachedPw2,
+                message.prfKey,
+                cred.credentialId
+              );
+            } catch {
+              cachedPw2 = null;
+            }
+          } else if (
+          cachedPw2 &&
+          typeof cachedPw2 === "string" &&
+          message.prfKey)
+          {
+            const encrypted = await encryptPasswordForPrf(
+              cachedPw2,
+              message.prfKey,
+              cred.credentialId
+            );
+            await chrome.storage.local.set({
+              vaultKeeperPrfCachedPassword: encrypted
+            });
+          }
+          const sessionUpdate = {
+            vaultEntries: entries2,
+            vaultLocked: false
+          };
+          await chrome.storage.session.set(sessionUpdate);
+
+          if (cachedPw2) {
+            setCachedPassword(cachedPw2);
+            void persistIdentityAfterUnlock(cachedPw2);
+          } else {
+            await chrome.storage.session.remove(["vaultKeeperWalletAddress", "vaultKeeperSAAddress"]);
+            await chrome.storage.local.remove("vaultKeeperSAAddress");
+          }
+          cred.lastUsedAt = new Date().toISOString();
+          await chrome.storage.local.set({
+            vaultKeeperPrfCredentials: creds
+          });
+          logger.debug(
+            "[VK-bg] PRF quick unlock successful" + (
+            cachedPw2 ?
+            " (with cached password)" :
+            " (no cached password)")
+          );
+          const synced2 = await syncFromIpfsAfterPrfUnlock();
+          sendResponse({ ok: true, entries: synced2 || entries2 });
+          return;
+        }
+
+
+        sendResponse({
+          ok: false,
+          error:
+          "Session expired -- unlock with master password first, then passkey will work for quick re-unlock"
+        });
+      } catch (e) {
+        sendResponse({ ok: false, error: e?.message || "PRF unlock failed" });
+      }
+    })();
+    return true;
+  });
+
+
+  dispatch.set("PASSKEY_PRF_DELETE", (message, _sender, sendResponse) => {
+    (async () => {
+      try {
+        const { credentialId } = message;
+        const data = await chrome.storage.local.get(
+          "vaultKeeperPrfCredentials"
+        );
+        const creds = data?.vaultKeeperPrfCredentials || [];
+        const updated = creds.filter((c) => c.credentialId !== credentialId);
+        await chrome.storage.local.set({
+          vaultKeeperPrfCredentials: updated
+        });
+        sendResponse({ ok: true });
+      } catch (e) {
+        sendResponse({ ok: false, error: e?.message || "Delete failed" });
+      }
+    })();
+    return true;
+  });
+}

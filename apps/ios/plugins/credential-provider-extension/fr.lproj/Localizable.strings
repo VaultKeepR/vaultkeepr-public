@@ -1,0 +1,7 @@
+"credential_done" = "Terminé";
+"credential_auth_reason" = "Déverrouiller VaultKeepR pour remplir les identifiants";
+"credential_choose_title" = "Choisir un identifiant";
+"credential_fill" = "Remplir";
+"cancel" = "Annuler";
+"credential_search_placeholder" = "Rechercher un site ou un identifiant...";
+"credential_no_result" = "Aucun résultat";

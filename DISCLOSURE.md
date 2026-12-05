@@ -32,5 +32,5 @@ is available at all times directly to the security contacts.
 ## Scope
 
 See [`SECURITY.md`](./SECURITY.md) for the in-scope packages and contracts.
-Out of scope: the private web/extension/mobile clients and API server
+Out of scope: the private web app, backend API and enterprise server
 (documented in [CONTRIBUTING.md](./CONTRIBUTING.md) "Repository scope").

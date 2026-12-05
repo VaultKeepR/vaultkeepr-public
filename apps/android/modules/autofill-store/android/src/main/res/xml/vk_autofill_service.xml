@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Parsed by the framework through the service's <meta-data android:name="android.autofill">.
+     This (not the <service> tag attribute) is what enables inline suggestions in the IME. -->
+<autofill-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:supportsInlineSuggestions="true" />

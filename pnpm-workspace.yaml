@@ -1,2 +1,6 @@
 packages:
   - "packages/*"
+  - "apps/extension"
+  - "apps/extension/popup-src"
+  - "apps/ios"
+  - "apps/android"

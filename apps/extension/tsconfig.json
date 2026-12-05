@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "jsx": "react-jsx",
+    "types": ["chrome", "vitest/globals"]
+  },
+  "include": ["**/*.ts", "**/*.tsx", "**/*.js", "*.d.ts", "**/*.json"],
+  "exclude": ["node_modules", "dist", "popup-src", "popup-src/popup-dist"]
+}

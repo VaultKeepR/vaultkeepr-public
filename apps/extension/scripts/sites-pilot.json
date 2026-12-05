@@ -1,0 +1,22 @@
+[
+  {"url": "https://github.com/login",           "label": "GitHub Login",           "category": "login-simple"},
+  {"url": "https://twitter.com/i/flow/login",   "label": "X/Twitter Login",         "category": "login-multistep"},
+  {"url": "https://www.instagram.com/accounts/login/", "label": "Instagram Login",  "category": "login-simple"},
+  {"url": "https://www.linkedin.com/login",     "label": "LinkedIn Login",         "category": "login-simple"},
+  {"url": "https://www.reddit.com/login",       "label": "Reddit Login",           "category": "login-simple"},
+  {"url": "https://gitlab.com/users/sign_in",   "label": "GitLab Login",           "category": "login-simple"},
+  {"url": "https://github.com/signup",          "label": "GitHub Signup",          "category": "signup"},
+  {"url": "https://www.etsy.com/join",          "label": "Etsy Signup",            "category": "signup"},
+  {"url": "https://signup.ebay.com/pa/crte",    "label": "eBay Signup",            "category": "signup"},
+  {"url": "https://account.proton.me/signup",   "label": "Proton Signup",          "category": "signup"},
+  {"url": "https://github.com/settings/security", "label": "GitHub Change Password", "category": "change-password"},
+  {"url": "https://gitlab.com/-/profile/password/edit", "label": "GitLab Change Password", "category": "change-password"},
+  {"url": "https://www.instagram.com/accounts/password/change/", "label": "Instagram Change Password", "category": "change-password"},
+  {"url": "https://twitter.com/settings/password", "label": "X/Twitter Change Password", "category": "change-password"},
+  {"url": "https://cfspart.impots.gouv.fr/LoginMDP", "label": "Impots Login",      "category": "banking-fr"},
+  {"url": "https://assure.ameli.fr/",            "label": "Ameli Login",            "category": "banking-fr"},
+  {"url": "https://www.service-public.fr/compte/se-connecter", "label": "Service Public Login", "category": "banking-fr"},
+  {"url": "https://www.ovh.com/auth/",           "label": "OVH Login",              "category": "banking-fr"},
+  {"url": "https://www.google.com/",             "label": "Google Search (false positive)", "category": "false-positive"},
+  {"url": "https://en.wikipedia.org/w/index.php?title=Special:CreateAccount", "label": "Wikipedia Signup", "category": "signup"}
+]

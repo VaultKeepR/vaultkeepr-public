@@ -23,6 +23,8 @@ export interface Translations {
     success: string;
     copy: string;
     copied: string;
+    clipboardClearCountdown: string;
+    clipboardClearNow: string;
     close: string;
     mainNav: string;
     apply: string;
@@ -213,6 +215,20 @@ export interface Translations {
     ipfsGatewayPlaceholder: string;
     ipfsGatewayHint: string;
     ipfsGatewayDisabledNote: string;
+    personalNodeTitle: string;
+    personalNodeHint: string;
+    personalNodePaste: string;
+    personalNodePasteInvalid: string;
+    personalNodeRpcLabel: string;
+    personalNodeTokenLabel: string;
+    personalNodeIpnsLabel: string;
+    personalNodeIpnsPending: string;
+    personalNodeTest: string;
+    personalNodeTestOk: string;
+    personalNodeTestFail: string;
+    personalNodeActive: string;
+    personalNodeClear: string;
+    personalNodeSaved: string;
     clipboardAutoClear: string;
     clipboardAutoClearHint: string;
     breachAlerts: string;
@@ -354,6 +370,10 @@ export interface Translations {
     newVault: string;
     alreadyHaveVault: string;
     enterPassword: string;
+    wrongPassword: string;
+    openWithDeviceKey: string;
+    deviceKeyHint: string;
+    backupResealed: string;
     passwordsMismatch: string;
     tooManyAttempts: string;
     minPasswordLength: string;
@@ -1104,6 +1124,7 @@ export interface Translations {
     recoverLink: string;
     storeOnChain: string;
     storeOnChainDone: string;
+    storeVerifyFailed: string;
     storeOnChainConfigHint: string;
     viewTransaction: string;
     connectWalletToStore: string;
@@ -1164,6 +1185,7 @@ export interface Translations {
     cards: string;
     notes: string;
     identities: string;
+    apiKeys: string;
     searchPlaceholder: string;
     entry: string;
     entries: string;
@@ -1283,11 +1305,30 @@ export interface Translations {
     card: string;
     note: string;
     identity: string;
+    apiKey: string;
     favorite: string;
     favoriteYes: string;
     favoriteNo: string;
     newGroup: string;
     groupNamePlaceholder: string;
+  };
+  /** Dedicated API-key screen: label, secret, service URL, note, expiry. */
+  apiEntry: {
+    newTitle: string;
+    editTitle: string;
+    label: string;
+    labelPlaceholder: string;
+    key: string;
+    keyPlaceholder: string;
+    serviceUrl: string;
+    serviceUrlPlaceholder: string;
+    serviceUrlHint: string;
+    note: string;
+    notePlaceholder: string;
+    expirationDays: string;
+    expirationDaysPlaceholder: string;
+    expiresOn: string;
+    errorRequired: string;
   };
   settingsPage: {
     back: string;
@@ -1470,7 +1511,6 @@ export interface Translations {
     navTerms: string;
     navPrivacy: string;
     chromeExtension: string;
-    firefoxAddon: string;
     appStore: string;
     navPremium: string;
     navDownload: string;
@@ -1520,10 +1560,13 @@ export interface Translations {
     feat5Desc: string;
     feat6Title: string;
     feat6Desc: string;
+    featPersonalNodeTitle: string;
+    featPersonalNodeDesc: string;
     feat7Title: string;
     feat7Desc: string;
     feat8Title: string;
     feat8Desc: string;
+    feat8Link: string;
     feat9Title: string;
     feat9Desc: string;
     ctaTitle: string;
@@ -1638,6 +1681,7 @@ export interface Translations {
     platformTitle: string;
     heroH1Prefix: string;
     heroH1Main: string;
+    heroEyebrow: string;
     heroCtaDetailed: string;
     heroSecondaryCta: string;
     heroGitHubStars: string;
@@ -1694,8 +1738,8 @@ export interface Translations {
     heroPill1: string;
     heroPill2: string;
     heroPill3: string;
+    heroPill4: string;
     appshotCaption: string;
-    appshotVersion: string;
     receiptsKicker: string;
     receiptsTitle: string;
     receiptsIntro: string;
@@ -1715,6 +1759,19 @@ export interface Translations {
     founderQuote: string;
     founderAttrib: string;
     bannerCloseAria: string;
+    agentTitle: string;
+    agentIntro: string;
+    agentPoint1: string;
+    agentPoint2: string;
+    agentPoint3: string;
+    agentCta: string;
+    cliTitle: string;
+    cliIntro: string;
+    cliCta: string;
+    selfHostTitle: string;
+    selfHostIntro: string;
+    selfHostNote: string;
+    selfHostCta: string;
   };
   vaultAppEntry: {
     subtitle: string;
@@ -1828,6 +1885,7 @@ export interface Translations {
   onboarding: {
     landingCreateBtn: string;
     landingUnlockBtn: string;
+    landingRestoreBtn: string;
     landingSubtitle: string;
     landingDeviceSync: string;
     loadingVault: string;
@@ -2286,6 +2344,43 @@ export interface Translations {
     biometricIris: string;
     biometricGeneric: string;
   };
+  agentMandate: {
+    title: string;
+    entries: string;
+    allowedCommands: string;
+    duration: string;
+    issue: string;
+    issued: string;
+    rotate: string;
+    preset: string;
+    presetManual: string;
+    interpreterRefused: string;
+    urlPrefixes: string;
+    urlPrefixesPlaceholder: string;
+    urlPrefixesHint: string;
+    showAllEntries: string;
+    apiEntriesHint: string;
+    prefixMismatchTitle: string;
+    prefixMismatchMessage: string;
+    issueAnyway: string;
+    done: string;
+    delegatedEntryHint: string;
+    requestTitle: string;
+    requestHint: string;
+    requestMissing: string;
+    domainsAdjusted: string;
+    domainsSuggestion: string;
+    reviewHint: string;
+    reviewConfirm: string;
+    reviewEdit: string;
+    reviewTtl: string;
+    reviewDomain: string;
+    reviewDomainNone: string;
+    reviewBin: string;
+    reviewKindApi: string;
+    reviewKindLogin: string;
+    reviewKindOther: string;
+  };
   security: {
     passwordHealth: string;
     passwordHealthDesc: string;
@@ -2463,6 +2558,7 @@ export interface Translations {
       deletionWarning: string;
       riskLabel: string;
       basicModeHint: string;
+      partialHint: string;
       closeClause: string;
       trackingSafe: string;
       trackingDanger: string;
@@ -2554,6 +2650,8 @@ export const en: Translations = {
     success: "Success",
     copy: "Copy",
     copied: "Copied!",
+    clipboardClearCountdown: "Clipboard clears in {n}s",
+    clipboardClearNow: "Clear now",
     close: "Close",
     mainNav: "Main navigation",
     apply: "Apply",
@@ -2601,7 +2699,7 @@ export const en: Translations = {
     recommended: "Recommended",
     ipfsSync: "IPFS Sync",
     featurePillNoAccount: "No account needed",
-    featurePillEncryption: "Military-grade encryption",
+    featurePillEncryption: "Zero-knowledge encryption",
     featurePillMultiDevice: "Multi-device sync",
     create: "Create",
     importTitle: "Import from another manager",
@@ -2773,9 +2871,25 @@ export const en: Translations = {
     ipfsGatewayHint:
       "Optional. Use your own IPFS gateway to read your vault instead of the default gateways (ipfs.vaultkeepr.xyz, gateway.pinata.cloud). Leave empty to use the defaults.",
     ipfsGatewayDisabledNote:
-      "Disabled: for security, the extension only connects to official IPFS gateways (strict CSP).",
+      "Disabled. To sync through your own IPFS node instead, use the personal node settings below.",
+    personalNodeTitle: "Personal IPFS node (self-hosting)",
+    personalNodeHint:
+      "Empty = managed cloud (default). Filled = your vault syncs through your own Kubo node via IPNS. Free, no account. The vault stays encrypted; the node only ever sees ciphertext.",
+    personalNodePaste: "Paste vaultkeepr-node.json",
+    personalNodePasteInvalid: "Unreadable config: expected { rpcUrl, token, gatewayUrl }",
+    personalNodeRpcLabel: "RPC URL (http://127.0.0.1:5001)",
+    personalNodeTokenLabel: "Bearer token",
+    personalNodeIpnsLabel: "IPNS name (vault address)",
+    personalNodeIpnsPending: "Generated at first sync",
+    personalNodeTest: "Test connection",
+    personalNodeTestOk: "Node reachable",
+    personalNodeTestFail: "Node unreachable or wrong token",
+    personalNodeActive:
+      "Personal mode active: your data lives on your node, not on our servers. Publishing fails loudly if the node is off (never silently falls back).",
+    personalNodeClear: "Switch back to managed cloud",
+    personalNodeSaved: "Saved",
     clipboardAutoClear: "Auto-clear clipboard",
-    clipboardAutoClearHint: "Clears clipboard 30s after copy",
+    clipboardAutoClearHint: "Clears clipboard 15s after copy",
     breachAlerts: "Breach alerts",
     breachAlertsHint: "Checks once a day, even when the app is closed, whether your passwords appear in known breaches. You get notified when new compromises are detected.",
     connectedDevices: "Connected devices ({count}/{max})",
@@ -2922,6 +3036,10 @@ export const en: Translations = {
     newVault: "New vault",
     alreadyHaveVault: "I already have a vault on IPFS",
     enterPassword: "Enter your master password.",
+    wrongPassword: "Wrong password.",
+    openWithDeviceKey: "Open with this device key",
+    deviceKeyHint: "The password you type becomes your local backup password.",
+    backupResealed: "Local backup re-sealed with this password.",
     passwordsMismatch: "Passwords do not match.",
     tooManyAttempts: "Too many failed attempts. Try again in {seconds} seconds.",
     minPasswordLength: "Minimum 8 characters.",
@@ -3090,7 +3208,7 @@ export const en: Translations = {
     autoFill: "Auto-fill",
     autoFillDesc: "Fill credentials on page load",
     clipboardTimeout: "Clipboard timeout",
-    clipboardTimeoutDesc: "Clear after 30 seconds",
+    clipboardTimeoutDesc: "Clear after 15 seconds",
     tabSync: "Storage & Sync",
     tabGeneral: "General",
     tabAccount: "Account",
@@ -3101,7 +3219,7 @@ export const en: Translations = {
     ipfsGatewayLabel: "IPFS Gateway",
     ipfsGatewayPlaceholder: "https://ipfs.io",
     ipfsGatewayDisabledNote:
-      "Disabled: for security, the extension only connects to official IPFS gateways (strict CSP).",
+      "Disabled. To sync through your own IPFS node instead, use the personal node settings below.",
     clearCacheConfirm: "Clear sync cache for this wallet?",
     syncSuccess: "Sync successful!",
     alreadyLatest: "Vault is already up to date",
@@ -3583,7 +3701,7 @@ export const en: Translations = {
     licensePlaceholder: "VK-XXXX-XXXX-XXXX-XXXX",
     activateLicense: "Activate license",
     planPremiumName: "Premium",
-    planProName: "Pro",
+    planProName: "Cloud Pro",
     planUltimateName: "Ultimate",
     planPremiumDesc: "TOTP, Alias, Shamir + 1 GB cloud",
     planProDesc: "50 GB encrypted cloud, 25 MB/file",
@@ -3708,6 +3826,8 @@ export const en: Translations = {
     recoverLink: "Recover fragmented vault",
     storeOnChain: "Store part on-chain (Base)",
     storeOnChainDone: "Part stored on-chain",
+    storeVerifyFailed:
+      "On-chain check failed: the fragment slot is owned by another address (possible front-run). Generate a new Recovery ID and run the on-chain step again.",
     storeOnChainConfigHint:
       "To enable on-chain storage, deploy the contract and add fragmentContractAddress to config.json.",
     viewTransaction: "View transaction",
@@ -3785,6 +3905,7 @@ export const en: Translations = {
     cards: "Cards",
     notes: "Notes",
     identities: "Identities",
+    apiKeys: "API keys",
     searchPlaceholder: "Search…",
     entry: "entry",
     entries: "entries",
@@ -3904,11 +4025,30 @@ export const en: Translations = {
     card: "Card",
     note: "Note",
     identity: "Identity",
+    apiKey: "API key",
     favorite: "Favorite",
     favoriteYes: "Yes",
     favoriteNo: "No",
     newGroup: "New Group",
     groupNamePlaceholder: "Group name",
+  },
+  apiEntry: {
+    newTitle: "New API key",
+    editTitle: "Edit API key",
+    label: "Name",
+    labelPlaceholder: "e.g. OpenRouter",
+    key: "API key",
+    keyPlaceholder: "Paste the key",
+    serviceUrl: "Service URL (optional)",
+    serviceUrlPlaceholder: "e.g. https://openrouter.ai/api/v1",
+    serviceUrlHint:
+      "Used as the default allowed domain when an agent mandate is issued. Free text, no network lookup.",
+    note: "Note (optional)",
+    notePlaceholder: "Usage, plan, restrictions…",
+    expirationDays: "Expires in (days, optional)",
+    expirationDaysPlaceholder: "e.g. 90",
+    expiresOn: "Expires on {date}",
+    errorRequired: "A name and the key are required.",
   },
   settingsPage: {
     back: "Back",
@@ -3948,7 +4088,7 @@ export const en: Translations = {
     exportPgpHint: "PGP passphrase to encrypt the export:",
     exportSaved: "File saved successfully.",
     premiumLegacyHint:
-      "You are using Premium via your Wallet. To use Premium on other devices (iOS, Firefox), generate a license key on the Web App.",
+      "You are using Premium via your Wallet. To use Premium on other devices (iOS, Android), generate a license key on the Web App.",
     manageOnWeb: "Manage on Web",
     migrateHint: "Migrate your existing mobile subscription to VaultKeepR.",
     migrateButton: "Migrate VaultKeepR Go",
@@ -4130,7 +4270,6 @@ export const en: Translations = {
     navTerms: "Terms",
     navPrivacy: "Privacy",
     chromeExtension: "Chrome Extension",
-    firefoxAddon: "Firefox Add-on",
     appStore: "App Store",
     navPremium: "Premium",
     navDownload: "Download",
@@ -4194,15 +4333,19 @@ export const en: Translations = {
     feat5Title: "Biometrics + PRF",
     feat5Desc:
       "WebAuthn PRF derives the key from your fingerprint or face. True passwordless encryption without external wallets.",
+    featPersonalNodeTitle: "Your own IPFS node",
+    featPersonalNodeDesc:
+      "Run a node on your own hardware: storage and pointer stay yours, sync across devices over IPNS. Free.",
     feat6Title: "Modern encryption",
     feat6Desc:
       "Argon2id key derivation and XChaCha20-Poly1305 encryption. Proven primitives, no custom crypto.",
-    feat7Title: "Extension, iOS, Android",
+    feat7Title: "Extension, apps, CLI",
     feat7Desc:
-      "Autofill in the browser, AutoFill on iOS and Android, and a full vault UI with groups, identities, and TOTP.",
+      "Autofill in the Chrome extension, AutoFill on iOS and Android, and a full vault UI with groups and identities. TOTP codes are a Premium feature. The vaultkeepr CLI and vaultkeepr-agent use the same encrypted vault, and an agent only receives the entries you mandate.",
     feat8Title: "Import & export",
     feat8Desc:
       "Bitwarden, CSV, JSON, PGP. Export plain, encrypted, or PGP-wrapped for your own backups.",
+    feat8Link: "Migrate from 1Password, Bitwarden, LastPass…",
     feat9Title: "No ads, no tracking",
     feat9Desc:
       "No advertising, no behavioral profiling. Premium and aliases use standard payment and email flows only where you opt in.",
@@ -4252,9 +4395,10 @@ export const en: Translations = {
       "Your passwords are encrypted on your device before storage. We only hold sealed vaults, so there is nothing to breach.",
     privacyBadge3Title: "Locked before it leaves",
     privacyBadge3Desc:
-      "End-to-end encrypted with military-grade algorithms. Your master password never leaves your device.",
-    heroH1Prefix: "The",
+      "End-to-end encrypted with proven cryptography. Your master password never leaves your device.",
+    heroH1Prefix: "VaultKeepR, the",
     heroH1Main: "Zero-Knowledge Password Manager",
+    heroEyebrow: "The password manager that doesn't ask you to trust it.",
     heroCtaDetailed: "Try free",
     heroSecondaryCta: "or see how it works",
     heroGitHubStars: "stars on GitHub",
@@ -4271,7 +4415,7 @@ export const en: Translations = {
     miniPricingFreeCta: "Try free",
     miniPricingFreeFeat1: "Unlimited passwords & cards",
     miniPricingFreeFeat2: "XChaCha20 + Argon2id encryption",
-    miniPricingFreeFeat3: "Chrome, Firefox, iOS, Android",
+    miniPricingFreeFeat3: "Chrome, iOS, Android",
     miniPricingFreeFeat4: "IPFS decentralized sync",
     miniPricingFreeFeat5: "No email, no account",
     miniPricingPremiumTitle: "Premium",
@@ -4319,23 +4463,23 @@ export const en: Translations = {
     featuresPremiumLink: "Premium tools",
     heroPill1: "Open-source SDK",
     heroPill2: "No email required",
-    heroPill3: "Every claim verifiable below",
+    heroPill3: "Run your own IPFS node",
+    heroPill4: "Agent mandates",
     appshotCaption: "Actual app, not a mockup",
-    appshotVersion: "v1.6",
     receiptsKicker: "Receipts, not promises",
     receiptsTitle: "Everything here, you can verify yourself.",
     receiptsIntro:
       'No "bank-grade security" and no badges we designed ourselves. Each claim links to the thing itself.',
-    receipt1Num: "813 tests",
+    receipt1Num: "4,926 tests",
     receipt1Text: "CI runs on every pull request. Coverage gate at 80% on new code.",
     receipt1Check: "verify: CI runs",
     receipt2Num: "A / A / A",
     receipt2Text:
       "Security, reliability, maintainability: all three A. SonarCloud scans every push, dashboard is public.",
     receipt2Check: "verify: dashboard",
-    receipt3Num: "7.6/10",
+    receipt3Num: "8/10",
     receipt3Text:
-      "OpenSSF Scorecard, scan of Oct 7, 2026: pinned workflows, least-privilege tokens, signed releases.",
+      "OpenSSF Scorecard, scan of Oct 23, 2026: pinned workflows, least-privilege tokens, signed releases.",
     receipt3Check: "verify: scorecard",
     receipt4Num: "minisign",
     receipt4Text:
@@ -4433,6 +4577,26 @@ export const en: Translations = {
     playStore: "Play Store",
     langSwitchToEn: "Switch to English",
     langSwitchToFr: "Passer en français",
+    agentTitle: "Give an agent a scope, not your vault",
+    agentIntro:
+      "An agent mandate lets you approve which entries an AI agent can use, which programs may use them, and for how long.",
+    agentPoint1:
+      "The secret is never printed. The CLI prints no value, and no value is passed as an argument.",
+    agentPoint2:
+      "The value enters only the environment of an allowed command, and only when the mandate allows that command.",
+    agentPoint3:
+      "Your phone or the browser extension signs each mandate. It expires after 30 days by default. To replace it, issue a new one.",
+    agentCta: "Read the agent mandate guide",
+    cliTitle: "Agent CLI",
+    cliIntro:
+      "vaultkeepr-agent runs your commands with the secrets your mandate allows, and never prints them.",
+    cliCta: "Read the agent CLI guide",
+    selfHostTitle: "Run your own IPFS node",
+    selfHostIntro:
+      "Install the vaultkeepr-node script to sync your vault through a node you run. The node stores only encrypted data.",
+    selfHostNote:
+      "The latest release also publishes the start and stop scripts. The installer checks the Kubo checksum and binds the RPC and gateway to loopback unless you pass --lan.",
+    selfHostCta: "Self-hosting guide",
   },
   vaultAppEntry: {
     subtitle: "Connect your wallet to unlock your vault on this domain.",
@@ -4446,7 +4610,7 @@ export const en: Translations = {
     freeCol: "Free",
     premiumCol: "Premium",
     ultimateCol: "Ultimate",
-    proCol: "Pro",
+    proCol: "Cloud Pro",
     featPrice: "Price",
     priceFree: "€0",
     pricePremium: "€14.99 / yr · €2.49 / mo",
@@ -4523,7 +4687,7 @@ export const en: Translations = {
     paymentError: "Payment error",
     serverError: "Invalid server response",
     networkError: "Network error",
-    proAddon: "VaultKeepR Pro",
+    proAddon: "VaultKeepR Cloud Pro",
     proAddonDesc: "Upgrade to 50 GB of encrypted IPFS cloud storage.",
     ultimateBundle: "VaultKeepR Ultimate",
     ultimateBundleDesc:
@@ -4532,7 +4696,7 @@ export const en: Translations = {
     planPremium: "Premium",
     planPremiumPrice: "€2.49/mo",
     planPremiumPriceYearly: "€17.99/yr",
-    planPro: "Pro",
+    planPro: "Cloud Pro",
     planProPrice: "€3.99/mo",
     planProPriceYearly: "€39.99/yr",
     planProRequires: "Most popular",
@@ -4551,6 +4715,7 @@ export const en: Translations = {
   onboarding: {
     landingCreateBtn: "Create my vault",
     landingUnlockBtn: "I already have a vault",
+    landingRestoreBtn: "Restore a backup",
     landingSubtitle: "Your zero-knowledge password manager.",
     landingDeviceSync: "Sync from another device",
     loadingVault: "Loading your vault…",
@@ -5036,6 +5201,50 @@ export const en: Translations = {
     biometricIris: "Iris",
     biometricGeneric: "Biometric unlock",
   },
+  agentMandate: {
+    title: "Agent mandate",
+    entries: "Accessible entries",
+    allowedCommands: "Allowed commands",
+    duration: "Mandate duration: 30 days",
+    issue: "Issue mandate",
+    issued: "Mandate issued. Expires {date}",
+    rotate: "Revoke and reissue",
+    preset: "Preset",
+    presetManual: "Other / advanced",
+    interpreterRefused:
+      "This program is an interpreter: a mandate cannot delegate to a shell or a script engine.",
+    urlPrefixes: "Allowed domains (URL prefixes)",
+    urlPrefixesPlaceholder: "https://api.example.com",
+    urlPrefixesHint:
+      "Prefilled from the entry service URL. Empty means no domain restriction.",
+    showAllEntries: "Show all entries",
+    apiEntriesHint: "Only API keys are listed.",
+    prefixMismatchTitle: "Domain not allowed",
+    prefixMismatchMessage:
+      "The service URL of {names} is outside the allowed domains: the mandate will refuse those calls. Issue anyway?",
+    issueAnyway: "Issue anyway",
+    done: "Done",
+    delegatedEntryHint:
+      "This entry is delegated to an agent: the current mandate will not follow this change. Reissue the mandate (Settings → Agent mandate).",
+    requestTitle: "Request from the terminal",
+    requestHint:
+      "The terminal requested {count} entry(ies). The selection below is prefilled: check it, then confirm, the phone signs the mandate.",
+    requestMissing:
+      "{count} requested entry(ies) are missing from this vault and were ignored.",
+    domainsAdjusted: "Domains adjusted to the entry service URL.",
+    domainsSuggestion: "Preset suggestion: {domains} (tap to use).",
+    reviewHint:
+      "The terminal asks for this mandate. Check the requested entries, then sign: the phone is the only signer.",
+    reviewConfirm: "Confirm & sign",
+    reviewEdit: "Edit…",
+    reviewTtl: "{days} days",
+    reviewDomain: "Domain: ",
+    reviewDomainNone: "No domain restriction",
+    reviewBin: "Binary: ",
+    reviewKindApi: "API",
+    reviewKindLogin: "Login",
+    reviewKindOther: "Other"
+  },
   security: {
     passwordHealth: "Password Health",
     passwordHealthDesc: "Audit the strength of your passwords",
@@ -5088,7 +5297,7 @@ export const en: Translations = {
       "Legacy claimed successfully. You now have access to the vault.",
     premiumRequired: "Premium Required",
     premiumRequiredDescription:
-      "Digital Legacy is available on Premium, Pro, and Ultimate plans.",
+      "Digital Legacy is available on Premium, Cloud Pro, and Ultimate plans.",
     days: "days",
     activate: "Activate Legacy",
     activateConfirm:
@@ -5224,6 +5433,7 @@ export const en: Translations = {
       deletionWarning: "Account deletion may be difficult",
       riskLabel: "Risk score",
       basicModeHint: "Basic analysis (offline mode)",
+      partialHint: "Analysis partial: only part of the terms were scored",
       closeClause: "Quoted clauses",
       trackingSafe: "No obvious cross-site tracking",
       trackingDanger: "Cross-site tracking / behavioural profiling detected",

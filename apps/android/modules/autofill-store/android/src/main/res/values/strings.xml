@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vk_picker_title">Choose a credential</string>
+    <string name="vk_picker_search_hint">Search site or username…</string>
+    <string name="vk_picker_no_result">No results</string>
+    <string name="vk_picker_no_match_hint">No entry for this app: search the whole vault</string>
+</resources>

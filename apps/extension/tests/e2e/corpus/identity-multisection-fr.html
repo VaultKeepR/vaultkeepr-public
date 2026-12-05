@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Adresse de livraison</title></head>
+<body>
+<form id="address" action="/commande" method="POST">
+  <label for="first">Prénom</label>
+  <input type="text" id="first" name="first" autocomplete="given-name" />
+  <label for="last">Nom</label>
+  <input type="text" id="last" name="last" autocomplete="family-name" />
+  <h3>Adresse de livraison</h3>
+  <label for="street">Rue</label>
+  <input type="text" id="street" name="street" autocomplete="address-line1" />
+  <label for="city">Ville</label>
+  <input type="text" id="city" name="city" autocomplete="address-level2" />
+  <label for="cp">Code postal</label>
+  <input type="text" id="cp" name="cp" autocomplete="postal-code" />
+  <label for="pays">Pays</label>
+  <input type="text" id="pays" name="pays" autocomplete="country" />
+  <h3>Adresse de facturation</h3>
+  <label for="street-b">Rue</label>
+  <input type="text" id="street-b" name="street-b" autocomplete="address-line1" />
+  <label for="city-b">Ville</label>
+  <input type="text" id="city-b" name="city-b" autocomplete="address-level2" />
+  <label for="cp-b">Code postal</label>
+  <input type="text" id="cp-b" name="cp-b" autocomplete="postal-code" />
+  <label for="pays-b">Pays</label>
+  <input type="text" id="pays-b" name="pays-b" autocomplete="country" />
+  <button type="submit">Continuer</button>
+</form>
+</body></html>

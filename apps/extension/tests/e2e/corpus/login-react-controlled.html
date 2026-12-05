@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>React Login</title></head>
+<body>
+<div id="root">
+  <form>
+    <label>Email</label>
+    <input type="email" name="email" id="email" />
+    <label>Password</label>
+    <input type="password" name="password" id="password" />
+    <button type="submit">Sign in</button>
+  </form>
+</div>
+<script>
+// Simulate React controlled inputs: native setter bypass check
+const email = document.getElementById('email');
+const pw = document.getElementById('password');
+const origDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+Object.defineProperty(email, 'value', {
+  get() { return origDescriptor.get.call(this); },
+  set(v) {
+    origDescriptor.set.call(this, v);
+    email.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+});
+Object.defineProperty(pw, 'value', {
+  get() { return origDescriptor.get.call(this); },
+  set(v) {
+    origDescriptor.set.call(this, v);
+    pw.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+});
+</script>
+</body></html>

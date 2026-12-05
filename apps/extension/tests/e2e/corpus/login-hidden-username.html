@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Sign In</title></head>
+<body>
+<form id="login" action="/login" method="POST">
+  <label for="email">Email</label>
+  <input type="email" id="email" name="email" autocomplete="email" />
+  <input type="hidden" name="csrf" value="abc123" />
+  <input type="hidden" name="username" value="angular_user" />
+  <label for="password">Password</label>
+  <input type="password" id="password" name="password" autocomplete="current-password" />
+  <button type="submit">Sign in</button>
+</form>
+</body></html>

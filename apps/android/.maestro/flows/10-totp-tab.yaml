@@ -1,0 +1,10 @@
+appId: xyz.vaultkeepr.app
+---
+- launchApp
+- runFlow:
+    file: ../lib/unlock.yaml
+- runFlow:
+    file: ../lib/dismiss-backup-modal.yaml
+- tapOn: "^2FA$"
+- assertVisible: "Upgrade to Premium to view and use your 2FA codes here."
+- assertVisible: "View Premium"

@@ -1,0 +1,48 @@
+[
+  {
+    "timestamp": "2026-07-31T16:18:01.455Z",
+    "total": 22,
+    "detected": 22,
+    "filled": 21,
+    "matched": 22,
+    "errors": 0,
+    "byType": {
+      "login": {
+        "total": 8,
+        "detected": 8,
+        "filled": 8,
+        "matched": 8
+      },
+      "signup": {
+        "total": 5,
+        "detected": 5,
+        "filled": 5,
+        "matched": 5
+      },
+      "checkout": {
+        "total": 4,
+        "detected": 4,
+        "filled": 4,
+        "matched": 4
+      },
+      "changePassword": {
+        "total": 1,
+        "detected": 1,
+        "filled": 1,
+        "matched": 1
+      },
+      "identity": {
+        "total": 3,
+        "detected": 3,
+        "filled": 3,
+        "matched": 3
+      },
+      "unknown": {
+        "total": 1,
+        "detected": 1,
+        "filled": 0,
+        "matched": 1
+      }
+    }
+  }
+]

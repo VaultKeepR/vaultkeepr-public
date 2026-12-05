@@ -1,0 +1,127 @@
+{
+  "expo": {
+    "plugins": [
+      "./plugins/withXcodeEnvNode.js",
+      "./plugins/withCertPinning.js",
+      "./plugins/withCredentialProviderExtension.js",
+      "./plugins/withSecureEnclave.js",
+      "./plugins/withAutofillCrypto.js",
+      [
+        "react-native-nfc-manager",
+        {
+          "includeNdefEntitlement": false
+        }
+      ],
+      "./plugins/withOpenSSL.js",
+      "./plugins/withPodsDeploymentTarget.js",
+      "./plugins/withSceneLifecycle.js",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "buildReactNativeFromSource": false,
+            "deploymentTarget": "15.1"
+          }
+        }
+      ]
+    ],
+    "name": "VaultKeepR",
+    "slug": "vault-keeper",
+    "scheme": "vaultkeeper",
+    "version": "1.8.13",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-bg.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#150d0d"
+    },
+    "updates": {
+      "enabled": false,
+      "fallbackToCacheTimeout": 0
+    },
+    "ios": {
+      "buildNumber": "36",
+      "supportsTablet": true,
+      "bundleIdentifier": "com.vaultkeeper.app",
+      "associatedDomains": [
+        "webcredentials:app.vaultkeepr.xyz",
+        "applinks:app.vaultkeepr.xyz"
+      ],
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.vaultkeeper.app"
+        ],
+        "com.apple.developer.authentication-services.autofill-credential-provider": true,
+        "com.apple.developer.nfc.readersession.formats": [
+          "TAG"
+        ],
+        "com.apple.developer.associated-domains": [
+          "webcredentials:app.vaultkeepr.xyz",
+          "applinks:app.vaultkeepr.xyz"
+        ]
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NFCReaderUsageDescription": "VaultKeepR utilise le NFC pour lire et écrire votre clé cryptographique matérielle de manière sécurisée.",
+        "com.apple.developer.nfc.readersession.iso7816.select-identifiers": [
+          "A0000002471001",
+          "A0000002472001",
+          "A00000024710",
+          "A000000167455349474E",
+          "D276000085304A492D54",
+          "D2760000850101",
+          "E80704007F00070302",
+          "A0000001510000",
+          "A0000002241001"
+        ],
+        "NSFaceIDUsageDescription": "Unlock access to your credentials for AutoFill.",
+        "LSApplicationQueriesSchemes": [],
+        "CFBundleLocalizations": [
+          "en",
+          "fr"
+        ],
+        "BGTaskSchedulerPermittedIdentifiers": [
+          "com.expo.modules.backgroundtask.processing"
+        ]
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.vaultkeeper.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ac83f648-2010-4215-8672-47bc23b93241",
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "VaultKeeperCredentialProvider",
+                  "bundleIdentifier": "com.vaultkeeper.app.CredentialProvider",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.vaultkeeper.app"
+                    ],
+                    "com.apple.developer.authentication-services.autofill-credential-provider": true
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

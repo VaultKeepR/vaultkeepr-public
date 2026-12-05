@@ -5,6 +5,7 @@ import type { Vault } from "./types";
 import { serializeVault, parseVault } from "./vault";
 
 const ENCRYPTED_EXPORT_FORMAT = "vault-keeper-encrypted";
+const ENCRYPTED_EXPORT_VERSION = 2;
 
 export interface EncryptedExportPayload {
   version: number;
@@ -40,7 +41,7 @@ export async function exportEncryptedVault(vault: Vault, password: string, secre
   });
   const encrypted = encryptVault(plaintext, key);
   const payload: EncryptedExportPayload = {
-    version: 2,
+    version: ENCRYPTED_EXPORT_VERSION,
     format: ENCRYPTED_EXPORT_FORMAT,
     salt: bytesToHex(salt),
     nonce: encrypted.nonce,
@@ -85,6 +86,11 @@ precomputed?: {key: Uint8Array;salt?: Uint8Array;}): Promise<EncryptedImportResu
   const payload = JSON.parse(encryptedJson.trim()) as EncryptedExportPayload;
   if (payload?.format !== ENCRYPTED_EXPORT_FORMAT || !payload.salt || !payload.nonce || !payload.ciphertext) {
     throw new Error("Format d'export chiffré invalide.");
+  }
+  // Only ENCRYPTED_EXPORT_VERSION is ever written. Refuse any other version explicitly rather than
+  // trying to decrypt a format this build does not know.
+  if (payload.version !== ENCRYPTED_EXPORT_VERSION) {
+    throw new Error(`Version d'export chiffré non supportée (${String(payload.version)}).`);
   }
   const salt = hexToBytes(payload.salt);
 

@@ -1,0 +1,6 @@
+title,name,folder,url,username,password,totp,notes
+GitHub,GitHub,Work,https://github.com,dev@vaultkeepr.xyz,gh_Tr0ub4dor_2024x!,JBSWY3DPEHPK3PXP,
+Binance,Binance,Crypto,https://www.binance.com,crypto.owner@proton.me,B1n@nce_S3cure_77$,JBSWY3DPEHPK3PXP,TOTP 30s, built-in authenticator.
+Netflix,Netflix,Streaming,https://www.netflix.com,vaultkeepr.demo@hotmail.com,N3tfl1x!Pass2026,,
+VaultKeepR Server,VaultKeepR Server,Self-hosted,https://hosting.vaultkeepr.xyz,mission.control@vaultkeepr.xyz,Vk!5up3rS3cret#2026,,
+Cloudflare,Cloudflare,Work,https://cloudflare.com,ops@vaultkeepr.xyz,CF_0nly_4dm1n_9#,JBSWY3DPEHPK3PXP,API token stored in notes.

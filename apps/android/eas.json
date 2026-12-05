@@ -1,0 +1,51 @@
+{
+  "cli": {
+    "version": ">= 12.0.0"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "NODE_ENV": "production",
+        "EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS": "0xe5bDdC3B25e8df89ABBac1014C1E3bBf33d391D8"
+      }
+    },
+    "demo": {
+      "distribution": "internal",
+      "env": {
+        "VK_DEMO_BUILD": "1"
+      },
+      "android": {
+        "gradleCommand": ":app:assembleDemoRelease"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "NODE_ENV": "production",
+        "EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS": "0xe5bDdC3B25e8df89ABBac1014C1E3bBf33d391D8"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "android": {
+        "track": "production",
+        "releaseStatus": "draft"
+      }
+    }
+  }
+}

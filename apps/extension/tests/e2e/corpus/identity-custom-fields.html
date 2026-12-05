@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Contact Information</title></head>
+<body>
+<form id="contact" action="/contact" method="POST">
+  <label for="first">First name</label>
+  <input type="text" id="first" name="first" autocomplete="given-name" />
+  <label for="last">Last name</label>
+  <input type="text" id="last" name="last" autocomplete="family-name" />
+  <label for="email">Email</label>
+  <input type="email" id="email" name="email" autocomplete="email" />
+  <label for="phone">Phone</label>
+  <input type="tel" id="phone" name="phone" autocomplete="tel" />
+  <label for="occupation">Occupation</label>
+  <input type="text" id="occupation" name="occupation" placeholder="Job title" />
+  <label for="company">Company</label>
+  <input type="text" id="company" name="company" autocomplete="organization" />
+  <label for="vat">VAT number</label>
+  <input type="text" id="vat" name="vat" placeholder="FR12345678901" />
+  <label for="iban">IBAN</label>
+  <input type="text" id="iban" name="iban" placeholder="FR76 3000 4005 6000 1234 5678 901" />
+  <button type="submit">Save</button>
+</form>
+</body></html>

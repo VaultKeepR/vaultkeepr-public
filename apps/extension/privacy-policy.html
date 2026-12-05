@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VaultKeepR — Privacy Policy</title>
+  <style>
+    :root { --bg: #0d0808; --card: #1a1212; --text: #f0e6e6; --muted: #9e8585; --accent: #d44d4d; --border: rgba(255,255,255,0.08); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    .container { max-width: 720px; margin: 0 auto; padding: 60px 24px 80px; }
+    h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.875rem; margin-bottom: 48px; }
+    h2 { font-size: 1.25rem; font-weight: 600; margin-top: 40px; margin-bottom: 12px; color: var(--accent); }
+    p, li { font-size: 0.9375rem; color: var(--muted); margin-bottom: 12px; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 8px; }
+    strong { color: var(--text); font-weight: 600; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .badge { display: inline-block; padding: 4px 12px; border-radius: 6px; background: rgba(212,77,77,0.1); border: 1px solid rgba(212,77,77,0.2); color: var(--accent); font-size: 0.75rem; font-weight: 600; margin-bottom: 32px; text-transform: uppercase; letter-spacing: 0.05em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <span class="badge">Legal</span>
+    <h1>Privacy Policy</h1>
+    <p class="subtitle">Last updated: October 2026</p>
+
+    <h2>1. Introduction</h2>
+    <p>VaultKeepR is a zero-knowledge password manager. <strong>All encryption, decryption, and credential handling happens 100% on your device.</strong> We have designed the extension to collect as little data as possible.</p>
+
+    <h2>2. Data We Never Have Access To</h2>
+    <p>By design, the following data never leaves your device:</p>
+    <ul>
+      <li>Your master password</li>
+      <li>Your wallet private keys or seed phrase</li>
+      <li>Your passwords, usernames, notes, TOTP secrets, or any vault content</li>
+      <li>Websites you visit or credentials you autofill</li>
+      <li>Your browsing history or page content</li>
+    </ul>
+    <p>We do <strong>not</strong> use analytics, trackers, cookies, or advertising SDKs. We do <strong>not</strong> sell any data.</p>
+
+    <h2>3. Data Stored Locally</h2>
+    <p>VaultKeepR stores the following data <strong>locally on your device</strong> only:</p>
+    <ul>
+      <li><strong>Encrypted vault:</strong> Your credentials are encrypted using Argon2id + XChaCha20-Poly1305 before being stored in browser local storage</li>
+      <li><strong>User preferences:</strong> Language, theme, auto-lock timeout, and other non-sensitive settings</li>
+      <li><strong>Session state:</strong> Temporary unlock state (cleared on browser close or timeout)</li>
+    </ul>
+
+    <h2>4. Data Transmitted (only when you explicitly trigger it)</h2>
+    <p>The extension makes <strong>no background network requests by default</strong>. Data is only sent when you explicitly use one of these features, or when you enable background sync:</p>
+    <ul>
+      <li><strong>Vault sync → IPFS:</strong> Your fully encrypted vault is uploaded to IPFS via <code>ipfs.vaultkeepr.xyz</code>. Only the encrypted ciphertext is transmitted — we cannot decrypt it. We store only a wallet address → CID pointer, not the vault data. The CID pointer is <strong>encrypted at rest</strong> on our server (AES-256-GCM) and keyed by a salted hash of your wallet address, so a server data leak does not reveal your vault's content address. Residual disclosure: your wallet address itself is sent as the lookup key and is public on the blockchain by design.</li>
+      <li><strong>Background sync (optional):</strong> If you enable background sync in Settings (default: every 5 minutes), the extension periodically contacts <code>app.vaultkeepr.xyz</code> to check for cross-device changes. This sends your IP address, wallet address, and a signature. You can set this to Off or Manual-only to disable all background contact.</li>
+      <li><strong>Password leak check → HaveIBeenPwned:</strong> Uses the <a href="https://haveibeenpwned.com/API/v3#SearchingPwnedPasswordsByRange">k-anonymity model</a>. Only the first 5 characters of the SHA-1 hash are sent — your password is never transmitted.</li>
+      <li><strong>Email breach scan (optional, requires consent):</strong> If you add monitored emails and run a scan, your <strong>full email addresses are sent to <code>leakcheck.io</code></strong> (a third-party service) to check for data breaches. You are asked for explicit consent before the first scan. No other data is transmitted.</li>
+      <li><strong>Email aliases:</strong> If you create a forwarding alias, we store the alias address, destination email, and wallet linkage to route mail.</li>
+      <li><strong>Terms of Service analysis (optional, off by default):</strong> If you enable it in Settings, the extension analyzes Terms of Service / privacy pages on sites you visit. The analysis runs <strong>locally on your device</strong> — no page text is sent to any server.</li>
+      <li><strong>Premium:</strong> Payments are handled entirely by Stripe. We receive only a customer ID and subscription status.</li>
+      <li><strong>Approval scanner (on demand):</strong> When you run the token-approval scanner, your <strong>wallet address</strong> is sent to <code>api.etherscan.io</code> to look up approval events. If you provide your own Etherscan API key in Settings (<code>vk_etherscan_api_key</code>), that key is also sent to Etherscan as the request credential. This happens only when you explicitly run the scan. Your IP address is also visible to Etherscan for that request.</li>
+      <li><strong>Smart Account bundling (Base network):</strong> When you use the Smart Account (on-chain identity), transaction requests (UserOperations) are submitted to a block builder/bundler. In production this is routed through a VaultKeepR backend proxy (<code>app.vaultkeepr.xyz</code>) so the bundler does not see your IP directly. The Smart Account address and the UserOperation are transmitted to process the transaction.</li>
+      <li><strong>On-chain CID registry (optional):</strong> If you enable on-chain CID sync for your Smart Account, your <strong>Smart Account address and your vault's content identifier (CID) are published permanently to the public Base blockchain</strong> via the VaultKeepR registry contract. This data is public, permanent, and tamper-evident by design — anyone can read it. Your vault content remains encrypted (the CID is a content address, not your passwords).</li>
+      <li><strong>Extension updates (P2-PRIV-12):</strong> When distributed via the Chrome Web Store, extension updates are handled by the browser vendor (Google), which sees your IP and the fact that you have the extension installed, in the same way as any browser add-on. The extension itself does not contact a separate self-hosted update server.</li>
+    </ul>
+
+    <h2>5. Wallet Authentication</h2>
+    <p>Your Ethereum wallet address is used for authentication. It is <strong>public on the blockchain by design</strong> and is used to:</p>
+    <ul>
+      <li>Derive your vault encryption key (combined with your master password)</li>
+      <li>Sign vault sync and authenticated API requests</li>
+    </ul>
+    <p>We do not link your wallet address to any personal identity. Signatures are verified and discarded — they are not stored.</p>
+
+    <h2>6. Permissions</h2>
+    <p>The extension requests browser permissions solely for its core functionality. <strong>No data from these permissions is ever sent to our servers:</strong></p>
+    <ul>
+      <li><strong>activeTab / tabs:</strong> Detect login forms and match saved credentials to the current site</li>
+      <li><strong>scripting:</strong> Inject the autofill script to fill forms on web pages</li>
+      <li><strong>storage:</strong> Store your encrypted vault and preferences locally</li>
+      <li><strong>notifications:</strong> Notify you of sync status and security alerts</li>
+    </ul>
+
+    <h2>7. Third-Party Services</h2>
+    <ul>
+      <li><strong>IPFS (via our gateway):</strong> Decentralized storage for encrypted vault backup — only encrypted data is uploaded</li>
+      <li><strong>HaveIBeenPwned API:</strong> Password breach checking (k-anonymity, no full password transmitted)</li>
+      <li><strong>LeakCheck:</strong> Email breach scanning (see Section 4 — full email addresses sent only after explicit consent)</li>
+      <li><strong>Etherscan API:</strong> Token-approval lookups (see Section 4 — sends your wallet address, and your own API key if you configured one, only when you run the scanner)</li>
+      <li><strong>Pimlico (via backend proxy):</strong> Smart Account transaction bundling / paymaster on Base (see Section 4)</li>
+      <li><strong>WalletConnect:</strong> Wallet connection protocol (peer-to-peer, no data stored on WalletConnect servers)</li>
+    </ul>
+    <p>Favicons are rendered using your browser's built-in <code>chrome://favicon</code> cache — no third-party favicon service is contacted and no site hostnames are sent to a favicon CDN.</p>
+
+    <h2>8. Data Retention</h2>
+    <p>All data is stored locally on your device and is deleted when you uninstall the extension or clear browser data. Encrypted vault data on IPFS is content-addressed and cannot be modified or deleted from the network, but remains encrypted and inaccessible without your master password and wallet.</p>
+
+    <h2>9. Children's Privacy</h2>
+    <p>VaultKeepR is not intended for use by children under 13 years of age.</p>
+
+    <h2>10. Changes to This Policy</h2>
+    <p>We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated date.</p>
+
+    <h2>11. Operator</h2>
+    <p>VaultKeepR is operated by an independent developer based in France. Detailed legal identification information is available upon explicit written request sent to the contact address below.</p>
+
+    <h2>12. Contact</h2>
+    <p>For privacy-related questions, contact us at <a href="mailto:privacy@vaultkeepr.xyz">privacy@vaultkeepr.xyz</a>.</p>
+  </div>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Adresse de livraison</title></head>
+<body>
+<form id="address" action="/commande" method="POST">
+  <label for="first">Prénom</label>
+  <input type="text" id="first" name="first" autocomplete="given-name" />
+  <label for="last">Nom</label>
+  <input type="text" id="last" name="last" autocomplete="family-name" />
+  <label for="dob">Date de naissance</label>
+  <select id="dob-day" name="dob-day">
+    <option value="">Jour</option>
+    <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+  </select>
+  <select id="dob-month" name="dob-month">
+    <option value="">Mois</option>
+    <option value="1">Janvier</option><option value="2">Février</option><option value="3">Mars</option>
+  </select>
+  <select id="dob-year" name="dob-year">
+    <option value="">Année</option>
+    <option value="1990">1990</option><option value="1991">1991</option><option value="1992">1992</option>
+  </select>
+  <label for="street">Rue</label>
+  <input type="text" id="street" name="street" autocomplete="address-line1" />
+  <label for="city">Ville</label>
+  <input type="text" id="city" name="city" autocomplete="address-level2" />
+  <label for="cp">Code postal</label>
+  <input type="text" id="cp" name="cp" autocomplete="postal-code" />
+  <button type="submit">Continuer</button>
+</form>
+</body></html>

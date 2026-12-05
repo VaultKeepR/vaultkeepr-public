@@ -1,0 +1,19 @@
+appId: com.vaultkeeper.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Create my vault"
+- tapOn: "Create my vault"
+- assertVisible: "Create your vault"
+- tapOn: "Master password, Encrypted with your password"
+- tapOn: "Master password"
+- inputText: "VaultE2e-2026!"
+- tapOn: "Confirm password"
+- inputText: "VaultE2e-2026!"
+- hideKeyboard
+- tapOn: "Create vault"
+- extendedWaitUntil:
+    visible: "Back up your vault"
+    timeout: 60000
+- runFlow:
+    file: ../lib/dismiss-backup-modal.yaml

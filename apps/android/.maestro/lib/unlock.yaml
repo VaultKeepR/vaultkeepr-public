@@ -1,0 +1,22 @@
+appId: xyz.vaultkeepr.app
+---
+- extendedWaitUntil:
+    visible: "Unlock your vault|New entry|Back up your vault"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Unlock your vault"
+    commands:
+      - runFlow:
+          when:
+            notVisible: "^Unlock$"
+          commands:
+            - tapOn: "Master password"
+      - tapOn:
+          text: "Master password"
+          index: 1
+      - inputText: "VaultE2e-2026!"
+      - pressKey: Enter
+- extendedWaitUntil:
+    visible: "VaultKeepR|Back up your vault"
+    timeout: 180000

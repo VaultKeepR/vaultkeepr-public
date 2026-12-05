@@ -1,0 +1,7 @@
+"credential_done" = "Done";
+"credential_auth_reason" = "Unlock VaultKeepR to fill your credentials";
+"credential_choose_title" = "Choose a credential";
+"credential_fill" = "Fill";
+"cancel" = "Cancel";
+"credential_search_placeholder" = "Search site or username…";
+"credential_no_result" = "No results";

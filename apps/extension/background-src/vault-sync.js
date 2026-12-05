@@ -1,0 +1,2367 @@
+
+
+
+
+
+
+
+
+
+import { isVaultKeeperTab, waitForTabLoad, stableEntryId } from "./utils.js";
+import { redactAddress, redactSignature, redactCid } from "./redact.js";
+import {
+  STORAGE_KEYS,
+  getStoredSecretKey,
+  getStoredUnlockDelegation,
+  setStoredUnlockDelegation,
+  getPendingOps,
+  clearPendingOps,
+  getLocalBackupBlob,
+  setLocalBackupBlob,
+  setCachedPassword,
+  getCachedPasswordAsync,
+  getBackupKeyCache,
+  setBackupKeyCache,
+  setSyncConflict } from
+"./storage.js";
+import {
+  decryptVault,
+  decryptWithCandidates,
+  parseVault,
+  encryptVault,
+  deriveKeyFromPasswordArgon2,
+  deriveKeyFromPasswordAndSignatureArgon2,
+  generateSaltArgon2,
+  serializeVault,
+  exportEncryptedVault,
+  importEncryptedVault,
+  isEncryptedExport,
+  getChecksumAddress,
+  getHiddenWalletFromPassword,
+  getHiddenWalletFromSecretKey,
+  threeWayMerge,
+  PAYLOAD_VERSION_CURRENT,
+  PAYLOAD_VERSION_V3,
+  EXTENSION_MIN_PAYLOAD_VERSION } from
+"@vaultkeepr/core";
+import { hexToBytes, bytesToHex } from "@noble/hashes/utils.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { fetchFromIpfs, setIpfsGateways, publishToNode, publishIpnsName, createIpnsKey, resolveIpns, resolveIpnsOnNode } from "@vaultkeepr/ipfs";
+import { readPersonalNode, writePersonalIpnsName, personalPublishError } from "./personal-node.js";
+import { formatAutosaveDelegationMessage } from "@vaultkeepr/wallet-messages";
+import { signOwnerProof } from "./proof.js";
+import {
+  toVault as crdtToVault,
+  detectPayloadFormat,
+  importBinary,
+  migrateLegacyPayload,
+  purgeTombstones } from
+"@vaultkeepr/sync";
+import { initAutomergeAsync } from "@automerge/automerge";
+import { logger } from "@vaultkeepr/logger";
+import { withVaultWriteLock } from "./vault-write-lock.js";
+import { checkPassageWrite, PASSAGE_READ_ONLY_ERROR } from "./passage-guard.js";
+import { ensureKeyedPointerMigrated, resolvePointerAddress } from "./pointer-address.js";
+
+// The public gateways (ipfs.io, dweb.link) retired direct HTTP access (HTTP 429,
+// gatewaychanges.ipfs.io) — the SW bundle never picked up the popup's gateway
+// config, so pulls must not rely on the library defaults either.
+setIpfsGateways(["https://ipfs.vaultkeepr.xyz/ipfs"]);
+
+
+
+const VAULT_APP_ORIGIN = "https://app.vaultkeepr.xyz";
+
+
+const STORACHA_SYNC_KEY = STORAGE_KEYS.STORACHA_SYNC;
+
+
+
+
+
+const AUTO_SYNC_INTERVAL_MIN = 5;
+
+
+const CID_POLL_INTERVAL_MIN = 5;
+
+
+const SYNC_FREQUENCY_KEY = "vk_sync_frequency";
+
+
+const SIG_CACHE_KEY = "vaultKeeperCachedSignature";
+
+
+const CID_SIGN_PREFIX = "VaultKeepR CID Update:";
+
+
+const EXTENSION_BACKUP_KEY = STORAGE_KEYS.EXTENSION_BACKUP;
+
+
+const CUSTOM_FOLDERS_KEY = STORAGE_KEYS.CUSTOM_FOLDERS;
+
+
+const ENTRY_TOMBSTONES_KEY = "vaultKeeperEntryTombstones";
+
+
+
+
+
+
+let backupDebounceTimer = null;
+
+
+let ipfsUploadDebounceTimer = null;
+
+
+let lastIpfsUploadSnapshot = null;
+
+// Unlock flows elsewhere in the worker must record the snapshot they just decrypted, or the
+// next upload re-uploads an identical payload. The variable lives here, so it is set here:
+// assigning it from another module only worked in sloppy mode and throws in a strict bundle.
+export function setLastIpfsUploadSnapshot(snapshot) {
+  lastIpfsUploadSnapshot = snapshot;
+}
+
+
+let globalSyncState = "idle";
+
+
+let globalSyncError = null;
+
+
+let lastSyncSuccessTime = null;
+
+
+let successBadgeTimer = null;
+
+
+let _backupMutex = Promise.resolve();
+
+
+
+
+
+
+
+export async function getSyncHiddenWallet(pwd) {
+  const sk = await getStoredSecretKey();
+  if (sk) {
+    return { hw: await getHiddenWalletFromSecretKey(sk), hasSk: true };
+  }
+  return null;
+}
+
+export async function logSyncDiagnostics(context = "unknown") {
+  try {
+    const session = await chrome.storage.session.get([
+    "vaultEntries",
+    "vaultKeeperCachedSignature"]
+    );
+    const local = await chrome.storage.local.get([
+    STORACHA_SYNC_KEY]
+    );
+    const syncData = local[STORACHA_SYNC_KEY] || {};
+
+    const entries = session.vaultEntries || [];
+
+    const pwd = await getCachedPasswordAsync();
+    const sig = session.vaultKeeperCachedSignature;
+
+    let address = null;
+    try {
+      const sk = await getStoredSecretKey();
+      if (sk) {
+        const hw = await getHiddenWalletFromSecretKey(sk);
+        address = hw.address;
+      }
+    } catch (e) {
+      logger.warn("[VK-bg] diag: HW derivation failed:", e?.message);
+    }
+
+    logger.debug("[VK-bg] ═══ SYNC DIAGNOSTICS ═══");
+    logger.debug("[VK-bg] Context:", context);
+    logger.debug("[VK-bg] Entries:", entries.length);
+    logger.debug("[VK-bg] Password cached:", !!pwd);
+    logger.debug("[VK-bg] Signature cached:", !!sig);
+    logger.debug("[VK-bg] HW address:", address ? address.slice(0, 10) + "..." : "null");
+    logger.debug("[VK-bg] Sync state:", globalSyncState);
+    logger.debug("[VK-bg] Last sync:", lastSyncSuccessTime ? new Date(lastSyncSuccessTime).toISOString() : "never");
+    logger.debug("[VK-bg] Last snapshot:", lastIpfsUploadSnapshot ? "set" : "null");
+    logger.debug("[VK-bg] CID:", redactCid(syncData.cid));
+    logger.debug("[VK-bg] lastKnownUpdatedAt:", syncData.lastKnownUpdatedAt || 0);
+    logger.debug("[VK-bg] ═══ END DIAGNOSTICS ═══");
+  } catch (e) {
+    logger.warn("[VK-bg] diag logging failed:", e?.message);
+  }
+}
+
+
+
+
+
+
+
+let updateUI = () => {};
+
+
+
+
+
+let notifyUploadResult = () => {};
+
+
+
+
+
+
+
+export async function loadIpfsGateways() {
+  try {
+    const res = await fetch(chrome.runtime.getURL("config.json"));
+    const cfg = await res.json();
+    const gateways = [];
+
+
+    if (cfg?.ipfsGatewayUrl) gateways.push(cfg.ipfsGatewayUrl);
+
+
+    if (gateways.length === 0) {
+      const origin = (cfg?.vaultAppUrl || VAULT_APP_ORIGIN).replace(/\/$/, "");
+      const u = new URL(origin);
+      if (u.hostname === "localhost" || u.hostname === "127.0.0.1") {
+        gateways.push(`http://${u.hostname}:8080/ipfs`);
+      }
+    }
+
+    if (gateways.length) {
+      setIpfsGateways(gateways);
+      logger.debug("[VK-bg] IPFS gateways:", gateways.join(", "));
+    }
+  } catch (_) {}
+}
+
+
+
+
+
+
+
+export async function getApiOrigin() {
+  try {
+    const res = await fetch(chrome.runtime.getURL("config.json"));
+    const cfg = await res.json();
+    const origin = (cfg?.vaultAppUrl || VAULT_APP_ORIGIN).replace(/\/$/, "");
+    logger.debug("[VK-bg] getApiOrigin:", origin);
+    return origin;
+  } catch (_) {
+    return VAULT_APP_ORIGIN.replace(/\/$/, "");
+  }
+}
+
+
+
+
+
+
+
+
+
+
+// The pointer as the server answers it. Throws when it cannot be read: no proof (locked), a network error,
+// a refused request or an unreadable answer. A valid answer with no pointer is { cid: null }.
+export async function readPointer(walletAddress) {
+  const origin = await getApiOrigin();
+  const owner = (walletAddress || "").toLowerCase();
+  await ensureKeyedPointerMigrated(owner, origin);
+  // Once moved, the pointer lives under the Smart Account. Proofs stay keyed by the owner EOA.
+  const addr = await resolvePointerAddress(owner);
+  const proof = await ownerProofOrNull(owner, "read");
+  if (!proof) throw new Error("pointer-read: no key in session");
+  const url = `${origin}/api/vault-cid?wallet=${encodeURIComponent(addr)}` +
+    `&signature=${encodeURIComponent(proof.signature)}&message=${encodeURIComponent(proof.message)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`pointer-read: HTTP ${res.status}`);
+  const data = await res.json();
+  return { cid: data?.cid?.trim() || null };
+}
+
+// Lenient reader for display and polling: any failure reads as 'no pointer', as before.
+export async function fetchCidFromApi(walletAddress) {
+  try {
+    return (await readPointer(walletAddress)).cid;
+  } catch (err) {
+    logger.debug("[VK-bg] fetchCidFromApi:", err?.message);
+    return null;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+export async function fetchVaultFromIpfs(opts = {}) {
+  const { walletAddress } = opts;
+  // Personal mode: the pointer is the IPNS name published by the user's node,
+  // resolved through the node gateway first, then public gateways. No managed pointer read.
+  const personal = await readPersonalNode();
+  let cid = null;
+  if (personal?.ipnsName) {
+    if (personal.gatewayUrl) {
+      setIpfsGateways([personal.gatewayUrl + "/ipfs", "https://ipfs.vaultkeepr.xyz/ipfs"]);
+      setPersonalIpnsGateway(personal.gatewayUrl + "/ipns");
+    }
+    try {
+      // Authoritative RPC read first: the local gateway caches IPNS records, a
+      // same-node read-after-write would serve stale. Falls back to gateways (public incl.) when the node is down.
+      try {
+        cid = await resolveIpnsOnNode(personal.rpcUrl, personal.token, personal.ipnsName);
+      } catch {
+        cid = await resolveIpns(personal.ipnsName);
+      }
+    } catch (e) {
+      logger.warn("[VK-bg] resolveIpns failed:", e?.message);
+      return {
+        error:
+        "Résolution IPNS échouée (nœud éteint ou nom jamais publié ?). Allumez le nœud, ou publiez d'abord depuis un appareil."
+      };
+    }
+  } else if (walletAddress) {
+    cid = await fetchCidFromApi(walletAddress);
+    if (!cid) {
+      const r = await chrome.storage.local.get(STORACHA_SYNC_KEY);
+      const sync = r[STORACHA_SYNC_KEY];
+      if (
+      sync?.vaultCid &&
+      sync.address?.toLowerCase() === walletAddress.toLowerCase())
+      {
+        cid = sync.vaultCid;
+      }
+    }
+  }
+  if (!cid) {
+    return {
+      error:
+      "Aucun CID. Connectez le wallet et déverrouillez depuis IPFS, ou publiez depuis la webapp/iOS."
+    };
+  }
+  logger.debug(
+    "[VK-bg] fetchVaultFromIpfs: CID",
+    cid.slice(0, 20) + "...",
+    "→ fetchFromIpfs (gateways en parallèle)"
+  );
+  try {
+    const raw = await fetchFromIpfs(cid);
+    logger.debug("[VK-bg] fetchVaultFromIpfs: got raw");
+    let lastKnownUpdatedAt = 0;
+    try {
+      const payload = JSON.parse(raw);
+      lastKnownUpdatedAt = payload?.updatedAt ?? 0;
+    } catch (_) {}
+    if (walletAddress) {
+      const sync = {
+        vaultCid: cid,
+        address: walletAddress.toLowerCase(),
+        syncedAt: Date.now(),
+        lastKnownUpdatedAt
+      };
+      await chrome.storage.local.set({ [STORACHA_SYNC_KEY]: sync });
+    }
+    return { raw };
+  } catch (e) {
+    let msg = e?.message || e?.toString?.() || "Erreur";
+    if (
+    msg.includes("base32") ||
+    msg.includes("base58btc") ||
+    msg.includes("multibase"))
+    {
+      msg =
+      "CID invalide ou format non supporté. Vérifiez que le vault a été publié sur IPFS et resynchronisez.";
+    }
+    logger.warn("[VK-bg] fetchVaultFromIpfs failed:", msg);
+    return { error: msg };
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+export async function decryptPasswordPayload(raw, password) {
+  const payload = JSON.parse(raw);
+  if (!payload?.ciphertext || !payload?.nonce || !payload?.salt) {
+    throw new Error("Format de payload invalide.");
+  }
+  const version = payload.version ?? EXTENSION_MIN_PAYLOAD_VERSION;
+  if (version >= PAYLOAD_VERSION_V3) {
+    const e = new Error("UNLOCK_NEEDS_TAB");
+    e.needsTab = true;
+    throw e;
+  }
+  const salt = hexToBytes(payload.salt);
+  let key;
+  if (version < 2) {
+    throw new Error(
+      "Vault v1 (PBKDF2) n'est plus supporté. Veuillez re-sauvegarder votre coffre."
+    );
+  }
+  key = await deriveKeyFromPasswordArgon2(password, salt);
+  const plaintext = decryptVault(
+    {
+      ciphertext: payload.ciphertext,
+      nonce: payload.nonce,
+      commitment: payload.commitment,
+      version: payload.commitment ? 2 : 1
+    },
+    key
+  );
+  const v = parseVault(plaintext);
+  return {
+    entries: v.entries,
+    folders: v.folders || [],
+    prfCredentials: v.prfCredentials || [],
+    documents: v.documents || [],
+    cloudFiles: v.cloudFiles || [],
+    cloudFolders: v.cloudFolders || [],
+    cloudQuotaUsed: v.cloudQuotaUsed || 0,
+    entryTombstones: v.entryTombstones || {}
+  };
+}
+
+
+
+
+
+
+
+
+
+
+
+
+/**
+ * Diagnostic en lecture seule : compare le coffre distant (pointeur du serveur, contenu IPFS)
+ * à l'état local de synchronisation. N'écrit ni dans le stockage, ni sur le serveur, ni dans
+ * l'IPFS, et ne renvoie jamais de contenu : seulement des comptes et des dates.
+ * N'appelle volontairement pas fetchVaultFromIpfs, qui réécrit l'état de synchronisation.
+ */
+export async function diagnoseRemoteVault() {
+  const sk = await getStoredSecretKey();
+  if (!sk) return { ok: false, error: "no_secret_key" };
+  const hw = await getHiddenWalletFromSecretKey(sk);
+  const address = hw.address.toLowerCase();
+  const stored = await chrome.storage.local.get(STORACHA_SYNC_KEY);
+  const sync = stored[STORACHA_SYNC_KEY] || null;
+  const localLastKnownUpdatedAt = sync?.lastKnownUpdatedAt ?? 0;
+  const cid = await fetchCidFromApi(address);
+  const base = {
+    ok: true,
+    address: redactAddress(address),
+    local: {
+      hasSyncState: Boolean(sync),
+      lastKnownUpdatedAt: localLastKnownUpdatedAt,
+      syncedAt: sync?.syncedAt ?? null,
+      sameCidAsRemote: Boolean(cid) && cid === sync?.vaultCid
+    }
+  };
+  if (!cid) return { ...base, remote: { found: false } };
+  const raw = await fetchFromIpfs(cid);
+  const envelope = JSON.parse(raw);
+  const updatedAt = envelope?.updatedAt ?? null;
+  let decrypted;
+  try {
+    decrypted = await decryptVaultPayload(raw, null, null);
+  } catch (_e) {
+    return { ...base, remote: { found: true, updatedAt, decrypted: false } };
+  }
+  return {
+    ...base,
+    remote: {
+      found: true,
+      updatedAt,
+      decrypted: true,
+      entries: decrypted.entries?.length ?? 0,
+      folders: decrypted.folders?.length ?? 0,
+      documents: decrypted.documents?.length ?? 0
+    },
+    remoteNewerThanLocal: (updatedAt ?? 0) > localLastKnownUpdatedAt
+  };
+}
+
+export async function decryptVaultPayload(raw, password, signature) {
+  await initAutomergeAsync();
+  const payload = JSON.parse(raw);
+  if (!payload?.ciphertext || !payload?.nonce || !payload?.salt) {
+    throw new Error("Format de payload invalide.");
+  }
+  const version = payload.version ?? EXTENSION_MIN_PAYLOAD_VERSION;
+  if (version < PAYLOAD_VERSION_V3)
+  throw new Error("Payload v1/v2 : utilisez decryptPasswordPayload.");
+  const salt = hexToBytes(payload.salt);
+  const ev = {
+    ciphertext: payload.ciphertext,
+    nonce: payload.nonce,
+    commitment: payload.commitment,
+    version: payload.commitment ? 2 : 1
+  };
+
+
+
+
+
+  function parseCrdtResult(plaintext) {
+    const format = detectPayloadFormat(plaintext);
+    let entryTombstones;
+    let v;
+    if (format === "crdt") {
+      const crdtDoc = importBinary(plaintext);
+
+
+      const cleared = purgeTombstones(crdtDoc);
+      v = crdtToVault(cleared);
+    } else {
+
+
+
+
+      const legacy = parseVault(plaintext);
+      entryTombstones = legacy.entryTombstones || {};
+      v = legacy;
+    }
+    return {
+      entries: v.entries,
+      folders: v.folders || [],
+      prfCredentials: v.prfCredentials || [],
+      documents: v.documents || [],
+      cloudFiles: v.cloudFiles || [],
+      cloudFolders: v.cloudFolders || [],
+      cloudQuotaUsed: v.cloudQuotaUsed || 0,
+      entryTombstones: entryTombstones || {}
+    };
+  }
+
+
+  // One shared walk over the key candidates, like the mobile clients: the order and the
+  // "do not stop at Invalid commitment" rule live in @vaultkeepr/core now.
+  const candidates = [
+  { label: "password-only (V4)", deriveKey: () => deriveKeyFromPasswordArgon2(password, salt) }];
+
+  if (signature) {
+    const cleanSig = signature.replace(/^0x/i, "").toLowerCase();
+    if (cleanSig.length >= 128) {
+      const normalizedSig = "0x" + cleanSig.slice(0, 128);
+      candidates.push({
+        label: "V3 fallback",
+        deriveKey: () => deriveKeyFromPasswordAndSignatureArgon2(password, normalizedSig, salt)
+      });
+    }
+  }
+
+  const storedSk = await getStoredSecretKey();
+  if (storedSk) {
+    candidates.push({
+      label: "secret-key fallback (PRF)",
+      deriveKey: () => deriveKeyFromPasswordArgon2(storedSk, salt)
+    });
+  }
+
+  try {
+    return await decryptWithCandidates(
+      ev,
+      candidates,
+      (plaintext, label) => {
+        logger.debug(`[VK-bg] decryptVault: SUCCESS with ${label}`);
+        return parseCrdtResult(plaintext);
+      },
+      (failure) => logger.debug(
+        `[VK-bg] decryptVault: ${failure.label} failed:`,
+        failure.message?.slice(0, 60)
+      )
+    );
+  } catch {
+    throw new Error("Déchiffrement échoué — mot de passe incorrect.");
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+export async function restoreIpfsMetadata(dec, walletAddress) {
+
+  if (Array.isArray(dec.prfCredentials) && dec.prfCredentials.length > 0) {
+    logger.debug(
+      "[VK-bg] restoring",
+      dec.prfCredentials.length,
+      "PRF credentials from IPFS vault"
+    );
+    await chrome.storage.local.set({
+      vaultKeeperPrfCredentials: dec.prfCredentials
+    });
+  }
+
+
+
+
+
+
+
+
+
+
+  if (Array.isArray(dec.documents)) {
+    logger.debug(
+      "[VK-bg] restoring",
+      dec.documents.length,
+      "Secure Documents from IPFS vault"
+    );
+    const localDocsRaw = await chrome.storage.local.get(
+      "vaultKeeperSecureDocuments"
+    );
+    const localDocs = Array.isArray(localDocsRaw.vaultKeeperSecureDocuments) ?
+    localDocsRaw.vaultKeeperSecureDocuments :
+    [];
+    const remoteDocs = dec.documents;
+    const addr = (walletAddress || "").toLowerCase();
+    const baseKey = addr ? `vaultKeeperMergeBase_${addr}` : null;
+    const baseData = baseKey ?
+    await chrome.storage.local.get(baseKey) :
+    {};
+    const base = baseKey ? baseData[baseKey] ?? null : null;
+
+
+
+    const localVault = {
+      version: 4,
+      createdAt: new Date().toISOString(),
+      entries: [],
+      folders: [],
+      documents: localDocs,
+      cloudFiles: [],
+      cloudFolders: []
+    };
+    const remoteVault = {
+      version: 4,
+      createdAt: new Date().toISOString(),
+      entries: [],
+      folders: [],
+      documents: remoteDocs,
+      cloudFiles: [],
+      cloudFolders: []
+    };
+    const mergedVault = threeWayMerge(base, localVault, remoteVault);
+    const mergedDocs = mergedVault.documents || [];
+    await chrome.storage.local.set({ vaultKeeperSecureDocuments: mergedDocs });
+    logger.debug("[VK-bg] merged documents (3-way) written to chrome.storage.local OK");
+  }
+
+
+
+  if (Array.isArray(dec.cloudFiles)) {
+    logger.debug(
+      "[VK-bg] restoring",
+      dec.cloudFiles.length,
+      "Cloud files from IPFS vault"
+    );
+    const localCloudRaw = await chrome.storage.local.get(
+      "vaultKeeperCloudFiles"
+    );
+    const localCloud = Array.isArray(localCloudRaw.vaultKeeperCloudFiles) ?
+    localCloudRaw.vaultKeeperCloudFiles :
+    [];
+    const remoteCloud = dec.cloudFiles;
+    const addr = (walletAddress || "").toLowerCase();
+    const baseKey = addr ? `vaultKeeperMergeBase_${addr}` : null;
+    const baseData = baseKey ?
+    await chrome.storage.local.get(baseKey) :
+    {};
+    const base = baseKey ? baseData[baseKey] ?? null : null;
+    const localVault = {
+      version: 4,
+      createdAt: new Date().toISOString(),
+      entries: [],
+      folders: [],
+      documents: [],
+      cloudFiles: localCloud,
+      cloudFolders: []
+    };
+    const remoteVault = {
+      version: 4,
+      createdAt: new Date().toISOString(),
+      entries: [],
+      folders: [],
+      documents: [],
+      cloudFiles: remoteCloud,
+      cloudFolders: []
+    };
+    const mergedVault = threeWayMerge(base, localVault, remoteVault);
+    const mergedCloud = mergedVault.cloudFiles || [];
+    await chrome.storage.local.set({ vaultKeeperCloudFiles: mergedCloud });
+    logger.debug(
+      "[VK-bg] merged cloud files (3-way) written to chrome.storage.local OK"
+    );
+  }
+
+
+  if (Array.isArray(dec.cloudFolders) && dec.cloudFolders.length > 0) {
+    await chrome.storage.local.set({
+      vaultKeeperCloudFolders: dec.cloudFolders
+    });
+  }
+
+
+  if (typeof dec.cloudQuotaUsed === "number" && dec.cloudQuotaUsed > 0) {
+    await chrome.storage.local.set({
+      vaultKeeperCloudQuotaUsed: dec.cloudQuotaUsed
+    });
+  }
+
+
+  if (walletAddress) {
+    try {
+      const addr = walletAddress.trim().toLowerCase();
+
+      await chrome.storage.local.set({ vaultKeeperPremiumUserId: addr });
+
+      const apiUrl = await getApiOrigin();
+      // The licence proves the owner with a signature made now (nothing is stored to prove it later).
+      let premiumUrl = `${apiUrl}/api/premium?userId=${encodeURIComponent(addr)}`;
+      const licenceProof = await ownerProofOrNull(addr, "licence");
+      if (licenceProof) {
+        premiumUrl += `&signature=${encodeURIComponent(licenceProof.signature)}`;
+        premiumUrl += `&message=${encodeURIComponent(licenceProof.message)}`;
+      }
+      const res = await fetch(premiumUrl);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.premiumUntil) {
+          logger.debug(
+            "[VK-bg] premium restored:",
+            data.premiumUntil,
+            "tier:",
+            data.tier
+          );
+          const tierUpdates = { vaultKeeperPremiumUntil: data.premiumUntil };
+          if (data.tier) tierUpdates.vaultKeeperPremiumTier = data.tier;
+          await chrome.storage.local.set(tierUpdates);
+        }
+      }
+    } catch (e) {
+      logger.warn("[VK-bg] premium check failed:", e?.message);
+    }
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export async function buildVaultJson(entries) {
+  const data = await chrome.storage.local.get([
+  CUSTOM_FOLDERS_KEY,
+  "vaultKeeperPrfCredentials",
+  "vaultKeeperSecureDocuments",
+  "vaultKeeperCloudFiles",
+  "vaultKeeperCloudFolders",
+  "vaultKeeperCloudQuotaUsed",
+  "vaultKeeperEntryTombstones"]
+  );
+  const folders = Array.isArray(data[CUSTOM_FOLDERS_KEY]) ?
+  data[CUSTOM_FOLDERS_KEY] :
+  [];
+  const prfCredentials = Array.isArray(data.vaultKeeperPrfCredentials) ?
+  data.vaultKeeperPrfCredentials :
+  [];
+  const secureDocuments = Array.isArray(data.vaultKeeperSecureDocuments) ?
+  data.vaultKeeperSecureDocuments :
+  [];
+  const cloudFiles = Array.isArray(data.vaultKeeperCloudFiles) ?
+  data.vaultKeeperCloudFiles :
+  [];
+  const cloudFolders = Array.isArray(data.vaultKeeperCloudFolders) ?
+  data.vaultKeeperCloudFolders :
+  [];
+
+
+  const entryTombstones =
+  data.vaultKeeperEntryTombstones &&
+  typeof data.vaultKeeperEntryTombstones === "object" ?
+  data.vaultKeeperEntryTombstones :
+  {};
+
+
+  const sanitized = (entries || []).map((e) => ({
+    ...e,
+    url: e.url ?? "",
+    username: e.username ?? "",
+    password: e.password ?? "",
+    notes: e.notes ?? undefined,
+    folder: e.folder ?? undefined,
+    totpSecret: e.totpSecret ?? undefined,
+    notesMasked: e.notesMasked ?? undefined
+  }));
+  const vault = {
+    version: 1,
+    createdAt: new Date().toISOString(),
+    entries: sanitized,
+    folders,
+    prfCredentials,
+    documents: secureDocuments,
+    cloudFiles: cloudFiles.length > 0 ? cloudFiles : undefined,
+    cloudFolders: cloudFolders.length > 0 ? cloudFolders : undefined,
+    entryTombstones:
+    Object.keys(entryTombstones).length > 0 ? entryTombstones : undefined
+  };
+  return JSON.stringify(vault);
+}
+
+
+
+
+
+
+
+
+
+export async function recordEntryTombstones(entryIds, now = Date.now()) {
+  if (!Array.isArray(entryIds) || entryIds.length === 0) return;
+  const data = await chrome.storage.local.get(ENTRY_TOMBSTONES_KEY);
+  const existing =
+  data[ENTRY_TOMBSTONES_KEY] &&
+  typeof data[ENTRY_TOMBSTONES_KEY] === "object" ?
+  data[ENTRY_TOMBSTONES_KEY] :
+  {};
+  const updated = { ...existing };
+  for (const id of entryIds) {
+    if (id) updated[id] = now;
+  }
+  await chrome.storage.local.set({ [ENTRY_TOMBSTONES_KEY]: updated });
+}
+
+
+
+
+export async function getEntryTombstones() {
+  const data = await chrome.storage.local.get(ENTRY_TOMBSTONES_KEY);
+  const ts = data[ENTRY_TOMBSTONES_KEY];
+  return ts && typeof ts === "object" ? ts : {};
+}
+
+
+
+
+
+
+
+
+
+
+const VAULT_BACKUP_ALARM = "vk-vault-backup";
+
+
+
+
+const VAULT_BACKUP_DELAY_MIN = 0.5;
+
+
+
+
+
+
+
+export async function saveLocalBackup(entries, password, argon2Opts) {
+
+
+
+
+  const run = _backupMutex.then(() => _saveLocalBackupInner(entries, password, argon2Opts), () => _saveLocalBackupInner(entries, password, argon2Opts));
+  _backupMutex = run.then(() => undefined, () => undefined);
+  return run;
+}
+
+async function _saveLocalBackupInner(entries, password, argon2Opts) {
+  logger.debug("[VK-bg-backup] saveLocalBackup start", {
+    entriesLen: Array.isArray(entries) ? entries.length : "not-array",
+    hasPassword: !!password,
+    pwdLen: typeof password === "string" ? password.length : 0
+  });
+  if (!Array.isArray(entries) || !password) {
+    logger.warn("[VK-bg-backup] saveLocalBackup skipped — invalid input");
+    return;
+  }
+  try {
+    const vault = parseVault(await buildVaultJson(entries));
+
+
+
+
+    const optsParams = [
+    argon2Opts?.t ?? 3,
+    argon2Opts?.m ?? 65536,
+    argon2Opts?.p ?? 4,
+    argon2Opts?.dkLen ?? 32].
+    join("|");
+
+
+
+
+
+    const fp = bytesToHex(sha256(new TextEncoder().encode(password)));
+    const cached = getBackupKeyCache();
+    let precomputed;
+    if (cached && cached.params === optsParams && cached.fp === fp) {
+      precomputed = { key: cached.key, salt: cached.salt };
+    } else {
+      const salt = generateSaltArgon2();
+      const key = deriveKeyFromPasswordArgon2(password, salt, argon2Opts);
+      precomputed = { key, salt };
+      setBackupKeyCache({ key, salt, params: optsParams, fp });
+    }
+    const storedSecretKey = await getStoredSecretKey();
+    const encrypted = await exportEncryptedVault(
+      vault,
+      password,
+      storedSecretKey || undefined,
+      argon2Opts,
+      precomputed
+    );
+
+
+
+
+    await setLocalBackupBlob(encrypted);
+    logger.debug(
+      "[VK-bg-backup] saveLocalBackup OK, blob bytes:",
+      encrypted.length
+    );
+  } catch (e) {
+
+
+
+
+
+    logger.warn("[VK-bg] saveLocalBackup failed:", e);
+    throw e;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export function scheduleBackupFromSession(argon2Opts) {
+  try {
+    chrome.alarms.create(VAULT_BACKUP_ALARM, {
+      delayInMinutes: VAULT_BACKUP_DELAY_MIN
+    });
+  } catch (e) {
+
+
+
+    logger.warn("[VK-bg] chrome.alarms.create failed, falling back to setTimeout:", e);
+    if (backupDebounceTimer) clearTimeout(backupDebounceTimer);
+    backupDebounceTimer = setTimeout(() => {
+      backupDebounceTimer = null;
+      void runVaultBackupFromSession(argon2Opts);
+    }, 5000);
+  }
+  if (backupDebounceTimer) clearTimeout(backupDebounceTimer);
+  backupDebounceTimer = setTimeout(() => {
+    backupDebounceTimer = null;
+    void runVaultBackupFromSession(argon2Opts);
+  }, 1500);
+}
+
+
+
+
+
+
+export async function runVaultBackupFromSession(argon2Opts) {
+  try {
+    const session = await chrome.storage.session.get(["vaultEntries"]);
+    const entries = session.vaultEntries;
+
+    const pwd = await getCachedPasswordAsync();
+    if (Array.isArray(entries) && entries.length > 0 && pwd) {
+      await saveLocalBackup(entries, pwd, argon2Opts);
+    }
+  } catch (e) {
+    logger.warn("[VK-bg] runVaultBackupFromSession failed:", e);
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+export async function tryAutoRestoreFromBackup() {
+
+
+
+
+  try {
+    const session = await chrome.storage.session.get([
+    "vaultEntries",
+    "vaultLocked",
+    "vkAutoRestoreAttempted"]
+    );
+    const local = await chrome.storage.local.get(EXTENSION_BACKUP_KEY);
+    const localBytes = (local?.[EXTENSION_BACKUP_KEY] ?? "").length;
+
+    const cachedPwd = await getCachedPasswordAsync();
+    logger.debug("[VK-bg-restore] tryAutoRestoreFromBackup", {
+      sessionEntriesCount: Array.isArray(session?.vaultEntries) ?
+      session.vaultEntries.length :
+      "no-entries",
+      hasCachedPwd:
+      typeof cachedPwd === "string" && cachedPwd.length > 0,
+      pwdLen:
+      typeof cachedPwd === "string" ? cachedPwd.length : 0,
+      vaultLocked: session?.vaultLocked === true,
+      alreadyAttempted: !!session?.vkAutoRestoreAttempted,
+      localBackupBytes: localBytes
+    });
+    if (session?.vkAutoRestoreAttempted) {
+      logger.debug("[VK-bg-restore] bailing — already attempted this session");
+      return false;
+    }
+    if (session?.vaultLocked === true) {
+      logger.debug("[VK-bg-restore] bailing — vault is locked");
+      return false;
+    }
+    const existing = session?.vaultEntries;
+    if (Array.isArray(existing) && existing.length > 0) {
+
+
+
+      await chrome.storage.session.set({ vkAutoRestoreAttempted: true });
+      logger.debug("[VK-bg-restore] bailing — session already populated");
+      return false;
+    }
+    const pwd = cachedPwd;
+    if (typeof pwd !== "string" || pwd.length === 0) {
+      logger.debug(
+        "[VK-bg-restore] bailing — no cached password to decrypt the backup"
+      );
+      return false;
+    }
+    const encrypted = await getLocalBackupBlob();
+    if (typeof encrypted !== "string" || encrypted.length === 0) {
+      logger.debug(
+        "[VK-bg-restore] bailing — no local backup blob to decrypt (BUG: the save handler should have written one)"
+      );
+      await chrome.storage.session.set({ vkAutoRestoreAttempted: true });
+      return false;
+    }
+    if (!isEncryptedExport(encrypted)) {
+      logger.warn("[VK-bg] tryAutoRestoreFromBackup: backup is not a valid encrypted export");
+      await chrome.storage.session.set({ vkAutoRestoreAttempted: true });
+      return false;
+    }
+    let result;
+    try {
+      result = await importEncryptedVault(encrypted, pwd);
+    } catch (e) {
+      logger.warn("[VK-bg] tryAutoRestoreFromBackup: decrypt failed (wrong password?)", e);
+      await chrome.storage.session.set({ vkAutoRestoreAttempted: true });
+      return false;
+    }
+    const entries = result?.vault?.entries ?? [];
+    if (!Array.isArray(entries) || entries.length === 0) {
+      await chrome.storage.session.set({ vkAutoRestoreAttempted: true });
+      return false;
+    }
+
+
+
+    await withVaultWriteLock(async () => {
+      await chrome.storage.session.set({
+        vaultEntries: entries,
+        vkAutoRestoreAttempted: true
+      });
+    });
+    logger.debug(
+      "[VK-bg] tryAutoRestoreFromBackup: restored",
+      entries.length,
+      "entries from local backup"
+    );
+    return true;
+  } catch (e) {
+    logger.warn("[VK-bg] tryAutoRestoreFromBackup: unexpected error", e);
+    try {
+      await chrome.storage.session.set({ vkAutoRestoreAttempted: true });
+    } catch {}
+    return false;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+export async function uploadToIpfsViaApi(payloadStr, address, proofFor) {
+  try {
+    const origin = await getApiOrigin();
+    await ensureKeyedPointerMigrated(address.toLowerCase(), origin);
+    const body = {
+      encryptedPayload: payloadStr,
+      walletAddress: await resolvePointerAddress(address),
+      // The pointer is written by POST /api/vault-cid, with a signature over the CID (see below).
+      pointerWrite: false
+    };
+    // A key-less device may upload only while its passage state allows it (passage-guard.js).
+    const writeDecision = await checkPassageWrite(address);
+    if (!writeDecision.allowed) throw new Error(PASSAGE_READ_ONLY_ERROR);
+    // The proof is signed now, just before the request, never earlier.
+    const proof = proofFor ? await proofFor() : null;
+    if (proof?.signature && proof?.message) {
+      body.signature = proof.signature;
+      body.message = proof.message;
+    }
+    const url = `${origin}/api/ipfs/upload`;
+    logger.debug("[VK-bg] uploadToIpfsViaApi:", url);
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      logger.warn(
+        "[VK-bg] uploadToIpfsViaApi failed:",
+        res.status,
+        data?.error
+      );
+      return { ok: false, error: data?.error || `Erreur ${res.status}` };
+    }
+    if (!data?.cid) return { ok: false, error: "CID manquant" };
+    return { ok: true, cid: data.cid };
+  } catch (e) {
+    const msg = e?.message || String(e);
+    if (msg.includes("Failed to fetch") || msg.includes("NetworkError")) {
+      return {
+        ok: false,
+        error:
+        "L'app web n'est pas accessible. Lancez-la (npm run dev) ou vérifiez config.json (vaultAppUrl)."
+      };
+    }
+    return { ok: false, error: msg || "Upload IPFS échoué" };
+  }
+}
+
+
+
+
+
+
+
+
+
+export async function publishVaultCidFromExtension(address, cid, signature, message) {
+  if (!(await checkPassageWrite(address)).allowed) return false;
+  // A personal signature authenticates the owner EOA only: it can never write a Smart Account pointer.
+  if ((await resolvePointerAddress(address)) !== address.toLowerCase()) return false;
+  const origin = await getApiOrigin();
+  const apiUrl = origin + "/api/vault-cid";
+  const res = await fetch(apiUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      walletAddress: address.toLowerCase(),
+      cid,
+      signature,
+      message
+    })
+  });
+  return res.ok;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+async function getCachedSignature() {
+  try {
+    const data = await chrome.storage.session.get(SIG_CACHE_KEY);
+    return data[SIG_CACHE_KEY] || null;
+  } catch {
+    return null;
+  }
+}
+
+
+
+
+
+
+async function cacheSignature(address, signature) {
+  await chrome.storage.session.set({
+    [SIG_CACHE_KEY]: { address, signature, ts: Date.now() }
+  });
+}
+
+
+
+
+
+
+
+
+
+
+
+
+/**
+ * Key that encrypts the IPFS sync file. Same rule as the identity (getSyncHiddenWallet, secret key
+ * first) and as the iOS and Android apps: a stored secret key is the key, otherwise the password.
+ * Mixing the two rules (password first for the payload, secret key first for the address) makes
+ * the same vault unreadable from one device to the other.
+ */
+export function deriveSyncPayloadKey(secretKey, password, salt) {
+  return secretKey ?
+  deriveKeyFromPasswordArgon2(secretKey, salt) :
+  deriveKeyFromPasswordArgon2(password, salt);
+}
+
+// The owner proof for one action, signed now with the account key. Null when the key is not in the session
+// (locked): nothing can be proved then, and nothing is stored to prove it later.
+export async function ownerProofOrNull(address, action) {
+  const secretKey = await getStoredSecretKey();
+  if (!secretKey) return null;
+  const hw = await getHiddenWalletFromSecretKey(secretKey);
+  if (hw.address.toLowerCase() !== String(address).toLowerCase()) return null;
+  return signOwnerProof(hw, action);
+}
+
+export async function uploadToIpfsFromExtension(password, opts = {}) {
+  const noOpenTab = !!opts.noOpenTab;
+  const forceOverwrite = !!opts.forceOverwrite;
+  logger.debug("[VK-bg] uploadToIpfsFromExtension: start");
+
+
+  const sessionData = await chrome.storage.session.get([
+  "vaultEntries",
+  "vaultKeeperCachedSignature"]
+  );
+  const entries = sessionData.vaultEntries ?? [];
+  const ops = await getPendingOps();
+  const finalEntries = applyPendingOpsLocal(entries, ops);
+  const vaultJson = await buildVaultJson(finalEntries);
+  logger.debug(
+    "[VK-bg] vault entries:",
+    finalEntries.length,
+    "pending ops:",
+    ops.length
+  );
+
+  const cachedSig = sessionData.vaultKeeperCachedSignature;
+
+
+  const cachedPwd = await getCachedPasswordAsync();
+  let pwd = password || cachedPwd;
+
+  const secretKey = await getStoredSecretKey();
+  let hw;
+  if (secretKey) {
+    hw = await getHiddenWalletFromSecretKey(secretKey);
+  } else {
+    throw new Error("No secret key on this device.");
+  }
+  const effectiveAddress = hw.address;
+  const writeDecision = await checkPassageWrite(effectiveAddress, !!secretKey);
+  if (!writeDecision.allowed) return { ok: false, error: PASSAGE_READ_ONLY_ERROR };
+  logger.debug(
+    "[VK-bg] sync identity:",
+    effectiveAddress?.slice(0, 10) + "...",
+    secretKey ? "sk-only (passwordless)" : "password-derived"
+  );
+
+
+  let payloadStr = null;
+  if (effectiveAddress) {
+    try {
+      const addrMatch =
+      cachedSig?.address?.toLowerCase() === effectiveAddress.toLowerCase();
+
+      let signature =
+      cachedPwd === pwd && cachedSig?.signature && addrMatch ?
+      cachedSig.signature :
+      null;
+      let sigSource = signature ? "session-cache" : null;
+      if (!signature) {
+        signature = await getStoredUnlockDelegation(effectiveAddress);
+        if (signature) sigSource = "stored-delegation";
+      }
+      if (!signature) {
+        const unlockMsg = "VaultKeepR:" + getChecksumAddress(effectiveAddress);
+        signature = await hw.signMessage({ message: unlockMsg });
+        sigSource = "hidden-wallet";
+        await setStoredUnlockDelegation(effectiveAddress, signature);
+      }
+      logger.debug("[VK-bg] upload sig source:", sigSource);
+      await chrome.storage.session.set({
+        vaultKeeperCachedSignature: {
+          address: effectiveAddress,
+          signature,
+          ts: Date.now()
+        }
+      });
+
+      if (pwd) {
+        setCachedPassword(pwd);
+      }
+      const salt = generateSaltArgon2();
+      const key = await deriveSyncPayloadKey(secretKey, pwd, salt);
+
+
+      const plaintext = serializeVault(parseVault(vaultJson));
+      const encrypted = encryptVault(plaintext, key);
+      payloadStr = JSON.stringify({
+        ciphertext: encrypted.ciphertext,
+        nonce: encrypted.nonce,
+        salt: bytesToHex(salt),
+        commitment: encrypted.commitment,
+        version: PAYLOAD_VERSION_CURRENT,
+        updatedAt: Date.now()
+      });
+    } catch (e) {
+      const errMsg = (e?.message || String(e)).toLowerCase();
+      logger.warn("[VK-bg] prep payload failed:", errMsg);
+      if (errMsg.includes("mot de passe requis")) {
+        return {
+          ok: false,
+          error: "Mot de passe requis. Déverrouillez l'extension."
+        };
+      }
+      return {
+        ok: false,
+        error: "Préparation échouée : " + (e?.message || "Erreur inconnue")
+      };
+    }
+  }
+
+
+  if (payloadStr && effectiveAddress) {
+    const addr = effectiveAddress;
+    // Personal mode: the pointer is an IPNS name published by the user's node,
+    // not a server-side pointer. Unresolvable = no remote yet (first personal sync).
+    const personal = await readPersonalNode();
+    try {
+      // The remote pointer is read before any write. A failed read refuses the upload: it is not 'no pointer'.
+      let cid;
+      if (personal) {
+        try {
+          // RPC nocache read: the local gateway would serve a stale record after a republish.
+          cid = personal.ipnsName
+            ? await resolveIpnsOnNode(personal.rpcUrl, personal.token, personal.ipnsName).catch(() => resolveIpns(personal.ipnsName).catch(() => null))
+            : null;
+        } catch {
+          cid = null;
+        }
+      } else {
+        try {
+          cid = (await readPointer(addr)).cid;
+        } catch (readErr) {
+          logger.warn("[VK-bg] remote pointer unreadable, upload refused:", readErr?.message);
+          return { ok: false, error: "Upload IPFS échoué." };
+        }
+      }
+      logger.debug("[VK-bg] Current CID:", redactCid(cid));
+      if (cid) {
+        const checkRemote = async () => {
+          logger.debug("[VK-bg] Checking remote version...");
+          const raw = await fetchFromIpfs(cid);
+          const remote = JSON.parse(raw);
+          const remoteUpdatedAt = remote?.updatedAt ?? 0;
+          const sync = (await chrome.storage.local.get(STORACHA_SYNC_KEY))[
+          STORACHA_SYNC_KEY];
+
+          const lastKnown = sync?.lastKnownUpdatedAt ?? 0;
+          logger.debug("[VK-bg] Remote updatedAt:", remoteUpdatedAt, "Last known:", lastKnown);
+          if (
+          remoteUpdatedAt > 0 &&
+          remoteUpdatedAt > lastKnown &&
+          !forceOverwrite)
+          {
+
+
+
+            return {
+              skip: true,
+              reason: "remoteNewer",
+              remoteUpdatedAt,
+              lastKnown,
+              localCid: sync?.cid || null
+            };
+          }
+          return { skip: false };
+        };
+        const raceTimeout = (ms) =>
+        new Promise((_, rej) =>
+        setTimeout(
+          () =>
+          rej(
+            new Error(
+              "Timeout de vérification du CID distant, upload annulé par sécurité."
+            )
+          ),
+          ms
+        )
+        );
+        const result = await Promise.race([checkRemote(), raceTimeout(12000)]);
+        if (result?.skip && result.reason === "remoteNewer") {
+          logger.warn("[VK-bg] remote plus récent, skip upload");
+
+
+
+
+          try {
+            const conflictAddr = (effectiveAddress || "").toLowerCase();
+            const conflictCid = cid;
+            const conflictLocalCid = result.localCid;
+            await setSyncConflict(conflictAddr, {
+              detectedAt: Date.now(),
+              remoteUpdatedAt: result.remoteUpdatedAt,
+              localUpdatedAt: result.lastKnown,
+              remoteCid: conflictCid,
+              localCid: conflictLocalCid
+            });
+            logger.debug(
+              "[VK-bg] sync conflict written for",
+              conflictAddr.slice(0, 10) + "..."
+            );
+          } catch (writeErr) {
+            logger.warn(
+              "[VK-bg] failed to persist sync conflict descriptor:",
+              writeErr
+            );
+          }
+          return {
+            ok: false,
+            error: "Une version plus récente existe sur un autre appareil.",
+            remoteNewer: true
+          };
+        }
+      }
+    } catch (e) {
+
+      if (!forceOverwrite) {
+        logger.warn(
+          "[VK-bg] Impossible de vérifier le remote CID:",
+          e?.message
+        );
+        return {
+          ok: false,
+          error: e?.message || "Impossible de vérifier la version distante."
+        };
+      }
+    }
+
+
+    // The upload proves the owner with a signature made just before the request. It writes no pointer:
+    // the pointer is published right after, signed over the CID (below).
+    let cid;
+    if (personal) {
+      // Personal mode: add to the user's node, then point the IPNS name at the new CID.
+      // Fails loud on node error: no silent fallback to the managed cloud.
+      try {
+        cid = await publishToNode(personal.rpcUrl, personal.token, payloadStr);
+        if (!personal.ipnsName) {
+          const ipnsName = await createIpnsKey(personal.rpcUrl, personal.token, "vaultkeepr-vault");
+          await writePersonalIpnsName(ipnsName);
+          personal.ipnsName = ipnsName;
+          logger.debug("[VK-bg] personal IPNS key created:", redactCid(ipnsName));
+        }
+        await publishIpnsName(personal.rpcUrl, personal.token, "vaultkeepr-vault", cid);
+      } catch (e) {
+        logger.warn("[VK-bg] personal publish failed:", e?.message);
+        return { ok: false, error: personalPublishError(e) };
+      }
+      logger.debug("[VK-bg] personal publish OK, IPNS updated");
+    } else {
+      const direct = await uploadToIpfsViaApi(payloadStr, addr, () => signOwnerProof(hw, "upload"));
+      if (!direct?.ok) {
+        logger.warn("[VK-bg] uploadToIpfsViaApi failed:", direct?.error);
+        return { ok: false, error: direct?.error || "Upload IPFS échoué." };
+      }
+      cid = direct.cid;
+      // Dated: the pointer endpoint accepts this update only inside its five-minute window, and only for this CID.
+      const cidMessage = `${CID_SIGN_PREFIX}${cid}:${Date.now()}`;
+      const cidSignature = await hw.signMessage({ message: cidMessage });
+      const pointerPublished = await publishVaultCidFromExtension(addr, cid, cidSignature, cidMessage);
+      if (!pointerPublished) {
+        logger.warn("[VK-bg] pointer publish refused after upload");
+        return { ok: false, error: "Upload IPFS échoué." };
+      }
+    }
+
+    logger.debug("[VK-bg] upload IPFS OK (sans tab)");
+
+
+    const payload = JSON.parse(payloadStr);
+    const sync =
+    (await chrome.storage.local.get(STORACHA_SYNC_KEY))[STORACHA_SYNC_KEY] ||
+    {};
+    await chrome.storage.local.set({
+      [STORACHA_SYNC_KEY]: {
+        ...sync,
+        vaultCid: cid,
+        address: effectiveAddress.toLowerCase(),
+        syncedAt: Date.now(),
+        lastKnownUpdatedAt: payload?.updatedAt ?? Date.now()
+      }
+    });
+    await clearPendingOps();
+    await chrome.storage.session.set({ vaultEntries: finalEntries });
+    if (pwd) {
+      await saveLocalBackup(finalEntries, pwd);
+    }
+
+
+
+
+
+
+    try {
+      const uploadedVault = parseVault(vaultJson);
+      await chrome.storage.local.set({
+        ["vaultKeeperMergeBase_" + effectiveAddress.toLowerCase()]:
+        uploadedVault
+      });
+    } catch (mbErr) {
+      logger.warn(
+        "[VK-bg] merge base write after upload failed:",
+        mbErr?.message || mbErr
+      );
+    }
+    const result = { ok: true, cid };
+    notifyUploadResult(result);
+
+
+    try {
+      await chrome.storage.session.set({ vaultKeeperPendingOnChainCid: cid });
+      await chrome.alarms.create("vk-onchain-cid-sync", { delayInMinutes: 5 });
+      logger.debug(
+        "[VK-bg] on-chain sync alarm planifié (5 min) pour CID:",
+        cid.slice(0, 20)
+      );
+    } catch (e) {
+      logger.warn(
+        "[VK-bg] on-chain sync alarm failed (non-blocking):",
+        e?.message
+      );
+    }
+
+
+    try {
+      const lastHb =
+      (await chrome.storage.local.get("vkLegacyLastHeartbeat")).
+      vkLegacyLastHeartbeat || 0;
+      const HEARTBEAT_DEBOUNCE = 24 * 60 * 60 * 1000;
+      if (Date.now() - lastHb > HEARTBEAT_DEBOUNCE) {
+        await chrome.alarms.create("vk-legacy-heartbeat", {
+          delayInMinutes: 1
+        });
+        logger.debug("[VK-bg] legacy heartbeat alarm planifié (1 min)");
+      }
+    } catch (e) {
+      logger.warn(
+        "[VK-bg] legacy heartbeat alarm failed (non-blocking):",
+        e?.message
+      );
+    }
+    return result;
+  }
+
+  if (!effectiveAddress) {
+    return {
+      ok: false,
+      error:
+      "Connectez le wallet (Paramètres > Wallet) pour enregistrer sur IPFS."
+    };
+  }
+  if (!payloadStr) {
+    return {
+      ok: false,
+      error: "Impossible de préparer le vault. Vérifiez le mot de passe."
+    };
+  }
+  return { ok: false, error: "Impossible d'enregistrer sur IPFS." };
+}
+
+
+
+
+
+
+
+
+const SYNC_VOLATILE_FIELDS = new Set(["useCount", "lastUsedAt"]);
+
+function stripSyncVolatileFields(obj) {
+  const out = {};
+  if (!obj) return out;
+  for (const k of Object.keys(obj)) {
+    if (!SYNC_VOLATILE_FIELDS.has(k)) out[k] = obj[k];
+  }
+  return out;
+}
+
+function bySyncId(a, b) {
+  return String(a.id).localeCompare(String(b.id));
+}
+
+function computeSyncSnapshot(entries, documents, cloudFiles) {
+  return JSON.stringify({
+    e: (entries || []).map(stripSyncVolatileFields).sort(bySyncId),
+    d: (documents || []).map(stripSyncVolatileFields).sort(bySyncId),
+    c: (cloudFiles || []).map(stripSyncVolatileFields).sort(bySyncId)
+  });
+}
+
+
+
+
+
+
+
+export async function performExtensionIpfsAutosave() {
+  await initAutomergeAsync();
+
+  try {
+    await Promise.race([
+    pollCidAndSyncFromTab(),
+    new Promise((_, rej) =>
+    setTimeout(() => rej(new Error("poll-timeout")), 5000)
+    )]
+    );
+  } catch (e) {
+    logger.debug("[VK-bg] poll before upload:", e?.message || "skipped");
+  }
+
+  await logSyncDiagnostics("pre-upload");
+  const session = await chrome.storage.session.get([
+  "vaultEntries",
+  "vaultKeeperCachedSignature"]
+  );
+  const entries = session.vaultEntries;
+
+
+  const extra = await chrome.storage.local.get([
+  "vaultKeeperSecureDocuments",
+  "vaultKeeperCloudFiles"]
+  );
+  const documents = Array.isArray(extra.vaultKeeperSecureDocuments) ?
+  extra.vaultKeeperSecureDocuments :
+  [];
+  const cloudFiles = Array.isArray(extra.vaultKeeperCloudFiles) ?
+  extra.vaultKeeperCloudFiles :
+  [];
+
+  let pwd = await getCachedPasswordAsync();
+  if (!Array.isArray(entries) || entries.length === 0) {
+    logger.warn("[VK-bg] IPFS upload: no entries, skipping");
+    return { ok: false, error: "no-entries" };
+  }
+
+  if (!pwd) {
+    try {
+      const local = await chrome.storage.local.get("vaultKeeperLocalBackup");
+      if (local.vaultKeeperLocalBackup?.password) {
+        pwd = local.vaultKeeperLocalBackup.password;
+
+        setCachedPassword(pwd);
+        logger.debug("[VK-bg] vault-sync: récupéré mot de passe depuis backup local");
+      }
+    } catch (_) {}
+  }
+  if (!pwd) {
+    logger.warn("[VK-bg] vault-sync IPFS: ignoré — mot de passe maître absent");
+    return { ok: false, error: "no-master-password" };
+  }
+
+
+  const snapshot = computeSyncSnapshot(entries, documents, cloudFiles);
+  if (snapshot === lastIpfsUploadSnapshot) {
+    logger.debug("[VK-bg] IPFS upload: snapshot unchanged, skipping");
+    return { ok: true, skipped: true };
+  }
+  setGlobalSyncState("syncing");
+  try {
+    logger.debug("[VK-bg] IPFS upload: starting with", entries.length, "entries");
+    const res = await uploadToIpfsFromExtension(pwd);
+    if (res?.ok) {
+      lastIpfsUploadSnapshot = snapshot;
+      logger.debug("[VK-bg] vault-sync IPFS OK, CID:", redactCid(res.cid));
+      return res;
+    } else if (res?.remoteNewer) {
+      logger.warn("[VK-bg] vault-sync: remote plus récent, pull puis retry...");
+      try {
+        await Promise.race([
+        pollCidAndSyncFromTab(),
+        new Promise((_, rej) =>
+        setTimeout(() => rej(new Error("pull-timeout")), 10000)
+        )]
+        );
+
+
+        const retryRes = await uploadToIpfsFromExtension(pwd, { forceOverwrite: true });
+        if (retryRes?.ok) {
+          lastIpfsUploadSnapshot = snapshot;
+          logger.debug("[VK-bg] vault-sync IPFS retry OK after pull");
+          return retryRes;
+        } else {
+          logger.warn("[VK-bg] vault-sync IPFS retry failed after pull:", retryRes?.error);
+          return retryRes || res;
+        }
+      } catch (pullErr) {
+        logger.warn(
+          "[VK-bg] vault-sync pull failed/timeout:",
+          pullErr?.message
+        );
+      }
+      return res;
+    } else {
+      logger.warn("[VK-bg] vault-sync IPFS échec:", res?.error);
+      notifyUploadResult(res || { ok: false, error: "Upload échoué" });
+      return res || { ok: false };
+    }
+  } catch (e) {
+    logger.warn("[VK-bg] vault-sync IPFS erreur:", e?.message || e);
+    const errRes = { ok: false, error: e?.message || String(e) };
+    notifyUploadResult(errRes);
+    return errRes;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+export function scheduleIpfsUpload() {
+  if (ipfsUploadDebounceTimer) clearTimeout(ipfsUploadDebounceTimer);
+  ipfsUploadDebounceTimer = setTimeout(async () => {
+    ipfsUploadDebounceTimer = null;
+    await performExtensionIpfsAutosave();
+  }, 5000);
+
+
+
+
+
+  try {
+    chrome.alarms.create("vk-ipfs-upload", { delayInMinutes: 0.5 });
+  } catch (err) {
+    // Without this alarm the deferred IPFS upload never runs: say so instead of failing silently.
+    logger.warn("[VK-bg] vk-ipfs-upload alarm not created:", err && err.message);
+  }
+}
+
+
+
+
+
+
+
+
+export async function ensureVaultTab() {
+  let tab = (await chrome.tabs.query({})).find((t) => isVaultKeeperTab(t.url));
+  if (tab?.id) return tab;
+  const origin = await getApiOrigin();
+  tab = await chrome.tabs.create({ url: origin, active: false });
+  await waitForTabLoad(tab.id);
+  await new Promise((r) => setTimeout(r, 2000));
+  return tab;
+}
+
+
+
+
+
+
+
+export async function autoSyncFromVaultTab() {
+  try {
+    await pollCidAndSyncFromTab();
+  } catch (e) {
+    logger.warn("[VK-bg] autoSync error:", e?.message || e);
+  }
+}
+
+
+
+
+
+
+
+
+
+export async function startAutoSyncAlarm() {
+  let minutes = AUTO_SYNC_INTERVAL_MIN;
+  try {
+    const r = await chrome.storage.local.get(SYNC_FREQUENCY_KEY);
+    const v = r?.[SYNC_FREQUENCY_KEY];
+    if (v === "off" || v === "manual") {
+
+      await chrome.alarms.clear("vaultKeeperAutoSync").catch(() => {});
+      await chrome.alarms.clear("vaultKeeperCidPoll").catch(() => {});
+      logger.debug("[VK-bg] auto-sync disabled by user setting:", v);
+      return;
+    }
+    const parsed = parseInt(v, 10);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      minutes = parsed;
+    }
+  } catch (_) {}
+  chrome.alarms.create("vaultKeeperAutoSync", {
+    periodInMinutes: minutes
+  });
+  chrome.alarms.create("vaultKeeperCidPoll", {
+    periodInMinutes: minutes
+  });
+  logger.debug("[VK-bg] auto-sync alarm period (min):", minutes);
+}
+
+
+
+
+
+
+
+
+
+
+export async function pollCidAndSyncFromTab(opts = {}) {
+
+
+
+
+
+
+  await initAutomergeAsync();
+  const manual = opts.manual === true;
+  try {
+
+    const sessionPwd = await getCachedPasswordAsync();
+
+
+    const passwordCandidates = new Set();
+    if (sessionPwd) passwordCandidates.add(sessionPwd);
+
+
+
+
+    const pwd = sessionPwd;
+
+
+    const syncWallet = await getSyncHiddenWallet(pwd);
+    const hw = syncWallet?.hw || null;
+    const addr = hw?.address || null;
+
+    if (!addr) {
+      if (manual) return { ok: false, error: "no-wallet" };
+      return;
+    }
+    const apiCid = await fetchCidFromApi(addr);
+    if (!apiCid) {
+      if (manual) return { ok: false, error: "no-remote-vault" };
+      return;
+    }
+    const r = await chrome.storage.local.get(STORACHA_SYNC_KEY);
+    const sync = r[STORACHA_SYNC_KEY];
+    const storedCid = sync?.vaultCid;
+    if (apiCid === storedCid && !manual) {
+
+      const docCheck = await chrome.storage.local.get(
+        "vaultKeeperSecureDocuments"
+      );
+      if (
+      Array.isArray(docCheck.vaultKeeperSecureDocuments) &&
+      docCheck.vaultKeeperSecureDocuments.length > 0)
+      {
+        return;
+      }
+      logger.debug(
+        "[VK-bg] CID unchanged but no local documents — forcing re-sync"
+      );
+    }
+
+
+
+
+    let delegationSig = await getStoredUnlockDelegation(addr);
+    if (!delegationSig) {
+      const sigCache = await chrome.storage.session.get(SIG_CACHE_KEY);
+      if (
+      sigCache?.[SIG_CACHE_KEY]?.signature &&
+      sigCache[SIG_CACHE_KEY].address?.toLowerCase() === addr.toLowerCase())
+      {
+        delegationSig = sigCache[SIG_CACHE_KEY].signature;
+      }
+    }
+    if (!delegationSig && manual) {
+      if (hw) {
+        delegationSig = await hw.signMessage({
+          message: "VaultKeepR:" + getChecksumAddress(addr)
+        });
+        await setStoredUnlockDelegation(addr, delegationSig);
+      }
+    }
+    if (!delegationSig) {
+      if (manual) return { ok: false, error: "no-signature" };
+      return;
+    }
+    let syncStage = "fetch-failed";
+    try {
+      const raw = await fetchFromIpfs(apiCid);
+      const payload = JSON.parse(raw);
+      const remoteUpdatedAt = payload?.updatedAt ?? 0;
+      const lastKnown = sync?.lastKnownUpdatedAt ?? 0;
+      if (!manual && remoteUpdatedAt > 0 && remoteUpdatedAt <= lastKnown)
+      return;
+
+
+      let dec = null;
+      let workingPwd = null;
+      syncStage = "decrypt-failed";
+      for (const candidatePwd of passwordCandidates) {
+        try {
+          dec = await decryptVaultPayload(raw, candidatePwd, delegationSig);
+          if (Array.isArray(dec?.entries)) {
+            workingPwd = candidatePwd;
+            break;
+          }
+        } catch (decErr) {
+          logger.debug(
+            "[VK-bg] decrypt attempt failed with candidate:",
+            decErr?.message?.slice(0, 60)
+          );
+        }
+      }
+      if (!dec || !Array.isArray(dec?.entries)) {
+        if (manual) return { ok: false, error: "decrypt-failed" };
+        return;
+      }
+      syncStage = "merge-failed";
+
+      if (workingPwd && workingPwd !== sessionPwd) {
+        logger.debug(
+          "[VK-bg] sync: real master password recovered from PRF cache — updating session"
+        );
+
+        setCachedPassword(workingPwd);
+      }
+      await restoreIpfsMetadata(dec, addr);
+
+
+
+
+
+      return await withVaultWriteLock(async () => {
+        const localSess = await chrome.storage.session.get("vaultEntries");
+        const localEntries = Array.isArray(localSess?.vaultEntries) ?
+        localSess.vaultEntries :
+        [];
+
+
+        const localFolders =
+        (await chrome.storage.local.get(CUSTOM_FOLDERS_KEY))[
+        CUSTOM_FOLDERS_KEY] ||
+        [];
+        const localCloudData = await chrome.storage.local.get([
+        "vaultKeeperCloudFiles",
+        "vaultKeeperCloudFolders"]
+        );
+        const localCloudFiles = Array.isArray(
+          localCloudData.vaultKeeperCloudFiles
+        ) ?
+        localCloudData.vaultKeeperCloudFiles :
+        [];
+        const localCloudFolders = Array.isArray(
+          localCloudData.vaultKeeperCloudFolders
+        ) ?
+        localCloudData.vaultKeeperCloudFolders :
+        [];
+        const localVault = {
+          version: 1,
+          createdAt: new Date().toISOString(),
+          entries: localEntries,
+          folders: Array.isArray(localFolders) ? localFolders : [],
+          documents: [],
+          cloudFiles: localCloudFiles,
+          cloudFolders: localCloudFolders,
+
+          entryTombstones: await getEntryTombstones()
+        };
+        const remoteVault = {
+          version: dec.version || 1,
+          createdAt: dec.createdAt || new Date().toISOString(),
+          entries: dec.entries || [],
+          folders: dec.folders || [],
+          documents: dec.documents || [],
+          cloudFiles: dec.cloudFiles || [],
+          cloudFolders: dec.cloudFolders || [],
+          entryTombstones: dec.entryTombstones || {}
+        };
+
+        const mergeBaseData = await chrome.storage.local.get(
+          "vaultKeeperMergeBase_" + addr.toLowerCase()
+        );
+        const mergeBase =
+        mergeBaseData["vaultKeeperMergeBase_" + addr.toLowerCase()] || null;
+
+
+
+
+
+
+
+        const mergedVault = threeWayMerge(mergeBase, localVault, remoteVault);
+        const merged = mergedVault.entries;
+        const mergedFolders = mergedVault.folders;
+        await chrome.storage.session.set({
+          vaultEntries: merged,
+          vaultLocked: false
+        });
+        await chrome.storage.local.set({ [CUSTOM_FOLDERS_KEY]: mergedFolders });
+
+        if (mergedVault.cloudFiles && mergedVault.cloudFiles.length > 0) {
+          await chrome.storage.local.set({
+            vaultKeeperCloudFiles: mergedVault.cloudFiles
+          });
+        }
+        if (mergedVault.cloudFolders && mergedVault.cloudFolders.length > 0) {
+          await chrome.storage.local.set({
+            vaultKeeperCloudFolders: mergedVault.cloudFolders
+          });
+        }
+        if (mergedVault.cloudQuotaUsed) {
+          await chrome.storage.local.set({
+            vaultKeeperCloudQuotaUsed: mergedVault.cloudQuotaUsed
+          });
+        }
+
+
+        if (mergedVault.entryTombstones && Object.keys(mergedVault.entryTombstones).length > 0) {
+          await chrome.storage.local.set({
+            [ENTRY_TOMBSTONES_KEY]: mergedVault.entryTombstones
+          });
+        }
+        const syncData = {
+          vaultCid: apiCid,
+          address: addr.toLowerCase(),
+          syncedAt: Date.now(),
+          lastKnownUpdatedAt: remoteUpdatedAt
+        };
+        await chrome.storage.local.set({ [STORACHA_SYNC_KEY]: syncData });
+
+        await chrome.storage.local.set({
+          ["vaultKeeperMergeBase_" + addr.toLowerCase()]: mergedVault
+        });
+
+
+
+
+
+
+
+        try {
+          const prfCred = await chrome.storage.local.get(
+            "vaultKeeperPrfCredentials"
+          );
+          if (Array.isArray(prfCred?.vaultKeeperPrfCredentials) &&
+          prfCred.vaultKeeperPrfCredentials.length > 0) {
+            await chrome.storage.local.set({
+              vaultKeeperPrfCachedEntries: merged
+            });
+            logger.debug(
+              "[VK-bg] pull: seeded PRF cache entries",
+              merged.length
+            );
+          }
+        } catch (e) {
+          logger.warn("[VK-bg] pull: PRF cache seed failed (non-fatal):", e?.message);
+        }
+
+
+        const sortedMerged = [...merged].sort((a, b) =>
+        String(a.id).localeCompare(String(b.id))
+        );
+        lastIpfsUploadSnapshot = JSON.stringify(sortedMerged);
+        logger.debug(
+          "[VK-bg] pull complete, snapshot locked — re-upload suppressed"
+        );
+        if (manual) return { ok: true, applied: true };
+      });
+    } catch (pullErr) {
+      logger.error(
+        "[VK-bg] pollCidAndSyncFromTab inner error:",
+        pullErr?.message || pullErr
+      );
+      if (manual) return { ok: false, error: syncStage };
+    }
+  } catch (_) {
+    if (manual) return { ok: false, error: "error" };
+  }
+}
+
+
+
+
+
+
+
+
+
+
+function setGlobalSyncState(state, error = null) {
+  globalSyncState = state;
+  globalSyncError = error;
+  if (state === "success") {
+    lastSyncSuccessTime = Date.now();
+    if (successBadgeTimer) clearTimeout(successBadgeTimer);
+    successBadgeTimer = setTimeout(() => {
+      globalSyncState = "idle";
+      void updateUI();
+    }, 5000);
+  } else if (state !== "idle") {
+    if (successBadgeTimer) clearTimeout(successBadgeTimer);
+  }
+  void updateUI();
+}
+
+
+
+
+
+
+
+
+
+
+
+function applyPendingOpsLocal(entries, ops) {
+  let list = Array.isArray(entries) ? [...entries] : [];
+  for (const op of ops) {
+    const d = op.data || {};
+    if (op.type === "delete" && d.id) list = list.filter((e) => e.id !== d.id);else
+    if (op.type === "update" && d.id) {
+      const idx = list.findIndex((e) => e.id === d.id);
+      if (idx >= 0)
+      list[idx] = {
+        ...list[idx],
+        ...d,
+        folder: d.folder ?? list[idx].folder,
+        modifiedAt: Date.now()
+      };
+    } else if (op.type === "add" || op.type === "save") {
+      const entry = {
+        id:
+        d.id ||
+
+
+        stableEntryId(d),
+        folder: d.folder || "identifiants",
+        url: d.url || "",
+        username: d.username || "",
+        password: d.password || "",
+        notes: d.notes || undefined,
+        totpSecret: d.totpSecret || undefined,
+        notesMasked: d.notesMasked || undefined,
+        modifiedAt: Date.now()
+      };
+      const isNoteOnly =
+      entry.folder === "notes" && (entry.notes || entry.username);
+      if (!isNoteOnly && !entry.url && !entry.username && !entry.password)
+      continue;
+      const existing = list.find((e) => urlMatchesEntryLocal(e.url, entry.url));
+      if (existing && op.type === "save") {
+        list = list.map((e) =>
+        e.id === existing.id ?
+        {
+          ...e,
+          folder: entry.folder,
+          username: entry.username,
+          password: entry.password,
+          notes: entry.notes || undefined,
+          totpSecret: entry.totpSecret || undefined,
+          notesMasked: entry.notesMasked || undefined,
+          modifiedAt: Date.now()
+        } :
+        e
+        );
+      } else {
+        list.push(entry);
+      }
+    }
+  }
+  return list;
+}
+
+
+
+
+
+
+
+
+function urlMatchesEntryLocal(entryUrl, pageUrl) {
+  if (!entryUrl || !pageUrl) return false;
+  try {
+    const ah = new URL(
+      entryUrl.startsWith("http") ? entryUrl : "https://" + entryUrl
+    ).hostname.replace(/^www\./, "");
+    const bh = new URL(
+      pageUrl.startsWith("http") ? pageUrl : "https://" + pageUrl
+    ).hostname.replace(/^www\./, "");
+    return ah === bh;
+  } catch {
+    return false;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+export function initializeVaultSync(callbacks = {}) {
+  if (callbacks.updateUI) updateUI = callbacks.updateUI;
+  if (callbacks.notifyUploadResult)
+  notifyUploadResult = callbacks.notifyUploadResult;
+
+
+  void startAutoSyncAlarm();
+
+
+  chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === "vaultKeeperAutoSync") {
+      autoSyncFromVaultTab();
+    } else if (alarm.name === "vaultKeeperCidPoll") {
+      pollCidAndSyncFromTab();
+    } else if (alarm.name === VAULT_BACKUP_ALARM) {
+
+
+
+      void runVaultBackupFromSession();
+    } else if (alarm.name === "vk-ipfs-upload") {
+
+
+
+      void performExtensionIpfsAutosave();
+    } else if (
+    alarm.name === "vk-onchain-cid-sync" ||
+    alarm.name === "vk-legacy-heartbeat")
+    {
+
+
+
+
+      try {
+        void chrome.alarms.clear(alarm.name);
+      } catch {}
+    }
+  });
+
+
+  loadIpfsGateways();
+
+
+
+
+  void tryAutoRestoreFromBackup();
+
+  logger.debug("[VK-bg] Vault sync initialized");
+}

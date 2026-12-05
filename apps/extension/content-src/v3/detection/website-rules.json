@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "rules": {
+    "github.com": {
+      "include": [
+        {
+          "selector": "form.js-login-form",
+          "formType": "LOGIN",
+          "fields": [
+            { "selector": "#login_field", "fieldType": "USERNAME" },
+            { "selector": "#password", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ]
+    },
+    "stripe.com": {
+      "include": [
+        {
+          "selector": "iframe[name^='__privateStripeFrame']",
+          "formType": "CREDIT_CARD"
+        }
+      ]
+    },
+    "accounts.google.com": {
+      "include": [
+        {
+          "selector": "form#gaia_loginform",
+          "formType": "LOGIN",
+          "fields": [
+            { "selector": "#Email", "fieldType": "EMAIL" },
+            { "selector": "#Passwd, #password", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        },
+        {
+          "selector": "form#signup-form",
+          "formType": "REGISTER",
+          "fields": [
+            { "selector": "#FirstName, #LastName", "fieldType": "IDENTITY" },
+            { "selector": "#Email", "fieldType": "EMAIL" },
+            { "selector": "#Passwd", "fieldType": "PASSWORD_NEW" },
+            { "selector": "#PasswdAgain", "fieldType": "PASSWORD_CONFIRM" }
+          ]
+        }
+      ],
+      "exclude": ["form[action*='/SignOutOptions']"]
+    },
+    "amazon.com": {
+      "include": [
+        {
+          "selector": "form[name='signIn']",
+          "formType": "LOGIN",
+          "fields": [
+            { "selector": "#ap_email", "fieldType": "EMAIL" },
+            { "selector": "#ap_password", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ]
+    },
+    "twitter.com": {
+      "include": [
+        {
+          "selector": "form[action='/sessions']",
+          "formType": "LOGIN",
+          "fields": [
+            { "selector": "input[name='session[username_or_email]']", "fieldType": "USERNAME" },
+            { "selector": "input[name='session[password]']", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ]
+    },
+    "login.microsoftonline.com": {
+      "include": [
+        {
+          "selector": "form#i0281, form#i0118",
+          "formType": "LOGIN",
+          "fields": [
+            { "selector": "input[name='loginfmt']", "fieldType": "EMAIL" },
+            { "selector": "input[name='passwd']", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ]
+    },
+    "facebook.com": {
+      "include": [
+        {
+          "selector": "form#login_form",
+          "formType": "LOGIN",
+          "fields": [
+            { "selector": "#email", "fieldType": "EMAIL" },
+            { "selector": "#pass", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        },
+        {
+          "selector": "form#reg, form[action*='reg']",
+          "formType": "REGISTER",
+          "fields": [
+            { "selector": "input[name='firstname']", "fieldType": "IDENTITY" },
+            { "selector": "input[name='lastname']", "fieldType": "IDENTITY" },
+            { "selector": "input[name='reg_email__']", "fieldType": "EMAIL" },
+            { "selector": "input[name='reg_passwd__']", "fieldType": "PASSWORD_NEW" }
+          ]
+        }
+      ]
+    },
+    "societegenerale.fr": {
+      "include": [
+        {
+          "selector": "form[name='identifiant']",
+          "formType": "LOGIN",
+          "fillStrategy": { "prefer": "paste" },
+          "fields": [
+            { "selector": "input[name='userid']", "fieldType": "USERNAME" },
+            { "selector": "input[name='password']", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ]
+    },
+    "bnpparibas.net": {
+      "include": [
+        {
+          "selector": "form#loginForm",
+          "formType": "LOGIN",
+          "fillStrategy": { "prefer": "paste", "delayMs": 100 },
+          "fields": [
+            { "selector": "#identifiant", "fieldType": "USERNAME" },
+            { "selector": "#password", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ]
+    },
+    "lcl.fr": {
+      "include": [
+        {
+          "selector": "form#authentification",
+          "formType": "LOGIN",
+          "fillStrategy": { "prefer": "paste" },
+          "fields": [
+            { "selector": "input[name='identifiant']", "fieldType": "USERNAME" },
+            { "selector": "input[name='motDePasse']", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ]
+    },
+    "credit-agricole.fr": {
+      "include": [
+        {
+          "selector": "form#idForm",
+          "formType": "LOGIN",
+          "fillStrategy": { "prefer": "paste", "delayMs": 100 },
+          "fields": [
+            { "selector": "#username", "fieldType": "USERNAME" },
+            { "selector": "#password", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ]
+    },
+    "instagram.com": {
+      "include": [
+        {
+          "selector": "form#loginForm, form[action*='login']",
+          "formType": "LOGIN",
+          "fields": [
+            { "selector": "input[name='username']", "fieldType": "USERNAME" },
+            { "selector": "input[name='password']", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ]
+    },
+    "www.instagram.com": {
+      "include": [
+        {
+          "selector": "form",
+          "formType": "LOGIN",
+          "fields": [
+            { "selector": "input[name='username']", "fieldType": "USERNAME" },
+            { "selector": "input[name='password']", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ]
+    },
+    "ovh.com": {
+      "include": [
+        {
+          "selector": "form",
+          "formType": "LOGIN",
+          "fields": [
+            { "selector": "input[name='username']", "fieldType": "USERNAME" },
+            { "selector": "input[name='password']", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ]
+    },
+    "cfspart.impots.gouv.fr": {
+      "include": [
+        {
+          "selector": "form#LoginMdpForm",
+          "formType": "LOGIN",
+          "fields": [
+            { "selector": "input[name='spi_tmp']", "fieldType": "USERNAME" },
+            { "selector": "input[name='MotDePasse_tmp']", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ],
+      "exclude": ["input[name*='LostPassword']", "input[name*='captcha']"]
+    },
+    "caisse-epargne.fr": {
+      "include": [
+        {
+          "selector": "form[name='loginForm']",
+          "formType": "LOGIN",
+          "fillStrategy": { "prefer": "paste" },
+          "fields": [
+            { "selector": "input[name='identifiant']", "fieldType": "USERNAME" },
+            { "selector": "input[name='code']", "fieldType": "PASSWORD_CURRENT" }
+          ]
+        }
+      ]
+    },
+    "signup.live.com": {
+      "include": [
+        {
+          "selector": "form#SignupContainer, form[name='Signup']",
+          "formType": "REGISTER",
+          "fields": [
+            { "selector": "#FirstName", "fieldType": "IDENTITY" },
+            { "selector": "#LastName", "fieldType": "IDENTITY" },
+            { "selector": "#EmailAddress, #PasswordBox", "fieldType": "UNKNOWN" }
+          ]
+        }
+      ]
+    },
+    "js.braintreegateway.com": {
+      "include": [
+        {
+          "selector": "input[name^='credit-card'], iframe[name^='braintree']",
+          "formType": "CREDIT_CARD",
+          "matchIframes": true
+        }
+      ]
+    },
+    "paypal.com": {
+      "include": [
+        {
+          "selector": "form[data-beagle-node*='card'], input[name='cardNumber']",
+          "formType": "CREDIT_CARD"
+        }
+      ]
+    },
+    "shop.co.uk": {
+      "include": [
+        {
+          "selector": "form[action*='card'], input[name='cardnumber']",
+          "formType": "CREDIT_CARD"
+        }
+      ]
+    },
+    "checkout.adyen.com": {
+      "include": [
+        {
+          "selector": "iframe[name^='checkoutshopper-sdk'], input[name='encryptedCardNumber']",
+          "formType": "CREDIT_CARD",
+          "matchIframes": true
+        }
+      ]
+    }
+  }
+}
