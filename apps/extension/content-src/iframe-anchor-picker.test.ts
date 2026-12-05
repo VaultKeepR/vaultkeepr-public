@@ -410,6 +410,59 @@ describe("pickIframeAnchor (Fix #15)", () => {
   });
 });
 
+describe("host anchoring (no look-alike domains)", () => {
+  beforeEach(() => {
+    setupDOM();
+  });
+
+  it("does not pick an SSO look-alike host", () => {
+    const iframe = makeIframe({ src: "https://auth0.com.attacker.example/authorize" });
+    const result = pickIframeAnchor({ iframes: [iframe], frameUrl: undefined });
+    expect(result).toBeNull();
+  });
+
+  it("does not blacklist a domain that merely contains a blocked one", () => {
+    expect(
+      isBlacklistedIframe(makeIframe({ src: "https://notgoogletagmanager.com/x" }))
+    ).toBe(false);
+    expect(
+      isBlacklistedIframe(makeIframe({ src: "https://googletagmanager.com.attacker.example/x" }))
+    ).toBe(false);
+  });
+
+  it("still blacklists subdomains of a blocked host", () => {
+    expect(
+      isBlacklistedIframe(makeIframe({ src: "https://www.googletagmanager.com/gtm.js" }))
+    ).toBe(true);
+    expect(
+      isBlacklistedIframe(makeIframe({ src: "https://cdn.hotjar.com/x" }))
+    ).toBe(true);
+  });
+
+  it("does not blacklist a shared host outside the blocked path", () => {
+    expect(
+      isBlacklistedIframe(makeIframe({ src: "https://www.youtube.com/watch?v=abc" }))
+    ).toBe(false);
+    expect(
+      isBlacklistedIframe(makeIframe({ src: "https://www.youtube.com/embed/abc" }))
+    ).toBe(true);
+  });
+
+  it("rejects data: and vbscript: sources", () => {
+    expect(isBlacklistedIframe(makeIframe({ src: "data:text/html,<h1>x</h1>" }))).toBe(false);
+    expect(
+      isLoginIframeByNameAndSize(
+        makeIframe({ src: "vbscript:msgbox(1)", name: "signin", width: 300, height: 100 })
+      )
+    ).toBe(false);
+    const picked = pickIframeAnchor({
+      iframes: [makeIframe({ src: "data:text/html,x", name: "signin", width: 300, height: 100 })],
+      frameUrl: undefined
+    });
+    expect(picked).toBeNull();
+  });
+});
+
 describe("isBlacklistedIframe", () => {
   beforeEach(() => {
     setupDOM();

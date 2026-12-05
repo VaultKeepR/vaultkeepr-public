@@ -72,6 +72,41 @@ describe("getClusterables", () => {
     expect(result[0].isPrimary).toBe(true);
   });
 
+  it("does not treat a look-alike host as a payment provider", () => {
+    for (const src of [
+      "https://notstripe.com/v3/",
+      "https://stripe.com.attacker.example/v3/",
+      "https://checkout.com.evil.net/frames"
+    ]) {
+      const iframe = document.createElement("iframe");
+      iframe.src = src;
+      document.body.appendChild(iframe);
+      Object.defineProperty(iframe, "offsetWidth", { configurable: true, value: 300 });
+      Object.defineProperty(iframe, "offsetHeight", { configurable: true, value: 50 });
+      expect(getClusterables(document)).toEqual([]);
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("picks up payment frames on a required sub-path", () => {
+    const iframe = document.createElement("iframe");
+    iframe.src = "https://cdn.checkout.com/frames/card";
+    document.body.appendChild(iframe);
+    Object.defineProperty(iframe, "offsetWidth", { configurable: true, value: 300 });
+    Object.defineProperty(iframe, "offsetHeight", { configurable: true, value: 50 });
+    expect(getClusterables(document)).toHaveLength(1);
+  });
+
+  it("still ignores ad frames through their frame name", () => {
+    const iframe = document.createElement("iframe");
+    iframe.src = "https://example.com/slot";
+    iframe.name = "google_ads_iframe_/1234/slot";
+    document.body.appendChild(iframe);
+    Object.defineProperty(iframe, "offsetWidth", { configurable: true, value: 300 });
+    Object.defineProperty(iframe, "offsetHeight", { configurable: true, value: 250 });
+    expect(getClusterables(document)).toEqual([]);
+  });
+
   it("skips analytics iframes", () => {
     const iframe = document.createElement("iframe");
     iframe.src = "https://www.googletagmanager.com/gtm.js";

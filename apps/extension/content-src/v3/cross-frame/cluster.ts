@@ -27,33 +27,67 @@
 
 
 import { isNullOriginFrame } from "../detection/visibility";
+import { hostMatches, hostMatchesAny, parseFrameUrl } from "../detection/host-match";
 
 
-const PAYMENT_IFRAME_SELECTORS: RegExp[] = [
+/**
+ * Payment providers are identified on the parsed hostname, never on a raw URL
+ * substring: /stripe\.com/ also matched `notstripe.com`, which CodeQL reports
+ * as js/regex/missing-regexp-anchor. `hostMatches` compares the host itself or
+ * a subdomain of it, on a label boundary.
+ */
+const PAYMENT_HOSTS = [
+"stripe.com",
+"braintreepayments.com",
+"adyen.com",
+"pay.amazon.com"] as
+const;
 
-/__privateStripeFrame/i,
-/stripe\.com/i,
+/** Providers that only serve their payment frame from a dedicated sub-path. */
+const PAYMENT_HOST_PATHS: ReadonlyArray<{host: string;pathPrefix: string;}> = [
+{ host: "checkout.com", pathPrefix: "/frames" }];
 
-/braintree-hosted-field/i,
-/braintreepayments\.com/i,
+/**
+ * Markers carried by the frame `id`/`name`. Those attributes are free text,
+ * not URLs, so they stay plain lower-case substring checks.
+ */
+const PAYMENT_TEXT_MARKERS = ["__privatestripeframe", "braintree-hosted-field"] as const;
 
-/checkout\.com\/frames/i,
+const IGNORE_HOSTS = [
+"doubleclick.net",
+"hotjar.com",
+"googletagmanager.com",
+"googlesyndication.com",
+"googleadservices.com"] as
+const;
 
-/adyen\.com/i,
+const IGNORE_TEXT_MARKERS = ["google_ads", "googleads", "doubleclick", "hotjar"] as const;
 
-/shopify.*payment/i,
+function isPaymentFrame(host: string, path: string, text: string): boolean {
+  if (hostMatchesAny(host, PAYMENT_HOSTS)) return true;
+  if (
+  PAYMENT_HOST_PATHS.some(
+    (entry) => hostMatches(host, entry.host) && path.startsWith(entry.pathPrefix)
+  ))
+  {
+    return true;
+  }
+  if (hostMatches(host, "shopify.com") && (path.includes("payment") || text.includes("payment"))) {
+    return true;
+  }
+  if (host.includes("amazon") && host.includes("pay")) return true;
+  return PAYMENT_TEXT_MARKERS.some((marker) => text.includes(marker));
+}
 
-/pay\.amazon\.com/i,
-/amazon.*pay/i];
-
-
-
-const IGNORE_IFRAME_PATTERNS: RegExp[] = [
-/google.*ads/i,
-/doubleclick/i,
-/facebook\.com.*plugins/i,
-/twitter\.com.*widgets/i,
-/hotjar/i];
+function isIgnoredFrame(host: string, path: string, text: string): boolean {
+  if (hostMatchesAny(host, IGNORE_HOSTS)) return true;
+  if (host.split(".").some((label) => label.includes("google") && label.includes("ads"))) {
+    return true;
+  }
+  if (hostMatches(host, "facebook.com") && path.startsWith("/plugins")) return true;
+  if (hostMatches(host, "twitter.com") && path.startsWith("/widgets")) return true;
+  return IGNORE_TEXT_MARKERS.some((marker) => text.includes(marker));
+}
 
 
 export type ClusterFieldType =
@@ -118,13 +152,12 @@ export function getClusterables(root: Document | ShadowRoot = document): Cluster
     }
     const src = frame.src || frame.getAttribute("src") || "";
     const name = frame.name || frame.getAttribute("name") || "";
-    if (IGNORE_IFRAME_PATTERNS.some((p) => p.test(src) || p.test(name))) {
+    const parsed = parseFrameUrl(src, location.href);
+    const text = `${name} ${frame.id || ""}`.toLowerCase();
+    if (isIgnoredFrame(parsed.host, parsed.path, text)) {
       continue;
     }
-    const isPayment = PAYMENT_IFRAME_SELECTORS.some(
-      (p) => p.test(src) || p.test(name) || p.test(frame.id || "")
-    );
-    if (!isPayment) continue;
+    if (!isPaymentFrame(parsed.host, parsed.path, text)) continue;
     items.push({
       frame,
       url: src,
