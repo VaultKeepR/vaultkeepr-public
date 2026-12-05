@@ -4,7 +4,7 @@ vi.mock("@vaultkeepr/core", () => ({
   generatePassphrase: () => "correct horse battery staple"
 }));
 
-import { generatePassword } from "./password";
+import { generatePassword, randomBelow } from "./password";
 
 describe("generatePassword", () => {
   it("generates password with default length 20", () => {
@@ -58,5 +58,53 @@ describe("generatePassword", () => {
     expect(pw).toMatch(/[a-z]/);
     expect(pw).toMatch(/[0-9]/);
     expect(pw).toMatch(/[!@#$%&*+=?-]/);
+  });
+});
+
+describe("randomBelow (rejection sampling, no modulo bias)", () => {
+  function withBytes(sequence: number[], run: () => void): void {
+    let i = 0;
+    const spy = vi
+      .spyOn(globalThis.crypto, "getRandomValues")
+      .mockImplementation(<T extends ArrayBufferView | null>(buf: T): T => {
+        if (buf) (buf as unknown as Uint8Array)[0] = sequence[Math.min(i++, sequence.length - 1)];
+        return buf;
+      });
+    try {
+      run();
+    } finally {
+      spy.mockRestore();
+    }
+  }
+
+  it("returns the value of the first accepted byte", () => {
+    withBytes([7], () => expect(randomBelow(10)).toBe(7));
+  });
+
+  it("discards bytes at or above the largest multiple of bound below 256", () => {
+    // bound 10 -> limit 250: 250..255 are rejected, 9 is accepted.
+    withBytes([250, 255, 9], () => expect(randomBelow(10)).toBe(9));
+  });
+
+  it("keeps the top of the accepted range reachable", () => {
+    withBytes([249], () => expect(randomBelow(10)).toBe(9));
+  });
+
+  it("covers every value exactly once for bound 62 over one full byte cycle", () => {
+    // 256 = 4 * 62 + 8, so bytes 0..247 are accepted and map onto 0..61 evenly.
+    const limit = 256 - (256 % 62);
+    const seen: number[] = [];
+    for (let b = 0; b < limit; b++) {
+      withBytes([b], () => seen.push(randomBelow(62)));
+    }
+    expect(new Set(seen).size).toBe(62);
+    expect(seen.filter((v) => v === 0)).toHaveLength(4);
+  });
+
+  it("rejects bounds outside [1, 256]", () => {
+    expect(() => randomBelow(0)).toThrow(RangeError);
+    expect(() => randomBelow(-1)).toThrow(RangeError);
+    expect(() => randomBelow(257)).toThrow(RangeError);
+    expect(() => randomBelow(2.5)).toThrow(RangeError);
   });
 });

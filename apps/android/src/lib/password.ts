@@ -1,5 +1,28 @@
+const BYTE_RANGE = 256;
+
+/**
+ * Uniform integer in `[0, bound)` drawn from `crypto.getRandomValues`.
+ *
+ * Rejection sampling: any byte at or above the largest multiple of `bound`
+ * below 256 is discarded, so the remaining bytes map to every value exactly
+ * once. A plain `byte % bound` is biased whenever `bound` does not divide 256
+ * (258/256/62/25 are all in that case here), which CodeQL reports as
+ * js/biased-cryptographic-random.
+ */
+export function randomBelow(bound: number): number {
+  if (!Number.isInteger(bound) || bound <= 0 || bound > BYTE_RANGE) {
+    throw new RangeError(`randomBelow: bound must be an integer in [1, ${BYTE_RANGE}]`);
+  }
+  const limit = BYTE_RANGE - BYTE_RANGE % bound;
+  const buf = new Uint8Array(1);
+  for (;;) {
+    crypto.getRandomValues(buf);
+    if (buf[0] < limit) return buf[0] % bound;
+  }
+}
+
 function pickOne(s: string): string {
-  return s[Math.floor(crypto.getRandomValues(new Uint8Array(1))[0] / 256 * s.length) % s.length];
+  return s[randomBelow(s.length)];
 }
 
 export function generatePassword(opts?: {
@@ -26,12 +49,13 @@ export function generatePassword(opts?: {
   if (numbers) guaranteed.push(pickOne(N));
   if (symbols) guaranteed.push(pickOne(S));
   const remaining = length - guaranteed.length;
-  const arr = new Uint8Array(Math.max(0, remaining));
-  crypto.getRandomValues(arr);
-  const rest = Array.from(arr, (b) => pool[b % pool.length]);
+  const rest: string[] = [];
+  for (let i = 0; i < Math.max(0, remaining); i++) {
+    rest.push(pool[randomBelow(pool.length)]);
+  }
   const combined = [...guaranteed, ...rest];
   for (let i = combined.length - 1; i > 0; i--) {
-    const j = crypto.getRandomValues(new Uint8Array(1))[0] % (i + 1);
+    const j = randomBelow(i + 1);
     [combined[i], combined[j]] = [combined[j], combined[i]];
   }
   return combined.join("");
