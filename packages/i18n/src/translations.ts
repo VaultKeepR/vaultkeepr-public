@@ -4473,10 +4473,10 @@ export const en: Translations = {
     receipt1Num: "4,926 tests",
     receipt1Text: "CI runs on every pull request. Coverage gate at 80% on new code.",
     receipt1Check: "verify: CI runs",
-    receipt2Num: "A / A / A",
+    receipt2Num: "Best Practices",
     receipt2Text:
-      "Security, reliability, maintainability: all three A. SonarCloud scans every push, dashboard is public.",
-    receipt2Check: "verify: dashboard",
+      "OpenSSF Best Practices: public self-assessment, criteria and evidence open for review.",
+    receipt2Check: "verify: bestpractices.dev",
     receipt3Num: "8/10",
     receipt3Text:
       "OpenSSF Scorecard, scan of Oct 23, 2026: pinned workflows, least-privilege tokens, signed releases.",
