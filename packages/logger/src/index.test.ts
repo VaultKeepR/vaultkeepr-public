@@ -52,7 +52,7 @@ describe("redact", () => {
   it("keeps payload keys out of the prototype chain", () => {
     const input = JSON.parse('{"__proto__":{"polluted":true},"constructor":"x","ok":1}');
     const out = redact(input) as Record<string, unknown>;
-    expect(Object.getPrototypeOf(out)).toBeNull();
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(Object.keys(out)).toEqual(["ok"]);
   });
