@@ -193,6 +193,15 @@ function findRecurringPatterns(entries) {
 
 
 
+/**
+ * Escapes a selector for a single-quoted JS literal in the generated
+ * Markdown: the backslash first (otherwise `\'` would re-open the literal),
+ * then the quote.
+ */
+function escapeSingleQuoted(value) {
+  return String(value).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+
 function suggestWebsiteRules(entries) {
   const bySite = {};
   for (const e of entries) {
@@ -363,14 +372,14 @@ function buildMarkdownReport(entries, honeypots, autocompleteIssues, patterns, s
         lines.push(`  "include": [`);
         for (const r of incs) {
 
-          lines.push(`    { "selector": '${r.selector.replace(/'/g, "\\'")}', "formType": "${r.fieldType}" }, // ${r.reason}`);
+          lines.push(`    { "selector": '${escapeSingleQuoted(r.selector)}', "formType": "${r.fieldType}" }, // ${r.reason}`);
         }
         lines.push(`  ],`);
       }
       if (excs.length > 0) {
         lines.push(`  "exclude": [`);
         for (const r of excs) {
-          lines.push(`    '${r.selector.replace(/'/g, "\\'")}', // ${r.reason}`);
+          lines.push(`    '${escapeSingleQuoted(r.selector)}', // ${r.reason}`);
         }
         lines.push(`  ]`);
       }

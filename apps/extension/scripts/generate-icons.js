@@ -64,8 +64,9 @@ try {
   process.exit(1);
 }
 
-let svg = fs.readFileSync(svgPath, "utf8");
-svg = svg.replace(/<!--[\s\S]*?-->/g, "").trim();
+// Comments in the SVG source are left to sharp: stripping them with a
+// regex is what CodeQL reports as incomplete multi-character sanitization.
+const svg = fs.readFileSync(svgPath, "utf8");
 
 Promise.all(
   sizes.map((size) =>

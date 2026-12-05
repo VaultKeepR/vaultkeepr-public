@@ -19,9 +19,10 @@ try {
   process.exit(1);
 }
 
-let svg = fs.readFileSync(svgPath, "utf8");
-
-svg = svg.replace(/<!--[\s\S]*?-->/g, "").trim();
+// SVG comments stay in the input: sharp ignores them, and stripping them
+// with a regex is what CodeQL reports as incomplete multi-character
+// sanitization.
+const svg = fs.readFileSync(svgPath, "utf8");
 sharp(Buffer.from(svg)).
 resize(1024, 1024).
 png().

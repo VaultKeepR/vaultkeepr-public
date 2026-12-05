@@ -3,6 +3,7 @@ import { slmEngine, getOnnxEngine } from "./slm-engine";
 
 import { logger } from "@vaultkeepr/logger";
 import { readableArticleText } from "./lib/tos-text";
+import { stripMarkup } from "./lib/html-text";
 
 
 
@@ -28,19 +29,11 @@ function extractTextWithReadability(html: string, url: string): string {
       return readableArticleText(article.content);
     }
   } catch (e) {
-    logger.warn("[SLM] Readability extraction failed, using regex fallback:", e);
+    logger.warn("[SLM] Readability extraction failed, using tag scanner fallback:", e);
   }
 
 
-  return html.
-  replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "").
-  replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "").
-  replace(/<nav[^>]*>[\s\S]*?<\/nav>/gi, "").
-  replace(/<header[^>]*>[\s\S]*?<\/header>/gi, "").
-  replace(/<footer[^>]*>[\s\S]*?<\/footer>/gi, "").
-  replace(/<[^>]+>/g, " ").
-  replace(/\s+/g, " ").
-  trim();
+  return stripMarkup(html);
 }
 
 
@@ -406,7 +399,7 @@ export async function analyzeTOSHtmlWithSLM(
     logger.debug(`[SLM] Readability extracted ${text.length} chars from ${url}`);
   } catch (err) {
 
-    logger.warn("[SLM] Readability extraction failed, using regex fallback:", err);
+    logger.warn("[SLM] Readability extraction failed, using tag scanner fallback:", err);
     text = extractTextWithReadability(html, url);
   }
 

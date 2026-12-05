@@ -9,6 +9,7 @@ import { Readability } from "@mozilla/readability";
 
 import { logger } from "@vaultkeepr/logger";
 import { readableArticleText } from "./lib/tos-text";
+import { stripMarkup } from "./lib/html-text";
 
 
 
@@ -74,19 +75,11 @@ function extractTextWithReadability(html: string, url: string): string {
       return readableArticleText(article.content);
     }
   } catch (e) {
-    logger.warn("[Offscreen] Readability extraction failed, falling back to regex:", e);
+    logger.warn("[Offscreen] Readability extraction failed, falling back to tag scanner:", e);
   }
 
 
-  return html.
-  replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "").
-  replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "").
-  replace(/<nav[^>]*>[\s\S]*?<\/nav>/gi, "").
-  replace(/<header[^>]*>[\s\S]*?<\/header>/gi, "").
-  replace(/<footer[^>]*>[\s\S]*?<\/footer>/gi, "").
-  replace(/<[^>]+>/g, " ").
-  replace(/\s+/g, " ").
-  trim();
+  return stripMarkup(html);
 }
 
 

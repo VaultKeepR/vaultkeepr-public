@@ -69,19 +69,21 @@ export function sanitizeForChromeMessage(obj) {
 
 
 
+/**
+ * Only http(s) frames may host a login form. Checking the protocol of a
+ * parsed URL covers every other scheme at once (about:, data:, blob:,
+ * javascript:, vbscript:, file:, chrome-extension: …) instead of listing the
+ * ones we happen to think of.
+ */
 export function isIframeOriginAllowed(url) {
   if (!url || typeof url !== "string") return false;
-  const trimmed = url.trim().toLowerCase();
-  if (trimmed === "about:blank" || trimmed === "about:srcdoc") return false;
-  if (
-  trimmed.startsWith("data:") ||
-  trimmed.startsWith("blob:") ||
-  trimmed.startsWith("javascript:"))
-
-  return false;
-  if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://"))
-  return false;
-  return true;
+  let parsed;
+  try {
+    parsed = new URL(url.trim());
+  } catch {
+    return false;
+  }
+  return parsed.protocol === "http:" || parsed.protocol === "https:";
 }
 
 

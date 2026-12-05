@@ -94,7 +94,10 @@ async function main() {
 
     const username = await loginPage.inputValue("#login_field");
     const password = await loginPage.inputValue("#password");
-    console.log("[fill] Filled values:", JSON.stringify({ username, password: password ? "•••" + password.length + " chars" : "EMPTY" }));
+    console.log(
+      "[fill] Fields filled:",
+      JSON.stringify({ usernamePresent: Boolean(username), passwordLength: password.length })
+    );
 
     await loginPage.screenshot({ path: `${OUT}/fill-01-after.png` });
     console.log("  [shot] fill-01-after.png");
