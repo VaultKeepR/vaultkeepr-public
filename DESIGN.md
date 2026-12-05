@@ -11,7 +11,7 @@ are reported and handled.
 | Actor | Capabilities | Trust level |
 |---|---|---|
 | End user | Holds master password + wallet key; creates, encrypts, syncs, recovers vaults | Trusted (sole holder of secrets) |
-| VaultKeepR clients (web/extension/mobile — private repos) | Execute the SDK locally; never receive plaintext outside the user's device | Trusted, out of scope here |
+| VaultKeepR clients (extension/mobile here; web app in a private repo) | Execute the SDK locally; never receive plaintext outside the user's device | Trusted, out of scope here |
 | IPFS network | Stores encrypted blobs (content-addressed, pinned); cannot read content | Untrusted storage |
 | Base L2 chain | Stores registry pointers, recovery fragments, legacy records | Untrusted public ledger |
 | Relayer / smart accounts | Submit user operations; sign via the user's on-chain smart account | Semi-trusted infrastructure |

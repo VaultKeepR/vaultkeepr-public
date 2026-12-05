@@ -20,8 +20,8 @@ but the scope boundaries below are firm commitments.
 
 ### Product
 
-- **Mobile clients** (iOS/Android) built on the private clients, consuming
-  this public core as-is.
+- **Mobile clients** (iOS/Android) published in `apps/`, consuming this
+  public core as-is.
 - **`VaultKeeperLegacy` hardening**: beneficiary UX flows and on-chain
   notification for time-locked inheritance.
 - **Relayer improvements**: gasless operations via smart accounts, with the

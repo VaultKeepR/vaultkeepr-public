@@ -1,6 +1,6 @@
 # Threat Model
 
-Scope: the open-source SDK packages and Solidity contracts in this repository, as used by VaultKeepR clients. Client applications (web, extension, mobile) live in a private repository; this document covers the cryptographic primitives and on-chain components shipped here.
+Scope: the open-source SDK packages, the browser extension and the mobile apps in this repository, and the Solidity contracts. The web app and the backend API live in a private repository; this document covers what is shipped here, including the on-chain components.
 
 ## Assets
 
