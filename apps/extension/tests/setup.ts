@@ -30,6 +30,28 @@ if (typeof globalThis.TextDecoder === "undefined") {
 
 
 
+// Node 26 exposes `localStorage` as a global that throws unless the process
+// was started with --localstorage-file, and it shadows the one jsdom creates.
+// Tests that only need a key/value store get an in-memory one.
+if (typeof globalThis.localStorage === "undefined") {
+  const store = new Map<string, string>();
+  const storage = {
+    get length() {
+      return store.size;
+    },
+    clear: () => store.clear(),
+    getItem: (key: string) => (store.has(key) ? store.get(key)! : null),
+    key: (index: number) => Array.from(store.keys())[index] ?? null,
+    removeItem: (key: string) => void store.delete(key),
+    setItem: (key: string, value: string) => void store.set(key, String(value))
+  };
+  try {
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage });
+  } catch {
+    (globalThis as any).localStorage = storage;
+  }
+}
+
 const OriginalTextEncoder = globalThis.TextEncoder;
 class PatchedTextEncoder {
   readonly encoding: string;
