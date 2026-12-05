@@ -1889,10 +1889,10 @@ export const fr: Translations = {
     receipt1Text:
       "La CI tourne à chaque pull request. Couverture minimale de 80 % sur le nouveau code.",
     receipt1Check: "vérifier : CI",
-    receipt2Num: "A / A / A",
+    receipt2Num: "Best Practices",
     receipt2Text:
-      "Sécurité, fiabilité, maintenabilité : trois fois A. SonarCloud scanne chaque push, tableau de bord public.",
-    receipt2Check: "vérifier : dashboard",
+      "OpenSSF Best Practices : auto-évaluation publique, critères et preuves consultables.",
+    receipt2Check: "vérifier : bestpractices.dev",
     receipt3Num: "8/10",
     receipt3Text:
       "OpenSSF Scorecard (scan du 23 oct. 2026) : workflows épinglés, permissions minimales, releases signées.",

@@ -254,7 +254,7 @@ function toBase64Url(bytes: Uint8Array): string {
   }
   const b64 = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_");
   // Strip the trailing "=" run by index: the unanchored "=+$" search
-  // backtracks super-linearly (SonarCloud S8786) — the sync mirror had
+  // backtracks super-linearly (regex denial-of-service risk) — the sync mirror had
   // reverted this hardening (restored 2026-10-01).
   let end = b64.length;
   while (end > 0 && b64.charAt(end - 1) === "=") end -= 1;

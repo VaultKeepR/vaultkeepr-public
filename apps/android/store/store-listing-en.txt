@@ -47,7 +47,7 @@ DIGITAL LEGACY (Premium)
 After an inactivity period you choose (30 days to 2 years), your designated beneficiaries can claim your vault; it stays encrypted for them until they unlock it. Revocable at any time, silently.
 
 OPEN SOURCE
-The cryptographic core is public under the MIT license. Audit it or compile it yourself. Public CI, SonarCloud A/A/A, OpenSSF Scorecard 7.6/10, signed releases.
+The cryptographic core is public under the MIT license. Audit it or compile it yourself. Public CI, OpenSSF Scorecard 7.6/10, signed releases.
 
 FREE AND PREMIUM
 The vault, sync, passkeys, breach monitoring and autofill are free. Premium (2.49 EUR/month or lifetime) adds TOTP, email aliases, secure documents, encrypted cloud storage, and digital legacy. Subscribe through Google Play.
