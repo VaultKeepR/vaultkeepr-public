@@ -1,3 +1,6 @@
+// Fictional demo vault. Every value here is synthetic: the TOTP secrets are
+// base32 of a label ("VaultKeepR demo account N") or public RFC 6238 test
+// vectors, and the production build swaps this module for demo-vault-stub.js.
 export const DEMO_VAULT_PASSWORD = "VaultKeepR-Demo-2026!";
 
 export const DEMO_ENTRIES = [
@@ -49,7 +52,7 @@ export const DEMO_ENTRIES = [
     username: "alexm_trade",
     password: "Qw!7zX#mK4$nLp9v",
     folder: "identifiants",
-    totpSecret: "HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ",
+    totpSecret: "KZFS2ZDFNVXS2MBU",
     createdAt: "2026-01-05T08:00:00Z",
     useCount: 156,
     lastUsedAt: Date.now() - 3600000,
@@ -80,7 +83,7 @@ export const DEMO_ENTRIES = [
     username: "alex@startupco.io",
     password: "Cp#8xV!nK3@wMr5q",
     folder: "identifiants",
-    totpSecret: "KRMVATZTJFZUC53FONXW2ZLCMFXGK3CH",
+    totpSecret: "KZFS2ZDFNVXS2MBW",
     createdAt: "2026-02-20T11:30:00Z",
     useCount: 41,
     lastUsedAt: Date.now() - 14400000,

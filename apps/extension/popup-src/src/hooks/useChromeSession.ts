@@ -33,6 +33,8 @@ const IS_DEMO_URL = (() => {
 
 // Build-time gate: prod bundles must not embed demo credentials (store review
 // hygiene) — minifier drops the literal when NODE_ENV is folded to "production".
+// The entries are fictional; their TOTP secrets are synthetic (base32 of a
+// label, or public RFC 6238 test vectors).
 const DEMO_ENTRIES: VaultEntry[] =
   process.env.NODE_ENV === "production" ? [] : [
 {
@@ -83,7 +85,7 @@ const DEMO_ENTRIES: VaultEntry[] =
   username: "alexm_trade",
   password: "Qw!7zX#mK4$nLp9v",
   folder: "identifiants",
-  totpSecret: "HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ",
+  totpSecret: "KZFS2ZDFNVXS2MBU",
   createdAt: "2026-01-05T08:00:00Z",
   useCount: 156,
   lastUsedAt: Date.now() - 3600000,
@@ -114,7 +116,7 @@ const DEMO_ENTRIES: VaultEntry[] =
   username: "alex@startupco.io",
   password: "Cp#8xV!nK3@wMr5q",
   folder: "identifiants",
-  totpSecret: "KRMVATZTJFZUC53FONXW2ZLCMFXGK3CH",
+  totpSecret: "KZFS2ZDFNVXS2MBW",
   createdAt: "2026-02-20T11:30:00Z",
   useCount: 41,
   lastUsedAt: Date.now() - 14400000,
