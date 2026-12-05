@@ -96,21 +96,19 @@ export function redact<T>(value: T, maxDepth = 4): T {
   }
   if (typeof value === "object") {
     if (maxDepth <= 0) return value;
-    const out: Record<string, unknown> = {};
+    // A null-prototype object, not `{}`: the keys come from the payload, and
+    // there is no prototype for a crafted one to reach (CodeQL
+    // js/remote-property-injection). Spread, JSON and Object.keys behave the
+    // same; only a direct `out.hasOwnProperty` would differ, and nothing here
+    // calls it.
+    const out: Record<string, unknown> = Object.create(null);
     let i = 0;
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       if (i++ > 50) break;
       // A payload key comes from the logged value, not from our code: never let
       // it write into the prototype chain (CodeQL js/remote-property-injection).
       if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
-      // defineProperty, not `out[k] =`: assigning to a computed key is the shape
-      // the analyser reports, and this way a key can never reach a setter.
-      Object.defineProperty(out, k, {
-        value: redact(v, maxDepth - 1),
-        enumerable: true,
-        configurable: true,
-        writable: true
-      });
+      out[k] = redact(v, maxDepth - 1);
     }
     return out as unknown as T;
   }
