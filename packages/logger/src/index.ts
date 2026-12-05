@@ -103,7 +103,14 @@ export function redact<T>(value: T, maxDepth = 4): T {
       // A payload key comes from the logged value, not from our code: never let
       // it write into the prototype chain (CodeQL js/remote-property-injection).
       if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
-      out[k] = redact(v, maxDepth - 1);
+      // defineProperty, not `out[k] =`: assigning to a computed key is the shape
+      // the analyser reports, and this way a key can never reach a setter.
+      Object.defineProperty(out, k, {
+        value: redact(v, maxDepth - 1),
+        enumerable: true,
+        configurable: true,
+        writable: true
+      });
     }
     return out as unknown as T;
   }
