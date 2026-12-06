@@ -26,6 +26,16 @@ VaultKeepR is a password manager. This repository contains its reusable building
 
 It also carries the clients that are developed in the open: the browser extension, the iOS app and the Android app under `apps/`, and the command line and agent clients under `packages/`. The web app, the backend API and the enterprise server stay in a private repository. Everything here is MIT and safe to reuse in your own projects.
 
+## Get the apps
+
+| Platform | Store |
+|---|---|
+| iOS | [App Store](https://apps.apple.com/fr/app/vaultkeepr-encrypted-vault/id6759988698) |
+| Chrome | [Chrome Web Store](https://chromewebstore.google.com/detail/cdonfcgaaigbjdbkejekkggoicnbnmjk) |
+| Android | [Google Play](https://play.google.com/store/apps/details?id=xyz.vaultkeepr.app) |
+
+The page [vaultkeepr.xyz/download](https://vaultkeepr.xyz/download) lists every option: the browser extension, the iOS and Android apps, the agent CLI and the self-hosted IPFS node.
+
 ## Packages
 
 All SDK packages are published to npm under the [`@vaultkeepr`](https://www.npmjs.com/org/vaultkeepr) scope.
@@ -52,9 +62,22 @@ npm install @vaultkeepr/core
 | [`legacy`](./packages/legacy) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/legacy)](https://www.npmjs.com/package/@vaultkeepr/legacy) | Digital inheritance types and beneficiary management |
 | [`ocr-native`](./packages/ocr-native) | — | Native OCR module (VisionKit on iOS, ML Kit on Android) |
 | [`cli`](./packages/cli) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/cli)](https://www.npmjs.com/package/@vaultkeepr/cli) | Command line client: unlock, list, read and edit a vault from a terminal |
-| [`agent-cli`](./packages/agent-cli) | — | Agent command line client: holds a mandate and acts on the vault within its scope |
-| [`agent-http`](./packages/agent-http) | — | HTTP bridge exposing the agent client to a co-located process |
-| [`mcp-agent`](./packages/mcp-agent) | — | MCP server exposing agent tools over the same mandate model |
+| [`agent-cli`](./packages/agent-cli) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/agent-cli)](https://www.npmjs.com/package/@vaultkeepr/agent-cli) | Agent command line client: holds a mandate and acts on the vault within its scope |
+| [`agent-http`](./packages/agent-http) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/agent-http)](https://www.npmjs.com/package/@vaultkeepr/agent-http) | HTTP bridge exposing the agent client to a co-located process |
+| [`mcp-agent`](./packages/mcp-agent) | — | MCP server exposing agent tools over the same mandate model (not published yet) |
+
+### Command line and agent tooling
+
+```bash
+# A vault from a terminal
+npm install -g @vaultkeepr/cli
+vaultkeepr --help
+
+# Agent client and its HTTP bridge
+npm install @vaultkeepr/agent-cli @vaultkeepr/agent-http
+```
+
+`@vaultkeepr/mcp-agent` is not on npm yet; it is built from [`packages/mcp-agent`](./packages/mcp-agent).
 
 ## Clients
 
@@ -133,7 +156,17 @@ MIT. See [`LICENSE`](./LICENSE).
 
 VaultKeepR est un gestionnaire de mots de passe. Ce dépôt contient ses briques réutilisables : les packages SDK cryptographiques partagés par tous les clients VaultKeepR, et les contrats Solidity qui ancrent sur Base la localisation des coffres, les fragments de récupération et l'héritage numérique.
 
-L'application web, l'extension navigateur et les apps iOS/Android restent dans un dépôt privé. Tout ce qui est ici est sous licence MIT et réutilisable dans vos projets.
+L'application web, le backend et le serveur d'entreprise restent dans un dépôt privé. Les clients développés ici (extension navigateur, apps iOS et Android, CLI) sont sous licence MIT, réutilisables dans vos projets.
+
+### Obtenir les applications
+
+| Plateforme | Boutique |
+|---|---|
+| iOS | [App Store](https://apps.apple.com/fr/app/vaultkeepr-encrypted-vault/id6759988698) |
+| Chrome | [Chrome Web Store](https://chromewebstore.google.com/detail/cdonfcgaaigbjdbkejekkggoicnbnmjk) |
+| Android | [Google Play](https://play.google.com/store/apps/details?id=xyz.vaultkeepr.app) |
+
+La page [vaultkeepr.xyz/download](https://vaultkeepr.xyz/download) rassemble toutes les options : extension navigateur, apps iOS et Android, CLI agent et nœud IPFS auto-hébergé.
 
 ### Modèle de sécurité
 
