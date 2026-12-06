@@ -29,8 +29,9 @@ export default defineConfig({
       provider: "v8",
       // Only files a test actually loaded are reported: the "untested files"
       // pass of the reporter globs with minimatch, and the workspace override
-      // of brace-expansion (^5, ESM) breaks its CJS consumer here.
-      all: false,
+      // of brace-expansion (^5, ESM) breaks its CJS consumer here. Vitest 4
+      // dropped `coverage.all` and made this the default, so there is no option
+      // to set: `include` alone keeps the report to loaded files.
       reporter: ["text-summary", "lcov"],
       reportsDirectory: "coverage",
       include: [

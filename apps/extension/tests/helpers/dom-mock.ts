@@ -41,6 +41,13 @@ export function setupDOM(html = '<div id="root"></div>', url = "https://example.
   globalThis.Element = dom.window.Element;
   globalThis.ShadowRoot = dom.window.ShadowRoot;
   globalThis.URL = dom.window.URL;
+  // The document above lives in this JSDOM realm, and jsdom only accepts an
+  // AbortSignal from its own realm: `document.addEventListener(..., { signal })`
+  // throws "not of type 'AbortSignal'" otherwise. Vitest's jsdom environment
+  // hands the global AbortController to Node's, which is the wrong realm for a
+  // window created here, so pin both to the document's own realm.
+  globalThis.AbortController = dom.window.AbortController;
+  globalThis.AbortSignal = dom.window.AbortSignal;
 
 
   if (!(globalThis as any).chrome) {
