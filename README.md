@@ -64,7 +64,7 @@ npm install @vaultkeepr/core
 | [`cli`](./packages/cli) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/cli)](https://www.npmjs.com/package/@vaultkeepr/cli) | Command line client: unlock, list, read and edit a vault from a terminal |
 | [`agent-cli`](./packages/agent-cli) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/agent-cli)](https://www.npmjs.com/package/@vaultkeepr/agent-cli) | Agent command line client: holds a mandate and acts on the vault within its scope |
 | [`agent-http`](./packages/agent-http) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/agent-http)](https://www.npmjs.com/package/@vaultkeepr/agent-http) | HTTP bridge exposing the agent client to a co-located process |
-| [`mcp-agent`](./packages/mcp-agent) | — | MCP server exposing agent tools over the same mandate model (not published yet) |
+| [`mcp-agent`](./packages/mcp-agent) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/mcp-agent)](https://www.npmjs.com/package/@vaultkeepr/mcp-agent) | MCP server exposing agent tools over the same mandate model |
 
 ### Command line and agent tooling
 
@@ -75,9 +75,15 @@ vaultkeepr --help
 
 # Agent client and its HTTP bridge
 npm install @vaultkeepr/agent-cli @vaultkeepr/agent-http
+
+# MCP server (stdio) for agent mandates, driven by the agent client
+npm install -g @vaultkeepr/agent-cli @vaultkeepr/mcp-agent
 ```
 
-`@vaultkeepr/mcp-agent` is not on npm yet; it is built from [`packages/mcp-agent`](./packages/mcp-agent).
+`@vaultkeepr/mcp-agent` is published on npm and ships the `vaultkeepr-mcp`
+binary, which speaks MCP over stdio and needs `vaultkeepr-agent` on `PATH`. Right
+after a release, `npm view @vaultkeepr/mcp-agent version` can lag for a minute
+while the registry propagates the new tag.
 
 ## Clients
 

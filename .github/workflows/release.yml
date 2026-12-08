@@ -1,9 +1,15 @@
 name: Release
 
+# Two tag shapes reach the publish job:
+#   v*      GitHub release: the npm batch, then the provenance bundle is
+#           attached to the GitHub Release that scripts/release.sh creates.
+#   npm-*   npm-only release on an exact commit: same batch and provenance,
+#           no GitHub Release is created or expected. The bundle stays a
+#           workflow artifact.
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["v*", "npm-*"]
   pull_request:
     branches: [main, master]
   workflow_dispatch:
@@ -17,9 +23,10 @@ env:
   # Used by the dry-run validation and the provenance attestation: every package
   # listed here must stay packagable, whether or not the current release ships it.
   PUBLISH_PACKAGES: "agent-cli cli core i18n ipfs legacy logger mcp-agent premium recovery sentry smart-account sync ui wallet-messages"
-  # The package set a v* tag actually publishes, in dependency order: a package
-  # must come after every @vaultkeepr dependency it declares, because the exact
-  # version pin written by `pnpm publish` must already be on the registry.
+  # The package set a release tag (v* or npm-*) actually publishes, in dependency
+  # order: a package must come after every @vaultkeepr dependency it declares,
+  # because the exact version pin written by `pnpm pack` must already be on the
+  # registry.
   # Publishing only this explicit set keeps a tag from shipping unrelated
   # locally-bumped versions that happen to be absent from npm. Update it per
   # release, in dependency order:
@@ -58,7 +65,7 @@ jobs:
 
   publish:
     name: Publish to npm
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/npm-')
     needs: pack-validate
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -83,49 +90,183 @@ jobs:
         run: |
           set -euo pipefail
           REGISTRY="https://registry.npmjs.org"
+          PUBLISHED_DIR="$RUNNER_TEMP/published"
+          mkdir -p "$PUBLISHED_DIR"
+
           enc() { printf '%s' "${1//\//%2F}"; }
-          status() { curl -s -o /dev/null -w '%{http_code}' "$REGISTRY/$(enc "$1")/$2"; }
-          meta() { curl -fsSL "$REGISTRY/$(enc "$1")/$2" 2>/dev/null || true; }
-          integrity() { printf 'sha512-%s' "$(openssl dgst -sha512 -binary "$1" | base64 -w0)"; }
           fail() { echo "::error::$*" >&2; exit 1; }
+          integrity() { printf 'sha512-%s' "$(openssl dgst -sha512 -binary "$1" | base64 -w0)"; }
+
+          # Registry document into $2, HTTP status on stdout. A transport
+          # failure becomes 000 so the caller fails closed instead of reading
+          # it as "version absent".
+          fetch() {
+            local code
+            if ! code=$(curl -sS --max-time 30 -o "$2" -w '%{http_code}' "$1"); then
+              code=000
+            fi
+            printf '%s' "$code"
+          }
+
+          # Exact @vaultkeepr pins this batch ships. Checked separately from the
+          # workspace-protocol check: a legitimate "*" semver range is not an
+          # error by itself, but an internal pin that is not exact here is.
+          export EXPECTED_PINS='{
+            "@vaultkeepr/premium@0.2.0": {},
+            "@vaultkeepr/core@0.3.0": { "@vaultkeepr/logger": "0.1.2" },
+            "@vaultkeepr/sync@0.1.4": { "@vaultkeepr/core": "0.3.0" },
+            "@vaultkeepr/recovery@0.2.0": { "@vaultkeepr/core": "0.3.0" },
+            "@vaultkeepr/agent-cli@0.3.0": { "@vaultkeepr/core": "0.3.0" },
+            "@vaultkeepr/legacy@0.2.0": {
+              "@vaultkeepr/core": "0.3.0",
+              "@vaultkeepr/premium": "0.2.0",
+              "@vaultkeepr/ipfs": "0.1.2",
+              "@vaultkeepr/logger": "0.1.2"
+            },
+            "@vaultkeepr/cli@0.3.0": {
+              "@vaultkeepr/core": "0.3.0",
+              "@vaultkeepr/sync": "0.1.4",
+              "@vaultkeepr/ipfs": "0.1.2"
+            },
+            "@vaultkeepr/mcp-agent@0.1.0": {}
+          }'
 
           for pkg in $RELEASE_PACKAGES; do
             dir="packages/$pkg"
             name="@vaultkeepr/$pkg"
             # Read this package's own version, never another package's.
-            version=$(node -p "require('./$dir/package.json').version")
-            tmp=$(mktemp -d)
-            (cd "$dir" && pnpm pack --pack-destination "$tmp" >/dev/null)
-            tgz=$(ls "$tmp"/*.tgz)
+            version=$(node -p "require('./$dir/package.json').version") \
+              || fail "cannot read the workspace manifest of $pkg"
 
-            # Dependency guard: a consumer installs the packed manifest, where
-            # pnpm rewrites workspace:* to the exact local version. Refuse to
-            # publish while a @vaultkeepr dependency at that exact version is not
-            # visible on the registry yet. A leftover workspace range is fatal.
-            while IFS=' ' read -r dep range; do
-              [ -n "${dep:-}" ] || continue
-              case "$range" in *"*"*) fail "$name@$version still declares a workspace range for $dep ($range)";; esac
-              [ "$(status "$dep" "$range")" = "200" ] || fail "$name@$version needs $dep@$range on the registry first; refusing to publish"
-            done < <(tar -xzOf "$tgz" package/package.json | node -e '
+            # Pack once. The archive published, integrity-checked and copied to
+            # the attestation subjects is this exact file.
+            tmp=$(mktemp -d)
+            (cd "$dir" && pnpm pack --pack-destination "$tmp" >/dev/null) \
+              || fail "pnpm pack failed for $name@$version"
+            tgz=$(find "$tmp" -maxdepth 1 -name '*.tgz' -print -quit)
+            [ -n "$tgz" ] && [ -f "$tgz" ] || fail "no tarball produced for $name@$version"
+
+            manifest=$(tar -xzOf "$tgz" package/package.json) \
+              || fail "cannot read package/package.json inside the packed tarball of $name@$version"
+
+            # Manifest gate: fail closed on an unreadable or unexpected packed
+            # manifest, on any workspace: protocol, and on an internal pin that
+            # is not the exact version this batch ships. Emits the dependency
+            # guard input only after all of that passes.
+            deps=$(printf '%s' "$manifest" | node -e '
               let s = "";
               process.stdin.on("data", (d) => (s += d)).on("end", () => {
-                const p = JSON.parse(s);
-                const all = { ...p.dependencies, ...p.peerDependencies, ...p.optionalDependencies };
-                for (const [k, v] of Object.entries(all)) if (k.startsWith("@vaultkeepr/")) console.log(`${k} ${v}`);
-              });')
+                let p;
+                try {
+                  p = JSON.parse(s);
+                } catch (e) {
+                  console.error("packed manifest is not valid JSON: " + e.message);
+                  process.exit(1);
+                }
+                const expected = JSON.parse(process.env.EXPECTED_PINS);
+                const id = p.name + "@" + p.version;
+                if (!Object.prototype.hasOwnProperty.call(expected, id)) {
+                  console.error(id + " is not one of the versions this batch publishes");
+                  process.exit(1);
+                }
+                const exp = expected[id];
+                const declared = {
+                  ...(p.dependencies || {}),
+                  ...(p.peerDependencies || {}),
+                  ...(p.optionalDependencies || {}),
+                };
+                for (const [k, v] of Object.entries(declared)) {
+                  if (typeof v !== "string") {
+                    console.error(id + " declares a non-string range for " + k);
+                    process.exit(1);
+                  }
+                  if (v.startsWith("workspace:")) {
+                    console.error(id + " still declares the workspace protocol for " + k + ": " + v);
+                    process.exit(1);
+                  }
+                  if (k.startsWith("@vaultkeepr/")) {
+                    if (!Object.prototype.hasOwnProperty.call(exp, k)) {
+                      console.error(id + " declares an unexpected internal dependency " + k);
+                      process.exit(1);
+                    }
+                    if (v !== exp[k]) {
+                      console.error(id + " pins " + k + " at " + v + ", expected " + exp[k]);
+                      process.exit(1);
+                    }
+                  }
+                }
+                for (const k of Object.keys(exp)) {
+                  if (!Object.prototype.hasOwnProperty.call(declared, k)) {
+                    console.error(id + " no longer declares the expected dependency " + k);
+                    process.exit(1);
+                  }
+                }
+                for (const [k, v] of Object.entries(declared)) {
+                  if (k.startsWith("@vaultkeepr/")) console.log("DEP " + k + " " + v);
+                }
+              });
+            ') || fail "invalid packaged manifest for $name@$version; refusing to publish"
+
+            # Dependency guard: a consumer installs the packed manifest, whose
+            # workspace ranges pnpm rewrites to exact versions. Refuse to
+            # publish while any @vaultkeepr dependency at that exact version is
+            # not visible yet; a 401/403, 5xx or transport error is not a
+            # missing version, so fail closed on it too.
+            while IFS=' ' read -r tag dep range; do
+              [ "$tag" = "DEP" ] || continue
+              dep_body=$(mktemp)
+              dep_code=$(fetch "$REGISTRY/$(enc "$dep")/$range" "$dep_body")
+              rm -f "$dep_body"
+              case "$dep_code" in
+                200) ;;
+                404) fail "$name@$version needs $dep@$range on the registry first; refusing to publish" ;;
+                *) fail "registry answered HTTP $dep_code while checking $dep@$range; refusing to publish" ;;
+              esac
+            done <<< "$deps"
 
             # Retry/recovery: a version already on the registry is skipped only
-            # when its integrity matches the tarball this job would push. A
-            # mismatch means the version exists with different content: fail
-            # loudly, because retrying cannot fix it; the version must be bumped.
-            if [ "$(status "$name" "$version")" = "200" ]; then
-              published=$(meta "$name" "$version" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write((j.dist&&j.dist.integrity)||"")})')
-              expected=$(integrity "$tgz")
-              [ "$published" = "$expected" ] || fail "$name@$version already exists on npmjs.org with different content (published $published, local $expected); bump the version instead of retrying"
-              echo "$name@$version already on npmjs.org with the expected integrity — skipping"
-            else
-              (cd "$dir" && pnpm publish --no-git-checks --access public --provenance)
-            fi
+            # when dist.integrity equals the sha512 of the very tarball this job
+            # would push. A mismatch means the version exists with different
+            # content: fail loudly, retrying cannot fix it, bump the version.
+            body=$(mktemp)
+            code=$(fetch "$REGISTRY/$(enc "$name")/$version" "$body")
+            case "$code" in
+              404)
+                # True 404 only: the version is absent, publish the packed tgz.
+                # npm sends this archive byte for byte and runs no lifecycle
+                # script on a tarball argument, so the pnpm pack hooks above are
+                # the only ones that shape it. --provenance attests the same
+                # bytes; the SLSA attestation takes the copy kept below.
+                (cd "$tmp" && npm publish "$tgz" --access public --provenance) \
+                  || fail "npm publish failed for $name@$version"
+                ;;
+              200)
+                published=$(node -e '
+                  const fs = require("fs");
+                  let j;
+                  try {
+                    j = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                  } catch (e) {
+                    console.error("unreadable registry metadata: " + e.message);
+                    process.exit(1);
+                  }
+                  const v = j.versions && j.versions[process.argv[2]];
+                  if (!v) process.exit(2);
+                  process.stdout.write((v.dist && v.dist.integrity) || "");
+                ' "$body" "$version") || fail "registry metadata for $name@$version is unreadable or lacks that version"
+                expected=$(integrity "$tgz")
+                [ -n "$published" ] || fail "registry metadata for $name@$version has no dist.integrity"
+                [ "$published" = "$expected" ] \
+                  || fail "$name@$version already exists on npmjs.org with different content (published $published, local $expected); bump the version instead of retrying"
+                echo "::notice::$name@$version already on npmjs.org with the expected integrity — skipping"
+                ;;
+              *)
+                fail "registry answered HTTP $code for $name@$version; this is not a missing version (auth, network or registry error), refusing to publish"
+                ;;
+            esac
+            rm -f "$body"
+
+            cp "$tgz" "$PUBLISHED_DIR/"
             rm -rf "$tmp"
           done
         env:
@@ -145,6 +286,11 @@ jobs:
           for pkg in $PUBLISH_PACKAGES; do
             (cd "packages/$pkg" && pnpm pack --pack-destination "$RUNNER_TEMP/tarballs")
           done
+          # The publish step keeps the exact archives it pushed (or skipped on
+          # matching integrity); attest those bytes rather than a second pack.
+          if [ -d "$RUNNER_TEMP/published" ] && [ -n "$(ls -A "$RUNNER_TEMP/published")" ]; then
+            cp "$RUNNER_TEMP/published"/*.tgz "$RUNNER_TEMP/tarballs/"
+          fi
           ls -l "$RUNNER_TEMP/tarballs"
       - name: Generate SLSA build provenance for the SDK tarballs
         id: attest
@@ -152,6 +298,9 @@ jobs:
         with:
           subject-path: "${{ runner.temp }}/tarballs/*.tgz"
       - name: Attach provenance bundle to the GitHub Release
+        # npm-* tags are npm-only: no GitHub Release is created for them, so the
+        # bundle stays available as the workflow artifact below.
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
