@@ -8,6 +8,9 @@ import {
   generateSaltArgon2,
   getChecksumAddress,
   PAYLOAD_VERSION_CURRENT,
+  PAYLOAD_VERSION_V4,
+  PublishedPayloadError,
+  parsePublishedPayload,
   type DecryptCandidate,
   type EncryptedVault,
   type Vault
@@ -70,24 +73,53 @@ export async function sealVaultPayload(
   return JSON.stringify(envelope);
 }
 
-function parseEnvelope(raw: string): VaultPayloadEnvelope {
+/**
+ * Highest published payload version this client opens. The CLI seals and opens
+ * payloads with the Argon2id key alone, so a v5 hybrid payload is not openable
+ * here yet: it is refused as an update request, with its version attached,
+ * instead of failing later as a wrong password.
+ */
+export const MAX_PUBLISHED_PAYLOAD_VERSION = PAYLOAD_VERSION_V4;
+
+/** Exported so the shared published-payload fixtures can hold it to the fleet contract. */
+export function parseEnvelope(raw: string): VaultPayloadEnvelope {
   const data = JSON.parse(raw) as Partial<VaultPayloadEnvelope> | null;
-  if (
-    typeof data !== "object" ||
-    data === null ||
-    typeof data.ciphertext !== "string" ||
-    typeof data.nonce !== "string" ||
-    typeof data.salt !== "string"
-  ) {
+  let published;
+  try {
+    published = parsePublishedPayload(data, {
+      maxVersion: MAX_PUBLISHED_PAYLOAD_VERSION
+    });
+  } catch (error) {
+    if (!(error instanceof PublishedPayloadError)) throw error;
+    if (error.code === "version-too-new") {
+      const wrapped = new Error(
+        `remote payload is version ${error.version ?? "?"} but this client reads up to ${MAX_PUBLISHED_PAYLOAD_VERSION}: update vaultkeepr to open it`
+      ) as Error & { code?: string; payloadVersion?: number };
+      wrapped.code = error.code;
+      if (error.version !== undefined) wrapped.payloadVersion = error.version;
+      throw wrapped;
+    }
+    // Every refusal keeps the core code, so an agent run can log the reason
+    // (`no-salt`, `alg-version-mismatch`, ...) without parsing the message.
+    const wrapped = new Error(`invalid remote payload (${error.code})`) as Error & {
+      code?: string;
+      payloadVersion?: number;
+    };
+    wrapped.code = error.code;
+    if (error.version !== undefined) wrapped.payloadVersion = error.version;
+    throw wrapped;
+  }
+  if (!published.salt) {
     throw new Error("invalid remote payload (incomplete envelope)");
   }
   return {
-    ciphertext: data.ciphertext,
-    nonce: data.nonce,
-    salt: data.salt,
-    commitment: typeof data.commitment === "string" ? data.commitment : "",
-    version: typeof data.version === "number" ? data.version : PAYLOAD_VERSION_CURRENT,
-    updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : 0
+    ciphertext: published.ciphertext,
+    nonce: published.nonce,
+    salt: published.salt,
+    commitment:
+    typeof data?.commitment === "string" ? data.commitment : "",
+    version: published.version,
+    updatedAt: typeof data?.updatedAt === "number" ? data.updatedAt : 0
   };
 }
 

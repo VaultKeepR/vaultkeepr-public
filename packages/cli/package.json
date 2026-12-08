@@ -3,7 +3,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "VaultKeepR terminal client (vaultkeepr): QR pairing, continuous Automerge/IPNS sync, vault commands.",
   "homepage": "https://vaultkeepr.xyz",
   "repository": {
