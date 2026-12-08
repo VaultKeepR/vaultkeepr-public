@@ -1,3 +1,7 @@
+// Argon2id derivations run at production parameters (t=3, m=64 MiB): far above the 5 s default
+// on a loaded runner. Timeout is raised per file, not globally, so other tests keep the default.
+import { vi as __vitestConfig } from "vitest";
+__vitestConfig.setConfig({ testTimeout: 60_000 });
 
 
 
@@ -22,6 +26,7 @@ import {
   addEntry } from
 "./index";
 import { createKeyEnvelope, decryptKeyEnvelope } from "./envelope";
+import type { Secp256k1KeyEnvelope } from "./types";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { randomBytes } from "@noble/ciphers/utils.js";
 
@@ -318,7 +323,7 @@ describe("ECIES envelope round-trip", () => {
     const masterKey = randomBytes(32);
 
 
-    const envelope = createKeyEnvelope(masterKey, recipientPubHex);
+    const envelope = createKeyEnvelope(masterKey, recipientPubHex) as Secp256k1KeyEnvelope;
     expect(envelope.ephemeralPublicKey).toBeTruthy();
     expect(envelope.ciphertext).toBeTruthy();
     expect(envelope.nonce).toBeTruthy();

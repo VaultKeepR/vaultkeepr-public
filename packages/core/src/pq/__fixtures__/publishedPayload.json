@@ -1,0 +1,208 @@
+{
+  "format": "published-payload-fixtures",
+  "version": 1,
+  "frozen": "Do not edit an existing case: a published payload this fleet has ever written must keep its expected outcome. Add a case instead, and bump `version` only when a case is added.",
+  "note": "Every reader (extension, iOS, Android, web, CLI) opens these blobs through parsePublishedPayload. A case here is the shared contract: if a client test disagrees with it, the client is wrong.",
+  "cases": [
+    {
+      "name": "v1-legacy-password",
+      "why": "Unlabelled legacy upload: no version, no salt, no envelope. Version is the only discriminant, so this is v1.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expect": { "ok": true, "version": 1, "family": "password", "hasSalt": false }
+    },
+    {
+      "name": "v2-password-with-salt",
+      "why": "Password family before the salt became mandatory.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "salt": "cccccccccccccccccccccccccccccccc",
+        "version": 2
+      },
+      "expect": { "ok": true, "version": 2, "family": "password", "hasSalt": true }
+    },
+    {
+      "name": "v3-password-with-salt",
+      "why": "First version whose key material comes from the salt.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "salt": "cccccccccccccccccccccccccccccccc",
+        "commitment": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "version": 3
+      },
+      "expect": { "ok": true, "version": 3, "family": "password", "hasSalt": true }
+    },
+    {
+      "name": "v4-password-web-sync",
+      "why": "What the web sync writer produces: no envelope, Argon2id salt only.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "salt": "cccccccccccccccccccccccccccccccc",
+        "commitment": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "version": 4
+      },
+      "expect": { "ok": true, "version": 4, "family": "password", "hasSalt": true }
+    },
+    {
+      "name": "v4-envelope-secp256k1",
+      "why": "What the mobile and extension writers produce: a secp256k1 key envelope plus the salt.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "salt": "cccccccccccccccccccccccccccccccc",
+        "commitment": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "envelope": {
+          "v": 2,
+          "alg": "secp256k1-ecdh-hkdf-sha256-xchacha20poly1305",
+          "ephemeralPublicKey": "04aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "ciphertext": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "nonce": "ffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        "version": 4
+      },
+      "expect": {
+        "ok": true,
+        "version": 4,
+        "family": "envelope",
+        "algorithm": "secp256k1-ecdh-hkdf-sha256-xchacha20poly1305",
+        "hasSalt": true
+      }
+    },
+    {
+      "name": "v5-envelope-hybrid",
+      "why": "The post-quantum published vault every v1.8.13 reader must open.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "salt": "cccccccccccccccccccccccccccccccc",
+        "commitment": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "envelope": {
+          "v": 2,
+          "alg": "x25519-ml-kem-768-hkdf-sha256",
+          "b": "aGVsbG8="
+        },
+        "version": 5
+      },
+      "expect": {
+        "ok": true,
+        "version": 5,
+        "family": "envelope",
+        "algorithm": "x25519-ml-kem-768-hkdf-sha256",
+        "hasSalt": true
+      }
+    },
+    {
+      "name": "v5-password-without-envelope",
+      "why": "A writer that cannot seal a hybrid envelope must not publish a v5 payload at all.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "salt": "cccccccccccccccccccccccccccccccc",
+        "version": 5
+      },
+      "expect": { "ok": false, "code": "alg-version-mismatch", "version": 5 }
+    },
+    {
+      "name": "v2-envelope-hybrid",
+      "why": "A hybrid envelope on a pre-v5 version would make readers pick the secp256k1 key.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "salt": "cccccccccccccccccccccccccccccccc",
+        "envelope": {
+          "v": 2,
+          "alg": "x25519-ml-kem-768-hkdf-sha256",
+          "b": "aGVsbG8="
+        },
+        "version": 2
+      },
+      "expect": { "ok": false, "code": "alg-version-mismatch", "version": 2 }
+    },
+    {
+      "name": "v4-envelope-unknown-alg",
+      "why": "An algorithm this build does not implement stops before any key derivation.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "salt": "cccccccccccccccccccccccccccccccc",
+        "envelope": { "v": 2, "alg": "ml-dsa-87-future" },
+        "version": 4
+      },
+      "expect": { "ok": false, "code": "unknown-alg", "version": 4 }
+    },
+    {
+      "name": "v3-salthex-only",
+      "why": "The iOS storage alias leaked into a published file: no other client can open it.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "saltHex": "cccccccccccccccccccccccccccccccc",
+        "version": 3
+      },
+      "expect": { "ok": false, "code": "no-salt", "version": 3 }
+    },
+    {
+      "name": "v4-no-salt",
+      "why": "Salt is mandatory from v3 on, envelope or not.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "version": 4
+      },
+      "expect": { "ok": false, "code": "no-salt", "version": 4 }
+    },
+    {
+      "name": "v4-short-salt",
+      "why": "Same 32 hex character rule as the upload route.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "salt": "cccccccccccccccccccccccccccccc",
+        "version": 4
+      },
+      "expect": { "ok": false, "code": "no-salt", "version": 4 }
+    },
+    {
+      "name": "v6-future-password",
+      "why": "A version above the fleet must ask for an update, not report a corrupt vault.",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "salt": "cccccccccccccccccccccccccccccccc",
+        "version": 6
+      },
+      "expect": { "ok": false, "code": "version-too-new", "version": 6 }
+    },
+    {
+      "name": "v4-short-ciphertext",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "salt": "cccccccccccccccccccccccccccccccc",
+        "version": 4
+      },
+      "expect": { "ok": false, "code": "malformed", "version": 4 }
+    },
+    {
+      "name": "v4-non-hex-nonce",
+      "blob": {
+        "ciphertext": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "salt": "cccccccccccccccccccccccccccccccc",
+        "version": 4
+      },
+      "expect": { "ok": false, "code": "malformed", "version": 4 }
+    },
+    {
+      "name": "not-an-object",
+      "why": "A fragment, an array or a bare string is not a published payload.",
+      "blob": "[1,2,3]",
+      "expect": { "ok": false, "code": "malformed" }
+    }
+  ]
+}

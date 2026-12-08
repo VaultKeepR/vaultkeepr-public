@@ -331,17 +331,54 @@ export interface EncryptedVault {
   version: number;
 }
 
-export interface KeyEnvelope {
+/**
+ * secp256k1 envelope: ephemeral public key, wrapped master key and nonce, all
+ * hex. This is the shape every client has written since v1.
+ */
+export interface Secp256k1KeyEnvelope {
   ephemeralPublicKey: string;
   ciphertext: string;
   nonce: string;
+  /**
+   * Envelope format version. Absent on envelopes written before cryptographic
+   * agility was introduced, which are secp256k1 ECDH by definition.
+   */
+  v?: number;
+  /**
+   * Algorithm label, see `ENVELOPE_ALG_SECP256K1`. Absent on legacy envelopes.
+   * A label this build does not implement is refused, never guessed.
+   */
+  alg?: string;
 }
+
+/**
+ * Hybrid envelope: X25519 + ML-KEM-768. The whole payload is the compact
+ * base64 blob `b` (see `packages/core/src/pq/hybridEnvelope.ts`); there are no
+ * hex fields, because the ML-KEM-768 ciphertext is 1088 bytes.
+ */
+export interface HybridKeyEnvelope {
+  v: 2;
+  alg: "x25519-ml-kem-768-hkdf-sha256";
+  /** base64 of the versioned binary envelope. */
+  b: string;
+}
+
+/**
+ * Any envelope this build can meet on disk or on the wire. The algorithm label
+ * decides which private key and which construction apply.
+ */
+export type KeyEnvelope = Secp256k1KeyEnvelope | HybridKeyEnvelope;
 
 export interface VaultPayload {
   ciphertext: string;
   nonce: string;
   envelope: KeyEnvelope;
   version: number;
+  /**
+   * v3+ integrity commitment over the ciphertext. v5 payloads carry it like the
+   * Argon2id sync payloads do; the v1 envelope payload never had one.
+   */
+  commitment?: string;
 }
 
 export type FragmentDestination =

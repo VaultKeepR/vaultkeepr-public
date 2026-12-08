@@ -1,6 +1,9 @@
 {
   "name": "@vaultkeepr/core",
-  "version": "0.2.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "version": "0.2.2",
   "description": "TypeScript vault crypto: XChaCha20-Poly1305, Argon2id, wallet ECIES envelopes, TOTP, imports — VaultKeepR SDK",
   "repository": {
     "type": "git",
@@ -42,6 +45,7 @@
     "@noble/ciphers": "^2.4.0",
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
+    "@noble/post-quantum": "^0.7.1",
     "@vaultkeepr/logger": "workspace:*",
     "ethers": "^6.13.0",
     "fflate": "^0.8.3",
