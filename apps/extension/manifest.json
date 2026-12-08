@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VaultKeepR: Password Manager",
-  "version": "1.8.12",
+  "version": "1.8.13",
   "description": "Zero-knowledge password manager. Encrypted on your device, synced via IPFS. No email, no account. Autofill, 2FA, passkeys.",
   "icons": {
     "16": "icons/icon16.png",

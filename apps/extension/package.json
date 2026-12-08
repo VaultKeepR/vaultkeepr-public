@@ -1,6 +1,6 @@
 {
   "name": "@vaultkeepr/extension",
-  "version": "1.8.12",
+  "version": "1.8.13",
   "private": true,
   "scripts": {
     "build": "node scripts/generate-icons.js && node build.js",

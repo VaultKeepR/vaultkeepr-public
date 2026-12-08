@@ -35,6 +35,8 @@ import { WalletSignOverlay } from "./WalletSignOverlay";
 import { PairQrCode } from "./PairQrCode";
 import { PairSendQrCode } from "./PairSendQrCode";
 import { LegacyPanel } from "./LegacyPanel";
+import { PqSelfTestPanel } from "./PqSelfTestPanel";
+import { PqMigrationPanel } from "./PqMigrationPanel";
 import { enrollPrfPasskey } from "../lib/enrollPrf";
 import { evaluatePairPrfCoverageFromStorage } from "../lib/pairPrfCoverage";
 
@@ -560,6 +562,13 @@ export function SettingsView() {
                 {t("header.lockVault")}
               </button>
             </div>
+
+            {typeof __DEV__ === "boolean" && __DEV__ && (
+              <>
+                <PqSelfTestPanel />
+                <PqMigrationPanel />
+              </>
+            )}
             
             <div style={{ textAlign: "center", marginTop: 24, paddingBottom: 24 }}>
               <div style={{ fontSize: 12, color: "var(--vk-text-muted)", fontWeight: 600 }}>VaultKeepR</div>
