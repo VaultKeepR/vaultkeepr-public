@@ -41,9 +41,9 @@ import {
   getHiddenWalletFromSecretKey,
   threeWayMerge,
   PAYLOAD_VERSION_CURRENT,
-  PAYLOAD_VERSION_V3,
-  EXTENSION_MIN_PAYLOAD_VERSION } from
+  PAYLOAD_VERSION_V3 } from
 "@vaultkeepr/core";
+import { readPublishedPayload } from "./published-payload.js";
 import { hexToBytes, bytesToHex } from "@noble/hashes/utils.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { fetchFromIpfs, setIpfsGateways, publishToNode, publishIpnsName, createIpnsKey, resolveIpns, resolveIpnsOnNode } from "@vaultkeepr/ipfs";
@@ -398,11 +398,11 @@ export async function fetchVaultFromIpfs(opts = {}) {
 
 
 export async function decryptPasswordPayload(raw, password) {
-  const payload = JSON.parse(raw);
-  if (!payload?.ciphertext || !payload?.nonce || !payload?.salt) {
+  const payload = readPublishedPayload(raw);
+  if (!payload.salt) {
     throw new Error("Format de payload invalide.");
   }
-  const version = payload.version ?? EXTENSION_MIN_PAYLOAD_VERSION;
+  const version = payload.version;
   if (version >= PAYLOAD_VERSION_V3) {
     const e = new Error("UNLOCK_NEEDS_TAB");
     e.needsTab = true;
@@ -500,11 +500,11 @@ export async function diagnoseRemoteVault() {
 
 export async function decryptVaultPayload(raw, password, signature) {
   await initAutomergeAsync();
-  const payload = JSON.parse(raw);
-  if (!payload?.ciphertext || !payload?.nonce || !payload?.salt) {
+  const payload = readPublishedPayload(raw);
+  if (!payload.salt) {
     throw new Error("Format de payload invalide.");
   }
-  const version = payload.version ?? EXTENSION_MIN_PAYLOAD_VERSION;
+  const version = payload.version;
   if (version < PAYLOAD_VERSION_V3)
   throw new Error("Payload v1/v2 : utilisez decryptPasswordPayload.");
   const salt = hexToBytes(payload.salt);
@@ -1314,6 +1314,33 @@ export async function ownerProofOrNull(address, action) {
   return signOwnerProof(hw, action);
 }
 
+/**
+ * Dev-only override used by the "PQ migration (dev)" panel.
+ *
+ * The panel prepares a hybrid payload and stores it with an explicit enable
+ * marker; when the marker is on and the build is a dev build, the sync publishes
+ * those exact bytes instead of sealing a fresh password-key payload (which would
+ * silently downgrade the vault). In a release build `__DEV__` is undefined, the
+ * marker is never read, and the seal path below runs unchanged.
+ */
+export function devPqMigrationPayload(devBuild, stored) {
+  if (!devBuild) return null;
+  if (!stored || stored.vaultKeeperPqMigrationEnabled !== true) return null;
+  const payload = stored.vaultKeeperPqMigrationPayload;
+  return typeof payload === "string" && payload.length > 0 ? payload : null;
+}
+
+async function readDevPqMigrationSlot() {
+  try {
+    return await chrome.storage.local.get([
+      "vaultKeeperPqMigrationEnabled",
+      "vaultKeeperPqMigrationPayload"
+    ]);
+  } catch {
+    return null;
+  }
+}
+
 export async function uploadToIpfsFromExtension(password, opts = {}) {
   const noOpenTab = !!opts.noOpenTab;
   const forceOverwrite = !!opts.forceOverwrite;
@@ -1391,20 +1418,29 @@ export async function uploadToIpfsFromExtension(password, opts = {}) {
       if (pwd) {
         setCachedPassword(pwd);
       }
-      const salt = generateSaltArgon2();
-      const key = await deriveSyncPayloadKey(secretKey, pwd, salt);
+      // Dev-only: republish the payload the PQ migration panel prepared, as-is.
+      const devPayload = devPqMigrationPayload(
+        typeof __DEV__ !== "undefined" && !!__DEV__,
+        await readDevPqMigrationSlot()
+      );
+      if (devPayload) {
+        payloadStr = devPayload;
+      } else {
+        const salt = generateSaltArgon2();
+        const key = await deriveSyncPayloadKey(secretKey, pwd, salt);
 
 
-      const plaintext = serializeVault(parseVault(vaultJson));
-      const encrypted = encryptVault(plaintext, key);
-      payloadStr = JSON.stringify({
-        ciphertext: encrypted.ciphertext,
-        nonce: encrypted.nonce,
-        salt: bytesToHex(salt),
-        commitment: encrypted.commitment,
-        version: PAYLOAD_VERSION_CURRENT,
-        updatedAt: Date.now()
-      });
+        const plaintext = serializeVault(parseVault(vaultJson));
+        const encrypted = encryptVault(plaintext, key);
+        payloadStr = JSON.stringify({
+          ciphertext: encrypted.ciphertext,
+          nonce: encrypted.nonce,
+          salt: bytesToHex(salt),
+          commitment: encrypted.commitment,
+          version: PAYLOAD_VERSION_CURRENT,
+          updatedAt: Date.now()
+        });
+      }
     } catch (e) {
       const errMsg = (e?.message || String(e)).toLowerCase();
       logger.warn("[VK-bg] prep payload failed:", errMsg);
