@@ -75,9 +75,9 @@ import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { logger } from "@vaultkeepr/logger";
 import {
   PAYLOAD_VERSION_CURRENT,
-  MOBILE_MIN_PAYLOAD_VERSION,
-  MOBILE_MAX_PAYLOAD_VERSION } from
+  MOBILE_MIN_PAYLOAD_VERSION } from
 "@vaultkeepr/core";
+import { readPublishedPayload } from "./publishedPayload";
 export const SIGN_MESSAGE_PREFIX = "VaultKeepR:";
 
 
@@ -143,15 +143,14 @@ deriveKeyFn?: DeriveKeyFn)
     throw e;
   }
   LOG("Fetch OK, parse payload…");
-  const payload: PasswordPayload = JSON.parse(raw);
-  if (!payload.ciphertext || !payload.nonce || !payload.salt) {
+  const payload = readPublishedPayload(raw);
+  if (!payload.salt) {
     throw new Error("Format de payload invalide.");
   }
-
-  const version = payload.version ?? MOBILE_MIN_PAYLOAD_VERSION;
-  if (version < MOBILE_MIN_PAYLOAD_VERSION || version > MOBILE_MAX_PAYLOAD_VERSION) {
+  const version = payload.version;
+  if (version < MOBILE_MIN_PAYLOAD_VERSION) {
     throw new Error(
-      `Version de payload non supportée : ${version} (attendu entre ${MOBILE_MIN_PAYLOAD_VERSION} et ${MOBILE_MAX_PAYLOAD_VERSION}).`
+      `Version de payload non supportée : ${version} (attendu au moins ${MOBILE_MIN_PAYLOAD_VERSION}).`
     );
   }
   const salt = hexToBytes(payload.salt);

@@ -42,7 +42,7 @@
       "fallbackToCacheTimeout": 0
     },
     "ios": {
-      "buildNumber": "36",
+      "buildNumber": "37",
       "supportsTablet": true,
       "bundleIdentifier": "com.vaultkeeper.app",
       "associatedDomains": [

@@ -414,7 +414,12 @@ describe("cross-device E2E (P2-1)", () => {
     };
     const cid = `bafy-future-${Date.now()}`;
     (ipfs as any).store.set(cid, JSON.stringify(future));
-    await expect(bob.pullFromRemote(ipfs, cid, PASSWORD)).rejects.toThrow(/non supportée/i);
+    // A newer payload is an update request, not a corrupt vault: the version
+    // travels with the refusal so the screen can say what to do.
+    await expect(bob.pullFromRemote(ipfs, cid, PASSWORD)).rejects.toMatchObject({
+      code: "version-too-new",
+      payloadVersion: MOBILE_MAX_PAYLOAD_VERSION + 1
+    });
   }, 30_000);
 
   it("merge is commutative: merge(A,B,base) and merge(B,A,base) converge", () => {

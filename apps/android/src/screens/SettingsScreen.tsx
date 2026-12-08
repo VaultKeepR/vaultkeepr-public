@@ -1,6 +1,6 @@
 import { logger } from "@vaultkeepr/logger";
 import React, { useState, useEffect } from "react";
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -37,6 +37,54 @@ export default function SettingsScreen({ embedded }: SettingsScreenProps) {
   const isUnlocked = vault !== null;
 
   const [hasPasskey, setHasPasskey] = useState(false);
+  const [benchRunning, setBenchRunning] = useState(false);
+
+  /**
+   * Dev-only post-quantum benchmark: long-press the version line in a
+   * development build. Never reachable in a release build (`__DEV__` is false)
+   * and never called by product code.
+   */
+  const runPqBench = async () => {
+    if (benchRunning) return;
+    setBenchRunning(true);
+    try {
+      const { runPqHybridBench } = await import("@vaultkeepr/core");
+      const r = await runPqHybridBench({ iterations: 5 });
+      // Device benchmark numbers, dev builds only: one greppable line that
+      // shows up in Xcode, Metro and `adb logcat`. Nothing here touches the
+      // screenshot protection; the alert below stays the in-app view.
+      if (__DEV__) {
+        console.log(
+          "[pq-bench] " +
+          `platform=${Platform.OS} it=${r.iterations} ` +
+          `keygen=${r.keygenMs.toFixed(1)}ms ` +
+          `encaps=${r.encapsulateMs.toFixed(1)}ms ` +
+          `decaps=${r.decapsulateMs.toFixed(1)}ms ` +
+          `envelope-create=${r.envelopeCreateMs.toFixed(1)}ms ` +
+          `envelope-open=${r.envelopeOpenMs.toFixed(1)}ms ` +
+          `unlock=${r.unlockMs.toFixed(1)}ms ` +
+          `bytes=${r.envelopeBytes} b64=${r.envelopeBase64Chars}`
+        );
+      }
+      Alert.alert(
+        "PQ bench (dev)",
+        [
+        `iterations: ${r.iterations}`,
+        `ML-KEM keygen: ${r.keygenMs.toFixed(1)} ms`,
+        `encapsulate: ${r.encapsulateMs.toFixed(1)} ms`,
+        `decapsulate: ${r.decapsulateMs.toFixed(1)} ms`,
+        `hybrid envelope create: ${r.envelopeCreateMs.toFixed(1)} ms`,
+        `hybrid envelope open: ${r.envelopeOpenMs.toFixed(1)} ms`,
+        `unlock (derive + open): ${r.unlockMs.toFixed(1)} ms`,
+        `envelope: ${r.envelopeBytes} B / ${r.envelopeBase64Chars} b64 chars`
+        ].join("\n")
+      );
+    } catch (e: any) {
+      Alert.alert("PQ bench (dev)", e?.message || "failed");
+    } finally {
+      setBenchRunning(false);
+    }
+  };
 
   useEffect(() => {
 
@@ -275,7 +323,14 @@ export default function SettingsScreen({ embedded }: SettingsScreenProps) {
 
         <View style={s.aboutSection}>
           <Text style={s.aboutTitle}>VaultKeepR</Text>
-          <Text style={s.aboutVersion}>Version {Constants.expoConfig?.version ?? "1.8.1"}</Text>
+          <Text
+            style={s.aboutVersion}
+            suppressHighlighting
+            onLongPress={__DEV__ ? runPqBench : undefined}>
+            
+            Version {Constants.expoConfig?.version ?? "1.8.1"}
+            {benchRunning ? " (bench…)" : ""}
+          </Text>
           <TouchableOpacity
             onPress={() => Linking.openURL("https://vaultkeepr.xyz")}
             activeOpacity={0.7}

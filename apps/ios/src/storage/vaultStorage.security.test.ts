@@ -50,7 +50,37 @@ vi.mock("@vaultkeepr/core", () => ({
   generateSaltArgon2: (...args: any[]) => mockGenerateSalt(...args),
   parseVault: (...args: any[]) => mockParseVault(...args),
   serializeVault: (...args: any[]) => mockSerializeVault(...args),
-  createEmptyVault: (...args: any[]) => mockCreateEmptyVault(...args)
+  createEmptyVault: (...args: any[]) => mockCreateEmptyVault(...args),
+  // Envelope read path: these tests exercise the Argon2id payload shape, so the
+  // envelope branch must stay off, and a hybrid save must not happen in-process.
+  payloadUsesEnvelope: () => false,
+  openVaultPayloadOnMobile: () => {
+    throw new Error("unexpected envelope read in an Argon2id payload test");
+  },
+  openVaultPayloadMasterKey: () => {
+    throw new Error("unexpected envelope read in an Argon2id payload test");
+  },
+  resealVaultPayloadForMobile: () => {
+    throw new Error("unexpected envelope save in an Argon2id payload test");
+  },
+  // A brand new vault is created through this single entry point. These tests
+  // cover the Argon2id payload shape, so it must seal exactly like the previous
+  // inline encryption: with the password key, no envelope, version 2.
+  createVaultPayloadForMobile: (vaultJson: string, key: Uint8Array) => {
+    const encrypted = mockEncryptVault(vaultJson, key, {
+      wipeKeyAfterUse: false
+    });
+    return {
+      construction: "password-key",
+      masterKey: key,
+      payload: {
+        ciphertext: encrypted.ciphertext,
+        nonce: encrypted.nonce,
+        commitment: encrypted.commitment,
+        version: 2
+      }
+    };
+  }
 }));
 
 import {
