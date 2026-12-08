@@ -1,15 +1,21 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Keychain from "react-native-keychain";
 import {
-  encryptVault,
   decryptVault,
   deriveKeyFromPasswordArgon2,
   generateSaltArgon2,
   parseVault,
   serializeVault,
   createEmptyVault,
+  openVaultPayloadOnMobile,
+  openVaultPayloadMasterKey,
+  payloadUsesEnvelope,
+  resealVaultPayloadForMobile,
+  createVaultPayloadForMobile,
   type Vault,
-  type EncryptedVault } from
+  type EncryptedVault,
+  type KeyEnvelope,
+  type VaultPayload } from
 "@vaultkeepr/core";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { biometricKeyStore, biometricKeyStoreOrNull } from "./biometricKeyStore";
@@ -27,6 +33,23 @@ export interface StoredPayload {
   saltHex: string;
   commitment?: string;
   version: number;
+  /**
+   * Present when the payload came from a client that seals the master key in an
+   * envelope (web, extension, CLI). `saltHex` then carries the Argon2id salt the
+   * envelope is opened with, and the envelope label decides the construction.
+   */
+  envelope?: KeyEnvelope;
+}
+
+/** The stored blob as the core read path expects a payload. */
+function storedPayloadAsPayload(payload: StoredPayload): VaultPayload {
+  return {
+    ciphertext: payload.ciphertext,
+    nonce: payload.nonce,
+    envelope: payload.envelope!,
+    commitment: payload.commitment,
+    version: payload.version
+  };
 }
 
 export type DeriveKeyPasswordFn = (
@@ -111,6 +134,20 @@ deriveKeyFn?: DeriveKeyPasswordFn)
   if (!payload.ciphertext || !payload.nonce || !payload.saltHex) throw new Error(_localeStrings.invalidVaultFormat);
   const salt = hexToBytes(payload.saltHex);
   const deriveFn = deriveKeyFn ?? deriveKeyFromPasswordArgon2;
+  if (payloadUsesEnvelope(payload)) {
+    // Envelope payload: the label picks the construction (secp256k1 or hybrid),
+    // the password and the salt give the key material it is sealed to.
+    const unlocked = await openVaultPayloadOnMobile(
+      raw,
+      password,
+      payload.saltHex,
+      async (pwd, saltBytes) => deriveFn(pwd, saltBytes)
+    );
+    _cachedSalt = salt;
+    _cachedKey = unlocked.passwordKey;
+    _resetKeyCacheTimer();
+    return unlocked.vault;
+  }
   const key = await deriveFn(password, salt);
   const encrypted: EncryptedVault = {
     ciphertext: payload.ciphertext,
@@ -132,6 +169,26 @@ export async function loadVaultWithKey(key: Uint8Array): Promise<Vault> {
   const payload: StoredPayload = JSON.parse(raw);
   if (!payload.ciphertext || !payload.nonce || !payload.saltHex) throw new Error(_localeStrings.invalidVaultFormat);
   const salt = hexToBytes(payload.saltHex);
+  if (payloadUsesEnvelope(payload)) {
+    const masterKey = openVaultPayloadMasterKey(storedPayloadAsPayload(payload), {
+      secp256k1PrivateKeyHex: bytesToHex(key),
+      hybridMasterMaterial: key
+    });
+    const plaintextEnvelope = decryptVault(
+      {
+        ciphertext: payload.ciphertext,
+        nonce: payload.nonce,
+        commitment: payload.commitment,
+        version: payload.version
+      },
+      masterKey,
+      { wipeKeyAfterUse: false }
+    );
+    _cachedSalt = salt;
+    _cachedKey = key;
+    _resetKeyCacheTimer();
+    return parseVault(plaintextEnvelope as string);
+  }
   const encrypted: EncryptedVault = {
     ciphertext: payload.ciphertext,
     nonce: payload.nonce,
@@ -331,15 +388,12 @@ deriveKeyFn?: DeriveKeyPasswordFn)
 : Promise<void> {
   let salt: Uint8Array;
   let key: Uint8Array;
+  const existingRaw = await AsyncStorage.getItem(STORAGE_KEY);
 
   if (_cachedSalt && _cachedKey) {
     salt = _cachedSalt;
     key = _cachedKey;
   } else {
-
-
-
-    const existingRaw = await AsyncStorage.getItem(STORAGE_KEY);
     if (existingRaw) {
       try {
         const existing: StoredPayload = JSON.parse(existingRaw);
@@ -361,13 +415,50 @@ deriveKeyFn?: DeriveKeyPasswordFn)
   }
 
   const plaintext = serializeVault(vault);
-  const encrypted = encryptVault(plaintext, key, { wipeKeyAfterUse: false });
+
+  // A vault that was opened through an envelope is written back in the same
+  // construction: mobile never upgrades one on its own, and a hybrid save is
+  // refused while the write flag is off.
+  if (existingRaw) {
+    let existing: StoredPayload | null = null;
+    try {
+      existing = JSON.parse(existingRaw) as StoredPayload;
+    } catch {
+      existing = null;
+    }
+    if (existing && payloadUsesEnvelope(existing)) {
+      const resaved = resealVaultPayloadForMobile(
+        plaintext,
+        storedPayloadAsPayload(existing),
+        key
+      );
+      const resealed: StoredPayload = {
+        ciphertext: resaved.payload.ciphertext,
+        nonce: resaved.payload.nonce,
+        saltHex: bytesToHex(salt),
+        commitment: resaved.payload.commitment,
+        version: resaved.payload.version,
+        envelope: resaved.payload.envelope
+      };
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(resealed));
+      return;
+    }
+  }
+
+  // A brand new vault follows the build: a development build with the hybrid
+  // write flag on seals it with the hybrid envelope, every other case keeps the
+  // password-key form the apps have always written. A vault that already exists
+  // without an envelope is never upgraded here: it is re-sealed as it was.
+  const written = createVaultPayloadForMobile(plaintext, key, {
+    mode: existingRaw ? "password-key" : "auto"
+  });
   const payload: StoredPayload = {
-    ciphertext: encrypted.ciphertext,
-    nonce: encrypted.nonce,
+    ciphertext: written.payload.ciphertext,
+    nonce: written.payload.nonce,
     saltHex: bytesToHex(salt),
-    commitment: encrypted.commitment,
-    version: 2
+    commitment: written.payload.commitment,
+    version: written.payload.version,
+    envelope: written.payload.envelope
   };
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
 

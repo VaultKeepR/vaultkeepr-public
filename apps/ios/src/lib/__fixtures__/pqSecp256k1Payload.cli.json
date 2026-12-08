@@ -1,0 +1,20 @@
+{
+  "note": "Produced by @vaultkeepr/core with mode secp256k1-envelope: a pre-hybrid vault, as web and CLI wrote it before Step 2b.",
+  "origin": "core createVaultPayloadForMobile({ mode: 'secp256k1-envelope' })",
+  "password": "pq-selftest-fixture-2026-12-04",
+  "saltHex": "f9d9cbba923601fbfc5105b50ff23e28",
+  "payload": {
+    "ciphertext": "20023e5fa8af3ea112384f8295182bf430739b6d04396989e4f8b8c8655834c18b6958baf9498cffa003b26b04e6cdcee585f420831500b2ac01e33b5caec0cf241d1396139d86c7634ec8dde6ad4dfc9c2d0d7cbc3a37f3a8b7fd8237278ad860973cd06cc494601cf3cdf86dad965e6bb0fe5e3e6e22e02e35db488a993793938ee69b1263cfb0cbaf53641dcc7defec53471cbe0134f5e0ba043dd1662fc97703e090e4f64081f83161e3c5a4fc14609fbe56c73b2a6d81f83dac1f5b8680bd1dc133cee2f23497bb0e2643dd859b0aa160654242ca1445c94c49da35a4638011b9fd928184d074875f99b44d37b55216175f7e8e998c872014e861e50d457bf60fdc833b28d7c2b93f475cc54cfe31a4959422d14ee2075fb2456d748863f661f29387560827cd",
+    "nonce": "18903036014c059b711ecc176e6a436659fe696fd83dd27f",
+    "envelope": {
+      "v": 2,
+      "alg": "secp256k1-ecdh-hkdf-sha256-xchacha20poly1305",
+      "ephemeralPublicKey": "048c5451d742be99ab69dddab6c3aa0b5e8a89ac36903ee296c2290b294958d69b9a065c8b1bdf1fb81f515ad9262d07bf7cc2d6f41399ef4b1d70b538ae4b8e0f",
+      "ciphertext": "0b211c93a033c7d5900c5dbe88a3126c64bab8b68ca01159c8765f9c990a91dcb5b844d741bcaeef7b2f6f55f0a84e13",
+      "nonce": "7d2c283c973ae959b459660c66a211926796bba2b08ed780"
+    },
+    "commitment": "3d7ee4c37378427ab1165eb7cfe187cc17250dcdb74bf898ed507479b5a4db8b",
+    "version": 2,
+    "saltHex": "f9d9cbba923601fbfc5105b50ff23e28"
+  }
+}
