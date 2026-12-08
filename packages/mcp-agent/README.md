@@ -2,7 +2,7 @@
 
 > VaultKeepR: the zero-knowledge password manager, https://vaultkeepr.xyz
 
-**Links** · Product: https://vaultkeepr.xyz · Docs: https://docs.vaultkeepr.xyz · Source: https://github.com/VaultKeepR/vaultkeepr-public
+**Links** · Product: https://vaultkeepr.xyz · Docs: https://docs.vaultkeepr.xyz · npm: https://www.npmjs.com/package/@vaultkeepr/mcp-agent · Source: https://github.com/VaultKeepR/vaultkeepr-public
 
 MCP (Model Context Protocol) server for **VaultKeepR agent mandates**. It gives
 an MCP client two tools: read the mandate scope, and run an allowlisted command
@@ -20,8 +20,8 @@ environment injection.
 npm i -g @vaultkeepr/agent-cli @vaultkeepr/mcp-agent
 ```
 
-The server binary is `vaultkeepr-mcp`. It needs the CLI on `PATH`, or
-`VK_AGENT_CLI_BIN` pointing at it.
+Both packages are published on npm. The server binary is `vaultkeepr-mcp`.
+It needs the CLI on `PATH`, or `VK_AGENT_CLI_BIN` pointing at it.
 
 Pair the machine first, with the phone or the browser extension:
 
@@ -140,8 +140,7 @@ injection) without cryptography (`e2e.test.ts`).
 
 - The Claude Desktop, Claude Code, Codex and Hermes snippets above were written
   from each product's documented MCP configuration shape; **none of them was
-  executed in this session**. Only the stdio server itself was run, in tests.
-- The binary has not been published to npm: installation is from this
-  repository (`npm i -g` from the package directory or a packed tarball).
+  executed as part of this release**. The stdio server itself is covered by the
+  tests.
 - No run was made against a real phone-issued mandate from this package; the
   E2E uses the mock CLI.

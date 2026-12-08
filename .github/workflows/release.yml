@@ -16,14 +16,19 @@ env:
   # Excludes alias (private), cloud and ocr-native (app-level, no npm payload).
   # Used by the dry-run validation and the provenance attestation: every package
   # listed here must stay packagable, whether or not the current release ships it.
-  PUBLISH_PACKAGES: "agent-cli cli core i18n ipfs legacy logger premium recovery sentry smart-account sync ui wallet-messages"
+  PUBLISH_PACKAGES: "agent-cli cli core i18n ipfs legacy logger mcp-agent premium recovery sentry smart-account sync ui wallet-messages"
   # The package set a v* tag actually publishes, in dependency order: a package
   # must come after every @vaultkeepr dependency it declares, because the exact
   # version pin written by `pnpm publish` must already be on the registry.
   # Publishing only this explicit set keeps a tag from shipping unrelated
   # locally-bumped versions that happen to be absent from npm. Update it per
-  # release (core -> logger -> ipfs/sync -> cli/agent-cli -> agent-http).
-  RELEASE_PACKAGES: "core sync cli agent-cli"
+  # release, in dependency order:
+  #   premium -> core -> sync/recovery/agent-cli -> legacy -> cli -> mcp-agent
+  # premium has no @vaultkeepr dependency and legacy pins it; core precedes every
+  # package that imports it; cli also needs sync; mcp-agent spawns the
+  # vaultkeepr-agent binary at runtime, so it ships last. logger and ipfs are
+  # already published and are not part of the set.
+  RELEASE_PACKAGES: "premium core sync recovery agent-cli legacy cli mcp-agent"
 
 jobs:
   pack-validate:
@@ -76,18 +81,52 @@ jobs:
       - run: pnpm build
       - name: Publish the release set to npmjs.org
         run: |
-          set -e
+          set -euo pipefail
+          REGISTRY="https://registry.npmjs.org"
+          enc() { printf '%s' "${1//\//%2F}"; }
+          status() { curl -s -o /dev/null -w '%{http_code}' "$REGISTRY/$(enc "$1")/$2"; }
+          meta() { curl -fsSL "$REGISTRY/$(enc "$1")/$2" 2>/dev/null || true; }
+          integrity() { printf 'sha512-%s' "$(openssl dgst -sha512 -binary "$1" | base64 -w0)"; }
+          fail() { echo "::error::$*" >&2; exit 1; }
+
           for pkg in $RELEASE_PACKAGES; do
+            dir="packages/$pkg"
             name="@vaultkeepr/$pkg"
-            # Per-package version: reading only core's version made the skip-check
-            # probe <pkg>@<core-version>, so packages still on an older local
-            # version were "not found" on the registry and re-published → E403.
-            VERSION=$(node -p "require('./packages/$pkg/package.json').version")
-            if npm view "$name@$VERSION" version >/dev/null 2>&1; then
-              echo "$name@$VERSION already on npmjs.org — skipping"
+            # Read this package's own version, never another package's.
+            version=$(node -p "require('./$dir/package.json').version")
+            tmp=$(mktemp -d)
+            (cd "$dir" && pnpm pack --pack-destination "$tmp" >/dev/null)
+            tgz=$(ls "$tmp"/*.tgz)
+
+            # Dependency guard: a consumer installs the packed manifest, where
+            # pnpm rewrites workspace:* to the exact local version. Refuse to
+            # publish while a @vaultkeepr dependency at that exact version is not
+            # visible on the registry yet. A leftover workspace range is fatal.
+            while IFS=' ' read -r dep range; do
+              [ -n "${dep:-}" ] || continue
+              case "$range" in *"*"*) fail "$name@$version still declares a workspace range for $dep ($range)";; esac
+              [ "$(status "$dep" "$range")" = "200" ] || fail "$name@$version needs $dep@$range on the registry first; refusing to publish"
+            done < <(tar -xzOf "$tgz" package/package.json | node -e '
+              let s = "";
+              process.stdin.on("data", (d) => (s += d)).on("end", () => {
+                const p = JSON.parse(s);
+                const all = { ...p.dependencies, ...p.peerDependencies, ...p.optionalDependencies };
+                for (const [k, v] of Object.entries(all)) if (k.startsWith("@vaultkeepr/")) console.log(`${k} ${v}`);
+              });')
+
+            # Retry/recovery: a version already on the registry is skipped only
+            # when its integrity matches the tarball this job would push. A
+            # mismatch means the version exists with different content: fail
+            # loudly, because retrying cannot fix it; the version must be bumped.
+            if [ "$(status "$name" "$version")" = "200" ]; then
+              published=$(meta "$name" "$version" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write((j.dist&&j.dist.integrity)||"")})')
+              expected=$(integrity "$tgz")
+              [ "$published" = "$expected" ] || fail "$name@$version already exists on npmjs.org with different content (published $published, local $expected); bump the version instead of retrying"
+              echo "$name@$version already on npmjs.org with the expected integrity — skipping"
             else
-              (cd "packages/$pkg" && pnpm publish --no-git-checks --access public --provenance)
+              (cd "$dir" && pnpm publish --no-git-checks --access public --provenance)
             fi
+            rm -rf "$tmp"
           done
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
