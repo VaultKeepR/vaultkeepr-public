@@ -9,6 +9,17 @@ export {
   normalizeSignatureForKdf,
   generateSaltArgon2 } from
 "./kdf-argon2";
+export * from "./cryptoAgility";
+export * from "./pq/base64";
+export * from "./pq/hybrid";
+export * from "./pq/hybridEnvelope";
+export * from "./pq/hybridPayload";
+export * from "./pq/flags";
+export * from "./pq/unlock";
+export * from "./pq/mobileUnlock";
+export * from "./pq/publishedPayload";
+export * from "./pq/mobileMigration";
+export * from "./pq/migrationTool";
 export * from "./envelope";
 export * from "./vault";
 export * from "./payload";
