@@ -3,7 +3,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "VaultKeepR agent CLI: receives an agent mandate from the phone and reads the entries it scopes.",
   "homepage": "https://vaultkeepr.xyz",
   "repository": {
