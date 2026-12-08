@@ -14,7 +14,16 @@ permissions:
 env:
   # Workspace packages published to the npm registry (@vaultkeepr scope).
   # Excludes alias (private), cloud and ocr-native (app-level, no npm payload).
-  PUBLISH_PACKAGES: "core i18n ipfs legacy logger premium recovery sentry smart-account sync ui wallet-messages"
+  # Used by the dry-run validation and the provenance attestation: every package
+  # listed here must stay packagable, whether or not the current release ships it.
+  PUBLISH_PACKAGES: "agent-cli cli core i18n ipfs legacy logger premium recovery sentry smart-account sync ui wallet-messages"
+  # The package set a v* tag actually publishes, in dependency order: a package
+  # must come after every @vaultkeepr dependency it declares, because the exact
+  # version pin written by `pnpm publish` must already be on the registry.
+  # Publishing only this explicit set keeps a tag from shipping unrelated
+  # locally-bumped versions that happen to be absent from npm. Update it per
+  # release (core -> logger -> ipfs/sync -> cli/agent-cli -> agent-http).
+  RELEASE_PACKAGES: "core sync cli agent-cli"
 
 jobs:
   pack-validate:
@@ -65,10 +74,10 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm build
-      - name: Publish workspace packages to npmjs.org
+      - name: Publish the release set to npmjs.org
         run: |
           set -e
-          for pkg in $PUBLISH_PACKAGES; do
+          for pkg in $RELEASE_PACKAGES; do
             name="@vaultkeepr/$pkg"
             # Per-package version: reading only core's version made the skip-check
             # probe <pkg>@<core-version>, so packages still on an older local
