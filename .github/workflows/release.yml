@@ -250,7 +250,12 @@ jobs:
                     console.error("unreadable registry metadata: " + e.message);
                     process.exit(1);
                   }
-                  const v = j.versions && j.versions[process.argv[2]];
+                  const ver = process.argv[2];
+                  // The version endpoint answers with the version document
+                  // itself; a full packument (with .versions) is accepted too.
+                  let v = null;
+                  if (j && j.versions) v = j.versions[ver];
+                  else if (j && j.version === ver) v = j;
                   if (!v) process.exit(2);
                   process.stdout.write((v.dist && v.dist.integrity) || "");
                 ' "$body" "$version") || fail "registry metadata for $name@$version is unreadable or lacks that version"
