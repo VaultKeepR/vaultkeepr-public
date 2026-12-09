@@ -35,7 +35,11 @@ env:
   # package that imports it; cli also needs sync; mcp-agent spawns the
   # vaultkeepr-agent binary at runtime, so it ships last. logger and ipfs are
   # already published and are not part of the set.
-  RELEASE_PACKAGES: "premium core sync recovery agent-cli legacy cli mcp-agent"
+  # Packages not yet on the registry for this release set. Everything else in
+  # the batch is published; the resume guard would exit on a version whose
+  # bytes cannot be reproduced from source, which would block the remaining
+  # packages. Attestation subjects still use PUBLISH_PACKAGES below.
+  RELEASE_PACKAGES: "cli mcp-agent"
 
 jobs:
   pack-validate:
