@@ -127,8 +127,12 @@ consent.
 
 The GitHub Releases of this repository carry **SDK artifacts only**. The
 `@vaultkeepr/*` packages are built and published by GitHub Actions from this
-repository. The client apps (web, browser extension, iOS and Android) are out of
-scope for this repository and are not attached to its releases.
+repository. The browser extension and the iOS and Android app sources also live
+in this repository under `apps/`, and they are covered by the Scope section
+above. Their binaries (APK, IPA and extension archives) are not attached to
+releases here: clients are distributed through the stores and their own release
+channels. The hosted web app, the backend API and the enterprise server are in a
+private repository.
 
 ### Verify the SDK build provenance
 
@@ -147,4 +151,5 @@ gh attestation verify vaultkeepr-core-<version>.tgz --repo VaultKeepR/vaultkeepr
 ```
 
 **Scope, stated plainly:** this attestation covers the npm SDK tarballs built by
-the release workflow. No other artifact is published from this repository.
+the release workflow. No client binary is published from this repository's
+releases.
