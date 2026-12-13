@@ -73,6 +73,16 @@ function bytesToHex(bytes: Uint8Array): string {
   join("");
 }
 
+/** Hex PRF output, or undefined when the authenticator did not evaluate it. */
+function readPrfKeyHex(
+cred: PublicKeyCredential | null)
+: string | undefined {
+  if (!cred) return undefined;
+  const first = cred.getClientExtensionResults()?.prf?.results?.first;
+  if (!first) return undefined;
+  return bytesToHex(new Uint8Array(first as ArrayBuffer));
+}
+
 export async function enrollPrfPasskey(
 opts: PrfEnrollOptions = {})
 : Promise<PrfEnrollResult> {
@@ -146,6 +156,44 @@ opts: PrfEnrollOptions = {})
 
   const rawId = new Uint8Array(credential.rawId);
   const credentialId = base64UrlEncode(rawId);
+
+  // The background seals the cached vault password for this credential, so it needs this
+  // credential's PRF output. Chrome usually returns it only on get().
+  let prfKey = readPrfKeyHex(credential);
+  if (!prfKey) {
+    try {
+      const assertion = (await navigator.credentials.get({
+        publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          allowCredentials: [
+          { id: credential.rawId, type: "public-key", transports: ["internal"] }],
+
+          userVerification: "required",
+          timeout: 60000,
+          extensions: {
+            prf: { eval: { first: prfSalt } }
+          } as Record<string, unknown>
+        }
+      })) as PublicKeyCredential | null;
+      prfKey = readPrfKeyHex(assertion);
+    } catch (e) {
+      const err = e as Error;
+      if (err?.name === "NotAllowedError") {
+        return { ok: false, error: "Cancelled" };
+      }
+      return {
+        ok: false,
+        error: err?.message || "Passkey PRF evaluation failed"
+      };
+    }
+  }
+  if (!prfKey) {
+    return {
+      ok: false,
+      error: "Your device did not return the PRF output required to secure the vault."
+    };
+  }
+
   const saltHex = opts.prfSaltHex || bytesToHex(prfSalt);
   const deviceName = detectDeviceName(navigator.userAgent);
 
@@ -157,6 +205,7 @@ opts: PrfEnrollOptions = {})
   const result = (await sendMessage({
     type: "PASSKEY_PRF_ENROLL",
     credentialId,
+    prfKey,
     prfSalt: saltHex,
     authenticatorType: "platform",
     deviceName

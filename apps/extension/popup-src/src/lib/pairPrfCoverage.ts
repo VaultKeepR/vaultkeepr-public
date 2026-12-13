@@ -1,4 +1,5 @@
 import { isPrfEncryptedBlob } from "../../../lib/prf-password-crypto.js";
+import { envelopeKid } from "../../../lib/prf-password-envelopes.js";
 
 export interface PrfCredentialRecord {
   credentialId?: string;
@@ -67,7 +68,10 @@ export interface PairPrfCoverageResult {
  * through to the (3) approximation.
  *
  * payloadAuthType is accepted and normalized but NOT used by the predicate.
- * Only credentials[0] is inspected: PASSKEY_PRF_UNLOCK uses creds[0].
+ * The blob's own credential id selects which record is inspected. A v1 blob without a
+ * kid, or records without a matching credential, fall back to "any record whose
+ * passwordHash matches" so a profile with several passkeys is not judged from the
+ * first entry of the list.
  */
 
 export function evaluatePairPrfCoverage(
@@ -106,18 +110,25 @@ export function evaluatePairPrfCoverage(
     };
   }
 
-  const enrolledHash =
-    typeof input.credentials[0]?.passwordHash === "string"
-      ? input.credentials[0].passwordHash.toLowerCase()
-      : "";
+  const blobKid = envelopeKid(blob);
+  const kidRecord = blobKid
+    ? credentials.find((record) => record?.credentialId === blobKid)
+    : undefined;
+  const hashRecords = kidRecord ? [kidRecord] : credentials;
+  const enrolledHashes = hashRecords
+    .map((record) =>
+      typeof record?.passwordHash === "string"
+        ? record.passwordHash.toLowerCase()
+        : ""
+    )
+    .filter((hash) => hash.length > 0);
   if (
     input.payloadPasswordHash &&
-    enrolledHash &&
-    input.payloadPasswordHash.toLowerCase() === enrolledHash
+    enrolledHashes.includes(input.payloadPasswordHash.toLowerCase())
   ) {
     return { covered: true, verdict: "covered-exact-password-hash", approximate: false };
   }
-  if (input.payloadPasswordHash && enrolledHash) {
+  if (input.payloadPasswordHash && enrolledHashes.length > 0) {
     return {
       covered: false,
       verdict: "not-covered-password-hash-mismatch",

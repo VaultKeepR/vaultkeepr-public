@@ -93,7 +93,9 @@ export function usePrfUnlock({ onUnlocked }: UsePrfUnlockOptions = {}) {
 
       const result = (await sendMessage({
         type: "PASSKEY_PRF_UNLOCK",
-        prfKey
+        prfKey,
+        // The background opens only the envelope sealed for this credential.
+        credentialId: assertion.id
       })) as {ok: boolean;error?: string;entries?: VaultEntry[];};
 
       if (result?.ok) {

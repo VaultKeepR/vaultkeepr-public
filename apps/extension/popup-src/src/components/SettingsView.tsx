@@ -2091,6 +2091,35 @@ function PasskeyEnrollmentRow() {
 
       const saltHex = Array.from(prfSalt).map((b) => b.toString(16).padStart(2, "0")).join("");
 
+      // This credential's PRF output is what seals the cached vault password for it.
+      // Chrome usually returns it only on get().
+      const readEnrollPrfKey = (cred: PublicKeyCredential | null): string | undefined => {
+        const first = cred?.getClientExtensionResults()?.prf?.results?.first;
+        if (!first) return undefined;
+        return Array.from(new Uint8Array(first as ArrayBuffer)).
+        map((b) => b.toString(16).padStart(2, "0")).
+        join("");
+      };
+      let prfKey = readEnrollPrfKey(credential);
+      if (!prfKey) {
+        const assertion = (await navigator.credentials.get({
+          publicKey: {
+            challenge: crypto.getRandomValues(new Uint8Array(32)),
+            allowCredentials: [
+            { id: credential.rawId, type: "public-key", transports: ["internal"] }],
+
+            userVerification: "required",
+            timeout: 60000,
+            extensions: { prf: { eval: { first: prfSalt } } }
+          }
+        })) as PublicKeyCredential | null;
+        prfKey = readEnrollPrfKey(assertion);
+      }
+      if (!prfKey) {
+        setEnrollError(t("passkey.notSupported"));
+        return;
+      }
+
       const ua = navigator.userAgent.toLowerCase();
       let deviceName = t("passkey.securityKey");
       if (ua.includes("mac")) deviceName = t("passkey.touchId");else
@@ -2101,6 +2130,7 @@ function PasskeyEnrollmentRow() {
       const result = (await sendMessage({
         type: "PASSKEY_PRF_ENROLL",
         credentialId,
+        prfKey,
         prfSalt: saltHex,
         authenticatorType: "platform",
         deviceName
