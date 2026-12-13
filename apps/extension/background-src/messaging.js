@@ -1025,6 +1025,9 @@ export function setupMessageHandlers() {
           "vaultKeeperPrfCredentials",
           "vaultKeeperPrfCachedEntries",
           "vaultKeeperPrfCachedPassword",
+          // Per-credential PRF envelopes (see lib/prf-password-envelopes.js): stale
+          // envelopes must not survive a vault reset.
+          "vaultKeeperPrfPasswordEnvelopes",
           "vaultKeeperWcSession",
           "vaultKeeperWcUri",
           "vaultKeeperWcFragmentTxUri",
@@ -1108,6 +1111,7 @@ export function setupMessageHandlers() {
             "vaultKeeperPrfCredentials",
             "vaultKeeperPrfCachedEntries",
             "vaultKeeperPrfCachedPassword",
+            "vaultKeeperPrfPasswordEnvelopes",
             "vaultKeeperWcSession",
             "vaultKeeperWcUri",
             "vaultKeeperWcFragmentTxUri",

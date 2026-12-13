@@ -26,6 +26,13 @@ import {
   decryptPasswordFromPrf,
   encryptPasswordForPrf } from
 "../../lib/prf-password-crypto.js";
+import {
+  PRF_ENVELOPES_STORAGE_KEY,
+  sanitizeEnvelopeMap,
+  upsertEnvelope,
+  removeEnvelope,
+  resolvePrfCachedPassword } from
+"../../lib/prf-password-envelopes.js";
 import { scheduleIpfsUpload, pollCidAndSyncFromTab, scheduleBackupFromSession, saveLocalBackup } from "../vault-sync.js";
 import { getLocalBackupBlob, setCachedPassword, getCachedPasswordAsync, getStoredSecretKey, appendPendingOp, getPendingOps, clearPendingOps } from "../storage.js";
 import { withVaultWriteLock } from "../vault-write-lock.js";
@@ -40,6 +47,144 @@ import { logger } from "@vaultkeepr/logger";
 
 
 
+
+const PRF_ENVELOPE_MISMATCH_ERROR =
+"No stored PRF password envelope matches this passkey. Unlock once with your master password, then re-enroll the passkey in Settings.";
+
+/*
+ * Per-credential PRF envelopes. A cached password can only be sealed for the credential
+ * whose PRF output opens the vault, so each enrolled passkey gets its own envelope. The
+ * legacy single blob is kept readable and is still updated for older readers.
+ */
+async function getPrfEnvelopeMap() {
+  try {
+    const stored = await chrome.storage.local.get(
+      PRF_ENVELOPES_STORAGE_KEY
+    );
+    return sanitizeEnvelopeMap(stored?.[PRF_ENVELOPES_STORAGE_KEY]);
+  } catch {
+    return {};
+  }
+}
+
+async function savePrfEnvelope(credentialId, blob) {
+  if (!credentialId || !isPrfEncryptedBlob(blob)) return;
+  const map = upsertEnvelope(
+    await getPrfEnvelopeMap(),
+    credentialId,
+    blob
+  );
+  await chrome.storage.local.
+  set({ [PRF_ENVELOPES_STORAGE_KEY]: map }).
+  catch(() => {});
+}
+
+/**
+ * Seal a known plaintext vault password for one credential, verify the envelope opens
+ * again, then persist it. Returns the plaintext so callers keep their old flow.
+ */
+async function sealPrfCachedPassword(password, prfKey, credentialId) {
+  const encrypted = await encryptPasswordForPrf(
+    password,
+    prfKey,
+    credentialId
+  );
+  const check = await decryptPasswordFromPrf(
+    encrypted,
+    prfKey,
+    credentialId
+  );
+  if (check !== password) {
+    throw new Error("PRF password envelope self-check failed");
+  }
+  await savePrfEnvelope(credentialId, encrypted);
+  await chrome.storage.local.
+  set({ vaultKeeperPrfCachedPassword: encrypted }).
+  catch(() => {});
+  await chrome.storage.session.
+  set({ vaultKeeperPrfCachedPassword: encrypted }).
+  catch(() => {});
+  return password;
+}
+
+/**
+ * Resolve the cached vault password with the PRF output of the credential the user
+ * actually used. `sealed` tells the caller whether a decryption already proved the
+ * password, so no extra sealing is needed.
+ */
+async function resolveUnlockedPasswordFromPrf(prfKey, credentialId) {
+  const envelopes = await getPrfEnvelopeMap();
+  const legacyCandidates = [];
+  let plaintextCached = null;
+
+  const sessionPw = await chrome.storage.session.get(
+    "vaultKeeperPrfCachedPassword"
+  );
+  const sessionValue = sessionPw?.vaultKeeperPrfCachedPassword;
+  if (isPrfEncryptedBlob(sessionValue)) {
+    legacyCandidates.push(sessionValue);
+  } else if (typeof sessionValue === "string" && sessionValue) {
+    plaintextCached = sessionValue;
+  }
+
+  if (legacyCandidates.length === 0 && !plaintextCached) {
+    const localPw = await chrome.storage.local.get(
+      "vaultKeeperPrfCachedPassword"
+    );
+    const localValue = localPw?.vaultKeeperPrfCachedPassword;
+    if (isPrfEncryptedBlob(localValue)) {
+      legacyCandidates.push(localValue);
+      await chrome.storage.session.
+      set({ vaultKeeperPrfCachedPassword: localValue }).
+      catch(() => {});
+    } else if (typeof localValue === "string" && localValue) {
+      plaintextCached = localValue;
+    }
+  }
+
+  const resolved = await resolvePrfCachedPassword({
+    envelopes,
+    legacyCandidates,
+    prfKey,
+    credentialId
+  });
+
+  if (resolved.password) {
+    if (resolved.kid && resolved.blob) {
+      await savePrfEnvelope(resolved.kid, resolved.blob);
+    }
+    return {
+      password: resolved.password,
+      kid: resolved.kid,
+      sealed: true,
+      attempted: resolved.attempted
+    };
+  }
+
+  if (plaintextCached) {
+    // A plaintext password in the session already unlocked this vault; re-seal it for
+    // the presented credential instead of failing on stored envelopes.
+    return {
+      password: plaintextCached,
+      kid: null,
+      sealed: false,
+      attempted: resolved.attempted
+    };
+  }
+
+  if (resolved.attempted > 0) {
+    // Stored material exists and none of it opens with this PRF output: fail closed
+    // instead of unlocking on the cached entry list alone.
+    return {
+      password: null,
+      kid: null,
+      sealed: false,
+      attempted: resolved.attempted
+    };
+  }
+
+  return { password: null, kid: null, sealed: false, attempted: 0 };
+}
 
 async function syncFromIpfsAfterPrfUnlock(timeoutMs = 6000) {
   try {
@@ -555,6 +700,20 @@ export function registerPasskeyHandlers(dispatch) {
           return;
         }
 
+        // An envelope sealed without the credential's PRF output is unopenable, and it used
+        // to overwrite the working cache of every other passkey. Refuse instead.
+        if (
+        typeof message.prfKey !== "string" ||
+        message.prfKey.length === 0)
+        {
+          sendResponse({
+            ok: false,
+            error:
+            "Passkey enrollment requires this passkey's PRF output. Unlock the vault, then retry the enrollment."
+          });
+          return;
+        }
+
         const existing =
         (await chrome.storage.local.get("vaultKeeperPrfCredentials")).
         vaultKeeperPrfCredentials || [];
@@ -595,6 +754,21 @@ export function registerPasskeyHandlers(dispatch) {
           message.prfKey,
           credentialId
         );
+        const enrollCheck = await decryptPasswordFromPrf(
+          encryptedPwd,
+          message.prfKey,
+          credentialId
+        );
+        if (enrollCheck !== cachedPassword) {
+          sendResponse({
+            ok: false,
+            error: "PRF password envelope self-check failed"
+          });
+          return;
+        }
+        // One envelope per credential: enrolling a second passkey must never re-seal or
+        // replace the envelope the existing passkey unlocks with.
+        await savePrfEnvelope(credentialId, encryptedPwd);
         await chrome.storage.session.set({
           vaultKeeperPrfCachedEntries: entriesToCache,
           vaultKeeperPrfCachedPassword: encryptedPwd
@@ -602,6 +776,14 @@ export function registerPasskeyHandlers(dispatch) {
         await chrome.storage.local.
         set({ vaultKeeperPrfCachedPassword: encryptedPwd }).
         catch(() => {});
+        // The unlock path after a browser reload reads the cached entry list from local
+        // storage. Seeding it here keeps a freshly enrolled passkey usable after reload
+        // even before the next password unlock.
+        if (entriesToCache.length > 0) {
+          await chrome.storage.local.
+          set({ vaultKeeperPrfCachedEntries: entriesToCache }).
+          catch(() => {});
+        }
         logger.debug(
           `[VK-bg] PRF credential enrolled + ${entriesToCache.length} entries cached (with password)`
         );
@@ -662,6 +844,7 @@ export function registerPasskeyHandlers(dispatch) {
         prfKey,
         credentialId
       );
+      await savePrfEnvelope(credentialId, encPwd);
       await chrome.storage.local.
       set({ vaultKeeperPrfCachedPassword: encPwd }).
       catch(() => {});
@@ -732,7 +915,28 @@ export function registerPasskeyHandlers(dispatch) {
           return;
         }
 
-        const cred = creds[0];
+        // Select the credential the user actually authenticated with. Never fall back to
+        // the first entry of the list: the envelope must belong to the presented passkey.
+        const presentedCredentialId =
+        typeof message.credentialId === "string" && message.credentialId ?
+        message.credentialId :
+        null;
+        const cred = presentedCredentialId ?
+        creds.find(
+          (c) => c && c.credentialId === presentedCredentialId
+        ) || null :
+        creds.length === 1 ?
+        creds[0] :
+        null;
+        if (!cred) {
+          sendResponse({
+            ok: false,
+            error: presentedCredentialId ?
+            "This passkey is not enrolled for this vault. Reload the extension and try again." :
+            "Passkey credential not identified. Update the extension, then unlock once with your master password."
+          });
+          return;
+        }
 
 
         if (message.prfKey && typeof message.prfKey === "string") {
@@ -747,46 +951,27 @@ export function registerPasskeyHandlers(dispatch) {
           let entries = sessionData?.vaultEntries;
 
           if (Array.isArray(entries) && entries.length > 0) {
-            let pwData = await chrome.storage.session.get(
-              "vaultKeeperPrfCachedPassword"
+            const resolvedPw = await resolveUnlockedPasswordFromPrf(
+              message.prfKey,
+              cred.credentialId
             );
-            let cachedPw = pwData?.vaultKeeperPrfCachedPassword;
-            if (!cachedPw) {
-              pwData = await chrome.storage.local.get(
-                "vaultKeeperPrfCachedPassword"
-              );
-              cachedPw = pwData?.vaultKeeperPrfCachedPassword;
-              if (cachedPw) {
-                await chrome.storage.session.set({
-                  vaultKeeperPrfCachedPassword: cachedPw
-                });
-              }
+            if (!resolvedPw.password && resolvedPw.attempted > 0) {
+              sendResponse({ ok: false, error: PRF_ENVELOPE_MISMATCH_ERROR });
+              return;
             }
+            let cachedPw = resolvedPw.password;
             if (!cachedPw) {
               cachedPw = await restorePasswordlessPrfPassword(
                 message.prfKey,
                 cred.credentialId
               );
             }
-            if (cachedPw && isPrfEncryptedBlob(cachedPw)) {
-              const prfBlob = cachedPw;
-              cachedPw = await decryptPasswordFromPrf(
+            if (cachedPw && !resolvedPw.sealed) {
+              cachedPw = await sealPrfCachedPassword(
                 cachedPw,
                 message.prfKey,
                 cred.credentialId
               );
-              await chrome.storage.local.
-              set({ vaultKeeperPrfCachedPassword: prfBlob }).
-              catch(() => {});
-            } else if (cachedPw && typeof cachedPw === "string") {
-              const encrypted = await encryptPasswordForPrf(
-                cachedPw,
-                message.prfKey,
-                cred.credentialId
-              );
-              await chrome.storage.local.set({
-                vaultKeeperPrfCachedPassword: encrypted
-              });
             }
             await chrome.storage.session.set({
               vaultEntries: entries,
@@ -844,32 +1029,27 @@ export function registerPasskeyHandlers(dispatch) {
           cached :
           fallbackLocal;
           entries = cachedData?.vaultKeeperPrfCachedEntries;
-          let cachedPw = cachedData?.vaultKeeperPrfCachedPassword;
+          const resolvedPw2 = await resolveUnlockedPasswordFromPrf(
+            message.prfKey,
+            cred.credentialId
+          );
+          if (!resolvedPw2.password && resolvedPw2.attempted > 0) {
+            sendResponse({ ok: false, error: PRF_ENVELOPE_MISMATCH_ERROR });
+            return;
+          }
+          let cachedPw = resolvedPw2.password;
           if (!cachedPw) {
             cachedPw = await restorePasswordlessPrfPassword(
               message.prfKey,
               cred.credentialId
             );
           }
-          if (cachedPw && isPrfEncryptedBlob(cachedPw)) {
-            const prfBlob2 = cachedPw;
-            cachedPw = await decryptPasswordFromPrf(
+          if (cachedPw && !resolvedPw2.sealed) {
+            cachedPw = await sealPrfCachedPassword(
               cachedPw,
               message.prfKey,
               cred.credentialId
             );
-            await chrome.storage.local.
-            set({ vaultKeeperPrfCachedPassword: prfBlob2 }).
-            catch(() => {});
-          } else if (cachedPw && typeof cachedPw === "string") {
-            const encrypted = await encryptPasswordForPrf(
-              cachedPw,
-              message.prfKey,
-              cred.credentialId
-            );
-            await chrome.storage.session.set({
-              vaultKeeperPrfCachedPassword: encrypted
-            });
           }
 
           if (Array.isArray(entries) && (entries.length > 0 || cachedPw)) {
@@ -920,6 +1100,7 @@ export function registerPasskeyHandlers(dispatch) {
                   message.prfKey,
                   cred.credentialId
                 );
+                await savePrfEnvelope(cred.credentialId, encPwd);
                 await chrome.storage.local.set({
                   vaultKeeperPrfCachedEntries: entries,
                   vaultKeeperPrfCachedPassword: encPwd
@@ -1055,6 +1236,15 @@ export function registerPasskeyHandlers(dispatch) {
         await chrome.storage.local.set({
           vaultKeeperPrfCredentials: updated
         });
+        // Drop only this credential's envelope; other passkeys keep working.
+        await chrome.storage.local.
+        set({
+          [PRF_ENVELOPES_STORAGE_KEY]: removeEnvelope(
+            await getPrfEnvelopeMap(),
+            credentialId
+          )
+        }).
+        catch(() => {});
         sendResponse({ ok: true });
       } catch (e) {
         sendResponse({ ok: false, error: e?.message || "Delete failed" });

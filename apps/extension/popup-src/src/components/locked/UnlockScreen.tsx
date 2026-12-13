@@ -482,9 +482,12 @@ export function UnlockScreen({
         return;
       }
 
+      // Bind the request to the credential the user actually approved: the background
+      // opens only the envelope sealed for this passkey.
       const result = (await sendMessage({
         type: "PASSKEY_PRF_UNLOCK",
-        prfKey
+        prfKey,
+        credentialId: assertion.id
       })) as {ok: boolean;error?: string;entries?: VaultEntry[];};
       if (result?.ok && result.entries) {
         await setEntries(migrateEntries(result.entries));
