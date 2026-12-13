@@ -3,7 +3,7 @@
 
   # VaultKeepR Core
 
-  The open-source SDK and smart contracts behind VaultKeepR, a zero-knowledge password manager.
+  The open-source SDK, smart contracts, and the browser-extension, iOS and Android clients behind VaultKeepR, a zero-knowledge password manager.
 
   [**vaultkeepr.xyz**](https://vaultkeepr.xyz/)
 
@@ -35,6 +35,10 @@ It also carries the clients that are developed in the open: the browser extensio
 | Android | [Google Play](https://play.google.com/store/apps/details?id=xyz.vaultkeepr.app) |
 
 The page [vaultkeepr.xyz/download](https://vaultkeepr.xyz/download) lists every option: the browser extension, the iOS and Android apps, the agent CLI and the self-hosted IPFS node.
+
+## Self-hosted node
+
+To sync through an IPFS node you run yourself, see [`node/`](./node): the installer and control scripts for Linux, macOS and Windows, plus the operational guide in [`node/SELF-HOSTING.md`](./node/SELF-HOSTING.md). The installers are published in the [vaultkeepr-node releases](https://github.com/VaultKeepR/vaultkeepr-node/releases/latest), so the documented download URLs keep pointing there.
 
 ## Packages
 
