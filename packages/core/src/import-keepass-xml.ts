@@ -38,23 +38,62 @@ interface KpEntry {
 
 
 function tokenizeKpXml(xml: string): string[] {
-
-  const stripped = xml.
-  replace(/<\?xml[^>]*\?>/g, "").
-  replace(/<!--[\s\S]*?-->/g, "").
-  replace(/<!DOCTYPE[^>]*>/g, "");
   const tokens: string[] = [];
-  const re = /<(\/?)([A-Za-z_][\w.:-]*)((?:\s[^>]*)?)(\/?)>/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(stripped)) !== null) {
-    if (m.index > last) {
-      const text = stripped.slice(last, m.index);
-      if (text.trim()) tokens.push("#text:" + text);
+  const tagRe = /<(\/?)([A-Za-z_][\w.:-]*)((?:\s[^>]*)?)(\/?)>/y;
+  const textParts: string[] = [];
+  let segmentStart = 0;
+
+  const flushText = (end: number) => {
+    if (end > segmentStart) textParts.push(xml.slice(segmentStart, end));
+    segmentStart = end;
+    if (textParts.length === 0) return;
+    const text = textParts.join("");
+    textParts.length = 0;
+    if (text.trim()) tokens.push("#text:" + text);
+  };
+
+  let i = 0;
+  while (i < xml.length) {
+    if (xml.startsWith("<?", i)) {
+      if (i > segmentStart) textParts.push(xml.slice(segmentStart, i));
+      const end = xml.indexOf("?>", i + 2);
+      i = end === -1 ? xml.length : end + 2;
+      segmentStart = i;
+      continue;
     }
-    const [, closing, name, attrs, selfClose] = m;
-    tokens.push(`${closing ? "/" : ""}${name}${attrs ? ` ${attrs.trim()}` : ""}${selfClose ? " /" : ""}`);
-    last = re.lastIndex;
+    if (xml.startsWith("<!--", i)) {
+      if (i > segmentStart) textParts.push(xml.slice(segmentStart, i));
+      const end = xml.indexOf("-->", i + 4);
+      i = end === -1 ? xml.length : end + 3;
+      segmentStart = i;
+      continue;
+    }
+    if (xml.slice(i, i + 9).toUpperCase() === "<!DOCTYPE") {
+      if (i > segmentStart) textParts.push(xml.slice(segmentStart, i));
+      const end = xml.indexOf(">", i + 9);
+      i = end === -1 ? xml.length : end + 1;
+      segmentStart = i;
+      continue;
+    }
+    if (xml[i] === "<") {
+      tagRe.lastIndex = i;
+      const m = tagRe.exec(xml);
+      if (m) {
+        flushText(i);
+        const [, closing, name, attrs, selfClose] = m;
+        tokens.push(`${closing ? "/" : ""}${name}${attrs ? ` ${attrs.trim()}` : ""}${selfClose ? " /" : ""}`);
+        i = tagRe.lastIndex;
+        segmentStart = i;
+        continue;
+      }
+    }
+    i++;
+  }
+
+  if (xml.length > segmentStart) textParts.push(xml.slice(segmentStart));
+  if (textParts.length > 0) {
+    const text = textParts.join("");
+    if (text.trim()) tokens.push("#text:" + text);
   }
   return tokens;
 }
