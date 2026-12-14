@@ -1,0 +1,33 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.VaultKeepR/mcp-agent",
+  "title": "VaultKeepR MCP Agent",
+  "description": "Run VaultKeepR mandate commands over MCP: list scoped entries, run allowlisted commands.",
+  "websiteUrl": "https://vaultkeepr.xyz",
+  "repository": {
+    "url": "https://github.com/VaultKeepR/vaultkeepr-public",
+    "source": "github",
+    "id": "1332470580",
+    "subfolder": "packages/mcp-agent"
+  },
+  "version": "0.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@vaultkeepr/mcp-agent",
+      "version": "0.1.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "VK_AGENT_CLI_BIN",
+          "description": "Absolute path to the vaultkeepr-agent CLI binary when it is not on PATH.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}
