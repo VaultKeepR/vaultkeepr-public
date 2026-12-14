@@ -80,6 +80,29 @@ configuration stays in the CLI (`~/.config/vaultkeepr-agent/`, mode `700`).
 If `vaultkeepr-mcp` is not on the client's `PATH`, use an absolute command and
 set `VK_AGENT_CLI_BIN` to the absolute path of the `vaultkeepr-agent` binary.
 
+### Docker
+
+The repository root carries a `Dockerfile` that installs the published
+packages and starts the server on stdio:
+
+```bash
+docker build -t vaultkeepr-mcp .
+docker run --rm -i vaultkeepr-mcp
+```
+
+The image needs no secret and no paired machine to start: `tools/list` answers
+immediately. Tool calls then report the CLI's own error until a mandate exists.
+To let the container reach a mandate paired on the host, mount the directory as
+the `node` user and optionally point `VK_AGENT_CLI_BIN` at the binary:
+
+```bash
+docker run --rm -i \
+  -v "$HOME/.config/vaultkeepr-agent:/home/node/.config/vaultkeepr-agent:ro" \
+  vaultkeepr-mcp
+```
+
+`VK_AGENT_CLI_BIN` is optional: `vaultkeepr-agent` is on the image's `PATH`.
+
 ## Security model
 
 The properties below are enforced where they can be, and stated where they
