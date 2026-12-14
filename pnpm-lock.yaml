@@ -134,6 +134,9 @@ importers:
       crypto-browserify:
         specifier: ^3.12.1
         version: 3.12.1
+      ethers:
+        specifier: ^6.13.0
+        version: 6.17.0
       expo:
         specifier: ~55.0.4
         version: 55.0.32(@babel/core@7.29.7)(@expo/dom-webview@57.0.1)(react-dom@19.3.1(react@19.2.0))(react-native-webview@13.16.0(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
@@ -152,12 +155,18 @@ importers:
       expo-clipboard:
         specifier: ~55.0.8
         version: 55.0.17(expo@55.0.32)(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
+      expo-constants:
+        specifier: ~55.0.17
+        version: 55.0.17(expo@55.0.32)(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))
       expo-document-picker:
         specifier: ~55.0.8
         version: 55.0.17(expo@55.0.32)
       expo-file-system:
         specifier: ~55.0.10
         version: 55.0.26(expo@55.0.32)(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))
+      expo-haptics:
+        specifier: ^55.0.10-canary-20260328-2049187
+        version: 55.0.18(expo@55.0.32)
       expo-iap:
         specifier: ^3.4.9
         version: 3.4.13(expo@55.0.32)(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
@@ -545,6 +554,9 @@ importers:
       crypto-browserify:
         specifier: ^3.12.1
         version: 3.12.1
+      ethers:
+        specifier: ^6.13.0
+        version: 6.17.0
       expo:
         specifier: ~55.0.4
         version: 55.0.32(@babel/core@7.29.7)(@expo/dom-webview@57.0.1)(react-dom@19.3.1(react@19.2.0))(react-native-webview@13.16.0(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
@@ -563,6 +575,9 @@ importers:
       expo-clipboard:
         specifier: ~55.0.8
         version: 55.0.17(expo@55.0.32)(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
+      expo-constants:
+        specifier: ~55.0.17
+        version: 55.0.17(expo@55.0.32)(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))
       expo-document-picker:
         specifier: ~55.0.8
         version: 55.0.17(expo@55.0.32)
