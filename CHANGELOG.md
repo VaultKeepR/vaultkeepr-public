@@ -14,6 +14,9 @@ All packages are versioned together (see the README "Versioning" section).
   (`recovery-code`) and account state rules (`account-state`); `smart-account`
   key passage and keyed account migration; `premium` device limits per tier
   and licence choice.
+- `mcp-agent`: MCP Registry metadata (`server.json`, `mcpName` in
+  `package.json`) so the server can be listed in the official MCP Registry.
+  Version 0.1.1 carries the new metadata; 0.1.0 stays as published.
 
 ### Changed
 

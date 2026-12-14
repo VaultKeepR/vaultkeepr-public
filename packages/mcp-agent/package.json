@@ -1,6 +1,7 @@
 {
   "name": "@vaultkeepr/mcp-agent",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "mcpName": "io.github.VaultKeepR/mcp-agent",
   "description": "MCP server for VaultKeepR agent mandates: lists the mandate scope and runs allowlisted commands, never returning a secret value.",
   "homepage": "https://vaultkeepr.xyz",
   "repository": {
