@@ -196,4 +196,40 @@ describe("importKeePassXml edge cases", () => {
     { name: "Recovery Code", value: "rec-hidden", type: "hidden" }]
     );
   });
+
+  it("ignores tags inside comments, processing instructions and DOCTYPE", () => {
+    const xml = `<?xml version="1.0"?>
+<!DOCTYPE KeePassFile [ <!ENTITY fake "x"> ]>
+<KeePassFile><Root><Group><Name>G</Name>
+<!-- <Entry><String><Key>Title</Key><Value>fake-in-comment</Value></String></Entry> -->
+<?fake <Entry><String><Key>Title</Key><Value>fake-in-pi</Value></String></Entry> ?>
+<Entry><String><Key>Title</Key><Value>real</Value></String>
+<String><Key>URL</Key><Value>https://real.example</Value></String></Entry>
+</Group></Root></KeePassFile>`;
+    const v = importKeePassXml(xml);
+    expect(v.entries).toHaveLength(1);
+    expect(v.entries[0].title).toBe("real");
+  });
+
+  it("does not import entries hidden after an unclosed comment or comment-like prefix", () => {
+    const xml = `<?xml version="1.0"?>
+<KeePassFile><Root><Group><Name>G</Name>
+<Entry><String><Key>Title</Key><Value>kept</Value></String>
+<String><Key>URL</Key><Value>https://kept.example</Value></String></Entry>
+<!-- <Entry><String><Key>Title</Key><Value>hidden</Value></String></Entry>`;
+    const v = importKeePassXml(xml);
+    expect(v.entries).toHaveLength(1);
+    expect(v.entries[0].title).toBe("kept");
+  });
+
+  it("keeps text on both sides of a comment in the same value", () => {
+    const xml = `<?xml version="1.0"?>
+<KeePassFile><Root><Group><Name>G</Name><Entry>
+<String><Key>Title</Key><Value>T</Value></String>
+<String><Key>URL</Key><Value>https://t.example</Value></String>
+<String><Key>Notes</Key><Value>left<!-- removed -->right</Value></String>
+</Entry></Group></Root></KeePassFile>`;
+    const v = importKeePassXml(xml);
+    expect(v.entries[0].notes).toBe("leftright");
+  });
 });
