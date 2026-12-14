@@ -75,9 +75,14 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   }
 
   if (moduleName === "@automerge/automerge") {
-    const filePath = path.join(__dirname, "../../node_modules/@automerge/automerge/dist/cjs/fullfat_base64.cjs");
-    if (fs.existsSync(filePath)) {
-      return { type: "sourceFile", filePath };
+    const candidates = [
+      path.join(__dirname, "../../node_modules/@automerge/automerge/dist/cjs/fullfat_base64.cjs"),
+      path.join(__dirname, "../../packages/sync/node_modules/@automerge/automerge/dist/cjs/fullfat_base64.cjs")
+    ];
+    for (const filePath of candidates) {
+      if (fs.existsSync(filePath)) {
+        return { type: "sourceFile", filePath };
+      }
     }
   }
 
