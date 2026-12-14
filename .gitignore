@@ -9,3 +9,6 @@ coverage/
 .DS_Store
 cache/
 out/
+
+# The Docker image has its own npm lockfile (installed with npm ci).
+!docker/mcp-agent/package-lock.json
