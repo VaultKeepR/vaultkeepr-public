@@ -1,0 +1,9 @@
+{
+  "name": "vaultkeepr-mcp-image",
+  "private": true,
+  "description": "Runtime dependencies installed into the VaultKeepR MCP container image.",
+  "dependencies": {
+    "@vaultkeepr/mcp-agent": "0.1.0",
+    "@vaultkeepr/agent-cli": "0.3.0"
+  }
+}
