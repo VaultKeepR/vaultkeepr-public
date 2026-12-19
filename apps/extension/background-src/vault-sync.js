@@ -565,8 +565,7 @@ export async function decryptVaultPayload(raw, password, signature) {
   // One shared walk over the key candidates, like the mobile clients: the order and the
   // "do not stop at Invalid commitment" rule live in @vaultkeepr/core now.
   //
-  // From v5 on the vault key travels in an envelope (`x25519-ml-kem-768-hkdf-sha256`
-  // today), so the Argon2id material opens that envelope instead of keying the vault.
+  // Since v5, the vault key is stored in an envelope. The derived material opens that envelope.
   // The dispatch is core's (`openVaultPayloadMasterKey`, the same call the web unlock
   // makes), and it is only taken for a v5 payload that actually carries an envelope:
   // a v4 payload keeps exactly the direct-key walk it has always had.
@@ -1584,7 +1583,7 @@ async function uploadToIpfsFromExtensionInner(password, opts = {}) {
             logger.warn(
               "[VK-bg] remote payload is v5: refusing to re-seal it as v4"
             );
-            return { skip: true, reason: "remotePostQuantum" };
+            return { skip: true, reason: "remoteVaultV5OrLater" };
           }
           readPublishedPayload(remote);
           const remoteUpdatedAt = remote.updatedAt ?? 0;
@@ -1627,8 +1626,8 @@ async function uploadToIpfsFromExtensionInner(password, opts = {}) {
         )
         );
         const result = await Promise.race([checkRemote(), raceTimeout(12000)]);
-        if (result?.skip && result.reason === "remotePostQuantum") {
-          return { ok: false, error: V5_READ_ONLY_ERROR, remotePostQuantum: true };
+        if (result?.skip && result.reason === "remoteVaultV5OrLater") {
+          return { ok: false, error: V5_READ_ONLY_ERROR, remoteVaultV5OrLater: true };
         }
         if (result?.skip && result.reason === "remoteNewer") {
           logger.warn("[VK-bg] remote plus récent, skip upload");
