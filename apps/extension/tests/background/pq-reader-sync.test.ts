@@ -164,10 +164,10 @@ describe("the upload flow never downgrades a v5 vault", () => {
     const res = (await uploadToIpfsFromExtension(PASSWORD, { noOpenTab: true })) as {
       ok: boolean;
       error?: string;
-      remotePostQuantum?: boolean;
+      remoteVaultV5OrLater?: boolean;
     };
     expect(res.ok).toBe(false);
-    expect(res.remotePostQuantum).toBe(true);
+    expect(res.remoteVaultV5OrLater).toBe(true);
     expect(res.error).toBe(V5_READ_ONLY_ERROR);
     expect(uploads()).toHaveLength(0);
   }, TIMEOUT);
