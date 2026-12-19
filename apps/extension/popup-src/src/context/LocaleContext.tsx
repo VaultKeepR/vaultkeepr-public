@@ -7,6 +7,24 @@ registerMessages("fr", frMessages);
 
 const STORAGE_KEY = "vaultkeeper_locale";
 
+const popupMessages = new Map<string, Record<Locale, string>>([
+  ["seed.phraseRequired", {
+    en: "The phrase is required.",
+    fr: "La phrase est requise."
+  }],
+  ["totp.emptyHint", {
+    en: "Add a TOTP secret to a credential to see it here.",
+    fr: "Ajoutez un secret TOTP à un identifiant pour le voir ici."
+  }],
+  ["totp.codesForSite", {
+    en: "{count} code for this site",
+    fr: "{count} code pour ce site"
+  }],
+  ["totp.codesForSitePlural", {
+    en: "{count} codes for this site",
+    fr: "{count} codes pour ce site"
+  }]
+]);
 
 function readLocaleBootstrap(): Locale {
   try {
@@ -88,7 +106,7 @@ export function LocaleProvider({ children }: {children: ReactNode;}) {
   }, []);
 
   const t = useCallback(
-    (key: string) => tRaw(locale, key),
+    (key: string) => popupMessages.get(key)?.[locale] ?? tRaw(locale, key),
     [locale]
   );
 

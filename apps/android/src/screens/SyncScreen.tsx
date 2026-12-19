@@ -58,6 +58,7 @@ import { C, R, shadows, useThemedStyles } from "../theme";
 import { copyWithAutoClear } from "../lib/secureClipboard";
 import type { DeriveKeyPasswordFn } from "../storage/vaultStorage";
 import * as vaultStorage from "../storage/vaultStorage";
+import { adoptRecoveryEnvelopeFromImport } from "../lib/encryptedBackup";
 import * as syncStorage from "../storage/syncStorage";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSecureScreen } from "../hooks/useSecureScreen";
@@ -74,6 +75,7 @@ import {
   isEncryptedExport,
   isProtonPassExport,
   importEncryptedVault,
+  isVaultKeeperEnvelope,
   getChecksumAddress,
   type Vault,
   type VaultEntry } from
@@ -276,7 +278,8 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
     setEnabled: setAutosaveEnabled,
     status: autosaveStatus,
     setStatus: setAutosaveStatus,
-    errorMessage: autosaveErrorMessage
+    errorMessage: autosaveErrorMessage,
+    backupStatus: autosaveBackupStatus
   } = useAutosave();
 
 
@@ -856,7 +859,7 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
       setSyncError(t("syncAlerts.pasteJson"));
       return;
     }
-    if (content.startsWith("-----BEGIN PGP ")) {
+    if (content.startsWith("-----BEGIN PGP ") || isVaultKeeperEnvelope(content)) {
       const passphrase = pgpPassphrase.trim();
       if (!passphrase) {
         setSyncError(t("syncAlerts.enterPgpPassphrase"));
@@ -883,8 +886,9 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
 
 
         if (pgpResult.secretKey) {
-          const { setStoredSecretKey } = await import("../storage/secretKeyStorage");
-          await setStoredSecretKey(pgpResult.secretKey);
+          // Same question as an encrypted export: this key rejoins the sync of the original vault.
+          const rejoin = await confirmRejoinSync();
+          if (rejoin) await adoptRestoredKey(pgpResult.secretKey);
         }
         setPendingImportVault(pgpResult.vault);
         setImportPassword("");
@@ -911,6 +915,60 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
     }
   };
 
+  /**
+   * A restored file carries the key of the vault it came from. Joining with that key puts this device
+   * back on the original sync, so the user confirms it first, with the warning about a phone that is
+   * lost but still unlockable. The sync baseline of the restored address is then zeroed: the next
+   * upload reads the remote strictly and merges before publishing (see remoteGuard.remoteNeedsPull),
+   * so an old file can never overwrite a vault that moved on after it was exported.
+   */
+  const adoptRestoredKey = async (secretKey: string): Promise<string> => {
+    const owner = await identityFromKey(secretKey);
+    const address = owner.address.toLowerCase();
+    const { setStoredSecretKey } = await import("../storage/secretKeyStorage");
+    await setStoredSecretKey(secretKey);
+    await syncStorage.setStoredCid(address, null);
+    await syncStorage.setStoredLastUpdatedAt(address, 0);
+    return address;
+  };
+
+  /**
+   * Explicit confirmation before rejoining the original sync, in the current language. Resolves true
+   * only when the user picks the rejoin button. Personal node mode adds its own line: the same node
+   * has to be reconnected, otherwise the vault comes back without sync.
+   */
+  const confirmRejoinSync = async (): Promise<boolean> => {
+    const { getPersonalNode } = await import("../storage/personalNode");
+    const personalNode = await getPersonalNode();
+    const body = [t("syncAlerts.rejoinSyncBody"), t("syncAlerts.rejoinSyncWarning")]
+      .concat(personalNode ? [t("syncAlerts.rejoinSyncPersonalNode")] : [])
+      .join("\n\n");
+    return new Promise<boolean>((resolve) => {
+      let answered = false;
+      Alert.alert(t("syncAlerts.rejoinSyncTitle"), body, [
+        {
+          text: t("syncAlerts.rejoinSyncKeepLocal"),
+          style: "cancel",
+          onPress: () => {
+            if (!answered) {
+              answered = true;
+              resolve(false);
+            }
+          },
+        },
+        {
+          text: t("syncAlerts.rejoinSyncConfirm"),
+          onPress: () => {
+            if (!answered) {
+              answered = true;
+              resolve(true);
+            }
+          },
+        },
+      ], { cancelable: false });
+    });
+  };
+
   const handleOpenEncryptedImport = async () => {
     if (!pendingEncryptedJson) return;
     const pwd = encryptedImportPassword.trim();
@@ -924,11 +982,15 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
       const result = await importEncryptedVault(pendingEncryptedJson, pwd);
 
 
+      // The key of the file is what puts this device back on the original sync: ask before adopting it.
       if (result.secretKey) {
-        const { setStoredSecretKey } = await import("../storage/secretKeyStorage");
-        await setStoredSecretKey(result.secretKey);
+        const rejoin = await confirmRejoinSync();
+        if (rejoin) await adoptRestoredKey(result.secretKey);
       }
-      await unlockWithVault(result.vault, pwd, deriveKeyPwdViaWebView);
+      // A backup file can open with the backup password instead of the vault password. The vault then
+      // has to be sealed with the password that really protects it, never with the one typed here.
+      await unlockWithVault(result.vault, result.recoveredPassword ?? pwd, deriveKeyPwdViaWebView);
+      await adoptRecoveryEnvelopeFromImport(pendingEncryptedJson);
       setPendingEncryptedJson(null);
       setEncryptedImportPassword("");
       setViewState("list");
@@ -949,11 +1011,14 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
       const result = await importEncryptedVault(pendingPgpDecryptedContent, pwd);
 
 
+      // Same question as an encrypted export: this key rejoins the sync of the original vault.
       if (result.secretKey) {
-        const { setStoredSecretKey } = await import("../storage/secretKeyStorage");
-        await setStoredSecretKey(result.secretKey);
+        const rejoin = await confirmRejoinSync();
+        if (rejoin) await adoptRestoredKey(result.secretKey);
       }
-      await unlockWithVault(result.vault, pwd, deriveKeyPwdViaWebView);
+      // A backup file can open with the backup password instead of the vault password. The vault then
+      // has to be sealed with the password that really protects it, never with the one typed here.
+      await unlockWithVault(result.vault, result.recoveredPassword ?? pwd, deriveKeyPwdViaWebView);
       setPendingPgpDecryptedContent(null);
       setPgpVaultKeeperPassword("");
       setViewState("list");
@@ -1035,11 +1100,21 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
               </View>
               {autosaveEnabled &&
           <View style={{ marginTop: 8 }}>
+                  {autosaveBackupStatus && (
+            <Text
+              style={[
+                styles.hint,
+                { color: autosaveBackupStatus === "failed" ? C.destructive : autosaveBackupStatus === "saved" ? "#4ade80" : C.accent }
+              ]}>
+              {autosaveBackupStatus === "saved"
+                ? t("sync.savedBanner")
+                : autosaveBackupStatus === "failed"
+                  ? t("sync.backupFailed")
+                  : t("sync.backupPending")}
+            </Text>
+          )}
                   {autosaveStatus === "syncing" &&
             <Text style={[styles.hint, { color: C.accent }]}>{t("sync.syncing")}</Text>
-            }
-                  {autosaveStatus === "synced" &&
-            <Text style={[styles.hint, { color: "#4ade80" }]}>{t("sync.syncedOnIpfs")}</Text>
             }
                   {autosaveStatus === "error" &&
             <Text style={styles.error}>
@@ -1303,7 +1378,8 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
               
                       {pasteJson.
               trim().
-              startsWith("-----BEGIN PGP ") ?
+              startsWith("-----BEGIN PGP ") ||
+              isVaultKeeperEnvelope(pasteJson) ?
               <TextInput
                 style={[styles.input, { marginTop: 8 }]}
                 placeholder={t(

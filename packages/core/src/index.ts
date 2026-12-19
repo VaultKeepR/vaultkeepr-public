@@ -25,6 +25,7 @@ export * from "./vault";
 export * from "./payload";
 export * from "./payloadVersion";
 export * from "./import";
+export * from "./import-1pux";
 export * from "./encrypted-export";
 export * from "./export";
 export * from "./address";

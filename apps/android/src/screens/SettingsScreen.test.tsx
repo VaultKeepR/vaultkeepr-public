@@ -24,14 +24,10 @@ describe("SettingsScreen — Android (source analysis)", () => {
   it("navigates to Premium", () => expect(src).toContain('"Premium"'));
   it("navigates to SyncScanner", () => expect(src).toContain('"SyncScanner"'));
 
-  it("has Go Passwordless card", () => {
-    expect(src).toContain("goPasswordlessTitle");
-    expect(src).toContain("goPasswordlessDesc");
-  });
-
-  it("tracks hasPasskey via AsyncStorage", () => {
-    expect(src).toContain("vk-has-passkey");
-    expect(src).toContain("vaultKeeperBiometricPref");
+  it("has no passkey enrollment entry point", () => {
+    expect(src).not.toContain("goPasswordlessTitle");
+    expect(src).not.toContain("Passkey.create");
+    expect(src).not.toContain("vk-has-passkey");
   });
 
   it("shows locked hint when vault null", () => {

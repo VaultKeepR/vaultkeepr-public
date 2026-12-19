@@ -91,7 +91,7 @@ export function AddForm() {
       customGroup: customGroup.trim() || undefined,
       url: url || currentTabUrl || "",
       username: username.trim(),
-      password: password.trim(),
+      password,
       notes: notes.trim() || undefined,
       notesMasked,
       totpSecret: totpSecret.trim() || undefined,
@@ -170,7 +170,7 @@ export function AddForm() {
   const handleSubmitSeed = async () => {
     const rawPhrase = seedWords.slice(0, seedLength).map((w) => w.trim()).filter(Boolean).join(" ");
     if (!rawPhrase) {
-      toast.error("La phrase est requise");
+      toast.error(t("seed.phraseRequired"));
       return;
     }
     const entry = {

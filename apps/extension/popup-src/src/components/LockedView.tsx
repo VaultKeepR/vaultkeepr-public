@@ -23,8 +23,12 @@ export function LockedView({ setLocked, setEntries, hasLocalBackup, onScreenChan
 
 
 
-  const [screen, setScreen] = useState<LockScreen>("loading");
-  const resolvedRef = useRef(false);
+  const deviceSyncTabRef = useRef(
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("vk-flow") === "device-sync"
+  );
+  const [screen, setScreen] = useState<LockScreen>(deviceSyncTabRef.current ? "unlock" : "loading");
+  const resolvedRef = useRef(deviceSyncTabRef.current);
 
   const resolveTo = (s: LockScreen) => {
     if (resolvedRef.current) return;

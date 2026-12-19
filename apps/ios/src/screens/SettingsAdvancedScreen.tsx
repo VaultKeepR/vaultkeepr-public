@@ -311,7 +311,7 @@ export default function SettingsAdvancedScreen() {
               </Text>
               <TextInput
               style={s.input}
-              placeholder={pendingEncryptedType === "pgp" ? "PGP passphrase" : t("common.masterPassword")}
+              placeholder={pendingEncryptedType === "pgp" ? "Passphrase" : t("common.masterPassword")}
               placeholderTextColor={C.textMuted}
               value={importPassword}
               onChangeText={setImportPassword}

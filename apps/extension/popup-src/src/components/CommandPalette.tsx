@@ -4,6 +4,7 @@ import { useVault } from "../context/VaultContext";
 import { useLocale } from "../context/LocaleContext";
 import { toast } from "sonner";
 import { getFaviconUrl } from "../lib/entries";
+import { copyWithAutoClear } from "../lib/secureClipboard";
 import type { VaultEntry } from "../types";
 
 function getEntryLabel(entry: VaultEntry): string {
@@ -50,6 +51,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
       list = list.filter(
         (e) =>
         (e.url || "").toLowerCase().includes(q) ||
+        (e.title || "").toLowerCase().includes(q) ||
         (e.username || "").toLowerCase().includes(q) ||
         (e.notes || "").toLowerCase().includes(q) ||
         (e.folder || "").toLowerCase().includes(q) ||
@@ -75,7 +77,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
 
   const copyToClipboard = useCallback(async (text: string, label: string) => {
     try {
-      await navigator.clipboard.writeText(text);
+      await copyWithAutoClear(text);
       toast.success(`${label} ${t("common.copied")}`);
     } catch {
       toast.error(t("common.error"));

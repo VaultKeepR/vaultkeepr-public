@@ -64,7 +64,7 @@
       },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NFCReaderUsageDescription": "VaultKeepR utilise le NFC pour lire et écrire votre clé cryptographique matérielle de manière sécurisée.",
+        "NFCReaderUsageDescription": "VaultKeepR utilise le NFC pour déverrouiller votre coffre sur cet appareil. La puce NFC ne sauvegarde pas le coffre et ne permet pas de le restaurer.",
         "com.apple.developer.nfc.readersession.iso7816.select-identifiers": [
           "A0000002471001",
           "A0000002472001",

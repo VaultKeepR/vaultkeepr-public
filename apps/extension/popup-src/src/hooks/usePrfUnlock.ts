@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import type { VaultEntry } from "../types";
 import { sendMessage } from "../lib/chromeMessaging";
+import { buildAllowCredentials, buildPrfGetOptions, buildPrfSalt } from "../lib/prfWebauthn";
 
 interface PrfUnlockResult {
   ok: boolean;
@@ -44,32 +45,13 @@ export function usePrfUnlock({ onUnlocked }: UsePrfUnlockOptions = {}) {
         return { ok: false, error: "no-enrollment" };
       }
 
-      const allowCredentials = prfData.map((cred) => {
-        const b64 = cred.credentialId.replace(/-/g, "+").replace(/_/g, "/");
-        const padded = b64 + "=".repeat((4 - b64.length % 4) % 4);
-        const binary = atob(padded);
-        const rawId = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) rawId[i] = binary.charCodeAt(i);
-        return {
-          id: rawId.buffer,
-          type: "public-key" as const,
-          transports: ["internal" as const]
-        };
-      });
-
-      const prfSaltBase = new TextEncoder().encode("VaultKeepR-PRF-Bootstrap");
-      const prfSalt = new Uint8Array(32);
-      prfSalt.set(prfSaltBase.slice(0, 32));
-
-      const assertion = (await navigator.credentials.get({
-        publicKey: {
-          challenge: crypto.getRandomValues(new Uint8Array(32)),
-          allowCredentials,
-          userVerification: "required",
-          timeout: 60000,
-          extensions: { prf: { eval: { first: prfSalt } } }
-        }
-      })) as PublicKeyCredential | null;
+      const prfSalt = buildPrfSalt();
+      const assertion = (await navigator.credentials.get(
+        buildPrfGetOptions({
+          allowCredentials: buildAllowCredentials(prfData),
+          prfSalt
+        })
+      )) as PublicKeyCredential | null;
       if (!assertion) {
         setError("cancelled");
         return { ok: false, cancelled: true };

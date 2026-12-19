@@ -11,7 +11,7 @@ import {
 import { PromptDialog } from "../components/PromptDialog";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useLocale } from "./LocaleContext";
-import type { VaultEntry } from "../types";
+import type { VaultEntry, VaultEntryDraft } from "../types";
 import type { Identity } from "../types";
 import type { GroupId, SortFilter } from "../types";
 import { DEFAULT_GROUP } from "../types";
@@ -97,7 +97,7 @@ interface VaultContextValue {
   isOnSiteWithDomain: boolean;
   offerIpfsSave: () => Promise<void>;
   deleteEntry: (entry: VaultEntry) => Promise<boolean>;
-  addOrUpdateEntry: (entry: VaultEntry) => Promise<boolean>;
+  addOrUpdateEntry: (entry: VaultEntryDraft) => Promise<boolean>;
   saveFeedback: {type: "ipfs" | "local";message: string;} | null;
   clearSaveFeedback: () => void;
   fillCredentials: (
@@ -584,9 +584,12 @@ export function VaultProvider({
         const username = (e.username || "").toLowerCase();
         const notes = (e.notes || "").toLowerCase();
         const customGroup = (e.customGroup || "").toLowerCase();
+        const title = (e.title || "").toLowerCase();
         const tagString = (e.tags || []).join(" ").toLowerCase();
         const haystack =
         url +
+        " " +
+        title +
         " " +
         username +
         " " +
@@ -618,7 +621,7 @@ export function VaultProvider({
       });
     }
     return list;
-  }, [entries, byGroup, searchQuery, sortFilter]);
+  }, [entries, byGroup, searchQuery, sortFilter, showFavoritesOnly, selectedTag]);
 
   const pageHost = getCurrentPageHost(currentTabUrl);
   const matching = useMemo(
@@ -719,7 +722,7 @@ export function VaultProvider({
   );
 
   const addOrUpdateEntry = useCallback(
-    async (entry: VaultEntry): Promise<boolean> => {
+    async (entry: VaultEntryDraft): Promise<boolean> => {
       const isUpdate = entries.some((e) => e.id === entry.id);
       const toSend = isUpdate ?
       entry :
@@ -740,12 +743,9 @@ export function VaultProvider({
           toast.error(t("vaultContext.openAppUnlock"));
           return false;
         }
-        if (isUpdate) {
-          const idx = entries.findIndex((e) => e.id === entry.id);
-          const next = [...entries];
-          if (idx >= 0) next[idx] = { ...next[idx], ...toSend };
-          await setEntries(next);
-        } else {
+        // Updates arrive through the session listener after the background
+        // applies the patch. Rewriting the popup's snapshot can undo that write.
+        if (!isUpdate) {
           await setEntries([...entries, toSend as VaultEntry]);
         }
         if (res.openedApp || res.focusedApp) await offerIpfsSave();

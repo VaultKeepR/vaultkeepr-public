@@ -1081,6 +1081,43 @@ export function registerPasskeyHandlers(dispatch) {
           }
           const encrypted = await getLocalBackupBlob();
           if (encrypted) {
+            // The PRF envelope already recovered the vault password. A hybrid vault's
+            // local backup is sealed with that password, not with the PRF output, so
+            // try it first after a browser restart cleared the session entry cache.
+            if (cachedPw) {
+              try {
+                const importResult = await importEncryptedVault(
+                  encrypted,
+                  cachedPw
+                );
+                entries = importResult?.vault?.entries ?? [];
+                if (entries.length > 0) {
+                  await chrome.storage.session.set({
+                    vaultEntries: entries,
+                    vaultLocked: false
+                  });
+                  setCachedPassword(cachedPw);
+                  void persistIdentityAfterUnlock(cachedPw);
+                  cred.lastUsedAt = new Date().toISOString();
+                  await chrome.storage.local.set({
+                    vaultKeeperPrfCachedEntries: entries,
+                    vaultKeeperPrfCredentials: creds
+                  });
+                  logger.debug(
+                    "[VK-bg] PASSKEY_PRF_UNLOCK: decrypted from local backup with resolved password"
+                  );
+                  const synced = await syncFromIpfsAfterPrfUnlock();
+                  await resetUnlockRateLimit();
+                  sendResponse({ ok: true, entries: synced || entries });
+                  return;
+                }
+              } catch (decryptErr) {
+                logger.warn(
+                  "[VK-bg] PASSKEY_PRF_UNLOCK: local backup decrypt with resolved password failed:",
+                  decryptErr?.message
+                );
+              }
+            }
             try {
               const importResult = await importEncryptedVault(
                 encrypted,

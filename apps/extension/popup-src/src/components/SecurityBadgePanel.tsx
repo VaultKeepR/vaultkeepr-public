@@ -216,7 +216,7 @@ export function SecurityBadgePanel({ onClose }: SecurityBadgePanelProps) {
   const generate = async () => {
     if (!walletAddress) {
       setError(
-        t("Connect your wallet first", "Connectez votre wallet d'abord")
+        t("Unlock the vault first", "Déverrouillez d'abord le coffre")
       );
       return;
     }
@@ -231,10 +231,8 @@ export function SecurityBadgePanel({ onClose }: SecurityBadgePanelProps) {
     try {
 
       setError(
-        t("EAS attestation signing via WalletConnect is deprecated. " +
-        "Sign directly with your Smart Account.",
-        "La signature d'attestation EAS via WalletConnect est obsolète. " +
-        "Signez directement avec votre Smart Account.")
+        t("Attestation signing is no longer available in the extension. Nothing was sent.",
+        "La signature d'attestation n'est plus disponible dans l'extension. Rien n'a été envoyé.")
       );
       setGenerating(false);
     } catch (e) {
@@ -620,8 +618,8 @@ export function SecurityBadgePanel({ onClose }: SecurityBadgePanelProps) {
                     <strong>{t("How it works", "Comment ça marche")}</strong>
                     <br />
                     {t(
-                  "VaultKeepR analyzes your security posture and creates a cryptographic attestation signed by your wallet. Scan the QR code with your wallet to sign. No gas fees.",
-                  "VaultKeepR analyse votre posture de sécurité et crée une attestation cryptographique signée par votre wallet. Scannez le QR code avec votre wallet pour signer. Pas de frais de gas."
+                  "VaultKeepR rates your security posture from your vault health. Attestations are no longer signed from the extension, so no QR code and no gas fee are involved.",
+                  "VaultKeepR évalue votre posture de sécurité à partir de la santé de votre coffre. Les attestations ne sont plus signées depuis l'extension : ni QR code ni frais de gas."
                 )}
                   </div>
                 </div>

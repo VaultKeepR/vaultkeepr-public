@@ -15,7 +15,8 @@ import {
 "react-native";
 import { Check, Fingerprint, ScanFace, KeyRound, Download } from "lucide-react-native";
 import * as Keychain from "react-native-keychain";
-import { markBackupNudgePending, exportEncryptedBackup } from "../../lib/encryptedBackup";
+import { markBackupNudgePending, clearPendingBackupNudge } from "../../lib/encryptedBackup";
+import { BackupPasswordSetupModal } from "../BackupPasswordSetupModal";
 import * as DocumentPicker from "expo-document-picker";
 import { readAsStringAsync } from "expo-file-system/legacy";
 import { C, R, Glass, useThemedStyles } from "../../theme";
@@ -48,7 +49,7 @@ export function LockCreate({ onBack, biometryType, hasStoredVault, autoImport }:
   const s = useThemedStyles(() => LockCreateStyles());
   const { t } = useLocale();
   const reduceMotion = useReduceMotion();
-  const { createVault, error, setError, loading, setBiometricEnabled } = useVault();
+  const { createVault, error, setError, loading, setBiometricEnabled, exportBackupFile } = useVault();
   const { computeArgon2 } = useArgon2();
   const { isSupported: nfcSupported } = useNfc();
 
@@ -61,6 +62,12 @@ export function LockCreate({ onBack, biometryType, hasStoredVault, autoImport }:
   const [pendingEncryptedContent, setPendingEncryptedContent] = useState<string | null>(null);
   const [showDecryptPrompt, setShowDecryptPrompt] = useState(false);
   const [decryptPassword, setDecryptPassword] = useState("");
+  const [showBackupSetup, setShowBackupSetup] = useState(false);
+  // "create" asks for the backup password of a new biometric-only vault, "import" for the vault
+  // rebuilt from a restored file: both end up with a device-only unlock, so both need one.
+  const [backupSetupPurpose, setBackupSetupPurpose] = useState<"create" | "import">("create");
+  // Password chosen for the vault once the backup password has been set (biometric flows only).
+  const [pendingBiometricPwd, setPendingBiometricPwd] = useState<string | null>(null);
   // True while the backup is being decrypted (Argon2 takes seconds): shows a loader and blocks re-submits.
   const [decryptBusy, setDecryptBusy] = useState(false);
   // True while the imported entries are written into a new vault (second Argon2 derivation).
@@ -106,21 +113,16 @@ export function LockCreate({ onBack, biometryType, hasStoredVault, autoImport }:
       crypto.getRandomValues(randomBytes);
       const prfKey = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
 
-      await Keychain.setGenericPassword("vaultkeepr-passkey", prfKey, {
-        service: "com.vaultkeeper.passkey",
-        accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET,
-        accessible: Keychain.ACCESSIBLE.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY
-      });
-
+      // This vault will only be unlockable with this device: a backup password is required before
+      // anything is written, so the backup file can always be restored on a new device.
+      setPendingBiometricPwd(prfKey);
+      setBackupSetupPurpose("create");
       if (hasStoredVault) {
         setPendingCreatePwd(prfKey);
         setShowOverwriteConfirm(true);
         return;
       }
-      await createVault(prfKey, deriveKeyPwdViaWebView, importedEntries ?? undefined);
-      if (importedEntries) setImportedEntries(null);
-      markBackupNudgePending();
-      await setBiometricEnabled(true, prfKey);
+      setShowBackupSetup(true);
     } catch (e: any) {
       if (e.message !== "cancelled" && !e.message?.includes("cancel")) {
         setError(e.message || t("unlock.passkeyError"));
@@ -128,9 +130,27 @@ export function LockCreate({ onBack, biometryType, hasStoredVault, autoImport }:
     }
   };
 
+  const handleBackupSetupCancel = () => {
+    setShowBackupSetup(false);
+    setPendingBiometricPwd(null);
+    setError(t("backupPassword.requiredToExport"));
+  };
+
+  const handleBackupSetupSubmit = async (backupPwd: string) => {
+    const prfKey = pendingBiometricPwd;
+    if (!prfKey) throw new Error(t("unlock.passkeyError"));
+    if (backupSetupPurpose === "import") setShowImportModal(false);
+    await createVault(prfKey, deriveKeyPwdViaWebView, importedEntries ?? undefined, backupPwd);
+    if (importedEntries) setImportedEntries(null);
+    await clearPendingBackupNudge();
+    await setBiometricEnabled(true, prfKey);
+    setPendingBiometricPwd(null);
+    setShowBackupSetup(false);
+  };
+
   const handleExportEncrypted = async () => {
     try {
-      await exportEncryptedBackup(t("common.backupTitle"));
+      await exportBackupFile(t("common.backupTitle"));
     } catch (e) {
       Alert.alert(t("common.error"), (e as Error).message);
     }
@@ -297,23 +317,11 @@ export function LockCreate({ onBack, biometryType, hasStoredVault, autoImport }:
       crypto.getRandomValues(randomBytes);
       const prfKey = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
 
-      await Keychain.setGenericPassword("vaultkeepr-passkey", prfKey, {
-        service: "com.vaultkeeper.passkey",
-        accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET,
-        accessible: Keychain.ACCESSIBLE.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY
-      });
-
-      setShowImportModal(false);
-      setImporting(true);
-      setImportStep(2);
-      try {
-        await createVault(prfKey, deriveKeyPwdViaWebView, importedEntries ?? undefined);
-      } finally {
-        setImporting(false);
-        setImportStep(null);
-      }
-      setImportedEntries(null);
-      await setBiometricEnabled(true, prfKey);
+      // Same rule as creation: the restored vault will only be unlockable on this device, so it
+      // needs a backup password before anything is written.
+      setPendingBiometricPwd(prfKey);
+      setBackupSetupPurpose("import");
+      setShowBackupSetup(true);
     } catch (e: any) {
       if (e.message !== "cancelled" && !e.message?.includes("cancel")) {
         setError(e.message || t("unlock.passkeyError"));
@@ -481,14 +489,22 @@ export function LockCreate({ onBack, biometryType, hasStoredVault, autoImport }:
           setShowOverwriteConfirm(false);
           const pwd = pendingCreatePwd;
           setPendingCreatePwd(null);
-          await executeCreate(pwd || undefined);
-
           if (pwd) {
-            await setBiometricEnabled(true, pwd);
+            // Overwriting with a device-only vault: the backup password comes next.
+            setPendingBiometricPwd(pwd);
+            setBackupSetupPurpose("create");
+            setShowBackupSetup(true);
+            return;
           }
+          await executeCreate();
         }}
         onExport={handleExportEncrypted} />
       
+
+      <BackupPasswordSetupModal
+        visible={showBackupSetup}
+        onCancel={handleBackupSetupCancel}
+        onSubmit={handleBackupSetupSubmit} />
 
       <ImportMethodModal
         visible={showImportModal}

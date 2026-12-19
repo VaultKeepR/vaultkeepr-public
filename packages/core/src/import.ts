@@ -30,6 +30,9 @@ export interface SkippedItem {
   reason: string;
 }
 
+/** Thrown when a file is readable but its shape matches no supported format. */
+export const UNRECOGNIZED_IMPORT_FORMAT = "UNRECOGNIZED_IMPORT_FORMAT";
+
 interface BitwardenField {
   name?: string;
   value?: string;
@@ -347,6 +350,21 @@ export function import1PasswordPif(content: string): Vault {
   return vault;
 }
 
+export function isBitwardenJson(content: string): boolean {
+  const trimmed = content.trim();
+  if (!trimmed.startsWith("{")) return false;
+  let data: Record<string, unknown>;
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
+    data = parsed as Record<string, unknown>;
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(data.items)) return false;
+  return typeof data.encrypted === "boolean" || Array.isArray(data.folders);
+}
+
 export function importBitwardenJson(json: string): Vault {
   const data = JSON.parse(json) as BitwardenExport;
   if (data.encrypted) {
@@ -585,13 +603,24 @@ function headerMatchesUser(n: string): boolean {
   n === "e-mail" ||
   n === "e mail" ||
   n === "userid" ||
-  n === "account")
+  n === "login_username" ||
+  n === "loginuser")
 
   return true;
   if (n.includes("user name") || n.includes("username")) return true;
   if (n.includes("login") && n.includes("user")) return true;
   if (n.includes("email") && !n.includes("password")) return true;
   return false;
+}
+
+/**
+ * Ambiguous headers that only map to the username column when no explicit
+ * username/email column exists. 1Password CSV exports carry an `account`
+ * column (the account display name) next to `login_username`; matching
+ * `account` first would import "GitHub" instead of the real user name.
+ */
+function headerMatchesUserFallback(n: string): boolean {
+  return n === "account" || n === "account name";
 }
 
 function headerMatchesPassword(n: string): boolean {
@@ -708,7 +737,8 @@ function findCsvColumnIndices(headers: string[]): {
 } {
   const normalized = headers.map(normalizeCsvHeaderCell);
   const urlIdx = normalized.findIndex(headerMatchesUrl);
-  const userIdx = normalized.findIndex(headerMatchesUser);
+  let userIdx = normalized.findIndex(headerMatchesUser);
+  if (userIdx === -1) userIdx = normalized.findIndex(headerMatchesUserFallback);
   const passIdx = normalized.findIndex(headerMatchesPassword);
   const totpIdx = normalized.findIndex(headerMatchesTotp);
   const notesIdx = normalized.findIndex(
@@ -1111,6 +1141,35 @@ interface PgpEnvelope {
   commitment: string;
 }
 
+/**
+ * True when `content` is a VaultKeepR encrypted envelope: the JSON produced by
+ * `encryptPgpContent`, tagged with `format: "vault-keeper-envelope"`. Leading
+ * whitespace and a UTF-8 BOM are ignored, matching what a paste or a file read
+ * can produce. This only classifies the payload; it decrypts nothing, so a torn
+ * envelope is still routed here and then fails cleanly in `decryptPgpContent`.
+ * Authentic OpenPGP armor and other managers' JSON are never matched.
+ */
+export function isVaultKeeperEnvelope(content: string | Uint8Array): boolean {
+  let text: string;
+  if (typeof content === "string") {
+    text = content;
+  } else {
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(content);
+    } catch {
+      return false;
+    }
+  }
+  const trimmed = text.replace(/^\uFEFF/, "").trim();
+  if (!trimmed.startsWith("{")) return false;
+  try {
+    const payload = JSON.parse(trimmed) as { format?: unknown } | null;
+    return payload?.format === ENVELOPE_FORMAT;
+  } catch {
+    return false;
+  }
+}
+
 export async function encryptPgpContent(
 plaintext: string,
 passphrase: string)
@@ -1229,7 +1288,8 @@ vaultKeeperPassword?: string)
     if (isKeeperJson(trimmed)) return { vault: importKeeperJson(trimmed) };
     if (isEnpassJson(trimmed)) return { vault: importEnpassJson(trimmed) };
     if (isProtonPassExport(text)) return { vault: importProtonPassJson(text) };
-    return { vault: importBitwardenJson(text) };
+    if (isBitwardenJson(text)) return { vault: importBitwardenJson(text) };
+    throw new Error(UNRECOGNIZED_IMPORT_FORMAT);
   }
   return { vault: importCsv(text) };
 }
@@ -1316,7 +1376,8 @@ content: string | Uint8Array)
     if (isEnpassJson(text)) return { vault: importEnpassJson(text), skipped: [] };
 
     if (isProtonPassExport(text)) return { vault: importProtonPassJson(text), skipped: [] };
-    return { vault: importBitwardenJson(text), skipped: [] };
+    if (isBitwardenJson(text)) return { vault: importBitwardenJson(text), skipped: [] };
+    throw new Error(UNRECOGNIZED_IMPORT_FORMAT);
   }
 
 

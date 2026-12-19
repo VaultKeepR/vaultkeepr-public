@@ -13,7 +13,8 @@ import { fetchFromIpfs } from "@vaultkeepr/ipfs";
 import {
   exportEncryptedVault,
   importEncryptedVault,
-  isEncryptedExport } from
+  isEncryptedExport,
+  MIN_BACKUP_PASSWORD_LENGTH } from
 "@vaultkeepr/core";
 
 const BACKUP_RECOVERY_KEY = "vaultKeeperBackupRecoveryEnvelope";
@@ -1021,8 +1022,11 @@ export function registerUnlockHandlers(dispatch, ctx) {
     (async () => {
       try {
         const backupPwd = (message?.password || "").trim();
-        if (!backupPwd || backupPwd.length < 8) {
-          sendResponse({ ok: false, error: "Au moins 8 caracteres requis." });
+        if (!backupPwd || backupPwd.length < MIN_BACKUP_PASSWORD_LENGTH) {
+          sendResponse({
+            ok: false,
+            error: `Au moins ${MIN_BACKUP_PASSWORD_LENGTH} caracteres requis.`
+          });
           return;
         }
 

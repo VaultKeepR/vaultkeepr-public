@@ -65,10 +65,12 @@ export function registerSyncHandlers(dispatch, ctx) {
     get([ctx.UPLOAD_STATUS_KEY, ctx.STORACHA_SYNC_KEY]).
     then((r) => {
       const status = r[ctx.UPLOAD_STATUS_KEY] || null;
-      if (status?.cid) return sendResponse(status);
-      // Aucun envoi avec CID depuis la mise à jour : on affiche le CID connu de la synchro.
-      const knownCid = r[ctx.STORACHA_SYNC_KEY]?.vaultCid;
-      sendResponse(knownCid ? { ok: true, cid: knownCid, error: null, ts: null } : status);
+      const knownCid = r[ctx.STORACHA_SYNC_KEY]?.vaultCid || null;
+      if (status) {
+        const state = status.state || (status.ok ? "saved" : "failed");
+        return sendResponse({ ...status, state, cid: status.cid || knownCid });
+      }
+      sendResponse(knownCid ? { state: "saved", ok: true, cid: knownCid, error: null, ts: null } : null);
     });
     return true;
   });

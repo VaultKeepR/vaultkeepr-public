@@ -27,10 +27,12 @@ import {
 import { parseOurExportToEntries } from "../../lib/importExport";
 import { migrateEntries } from "../../lib/entries";
 import { isPasskeyPrfAvailable } from "../../lib/uiHelpers";
+import { buildPrfCreateOptions, buildPrfGetOptions, buildPrfSalt, toCredentialDescriptor } from "../../lib/prfWebauthn";
 import type { VaultEntry } from "../../types";
 import { toast } from "sonner";
 
 import { logger } from "@vaultkeepr/logger";
+import { markPostSyncPending } from "../PostSyncPrfPrompt";
 interface CreateVaultScreenProps {
   onBack: () => void;
   hasLocalBackup?: boolean;
@@ -96,8 +98,8 @@ export function CreateVaultScreen({
       const isPgp = /\.(asc|gpg|pgp)$/i.test(file.name);
       if (isPgp) {
         const passphrase = await askPassword(
-          t("vaultContext.importPgpPrompt") || "PGP passphrase:",
-          "Enter the passphrase for this PGP-encrypted export."
+          t("vaultContext.importPgpPrompt") || "Passphrase:",
+          "Enter the passphrase for this encrypted export."
         );
         if (!passphrase) {
           setImportBusy(false);
@@ -264,10 +266,7 @@ export function CreateVaultScreen({
 
 
   function getPrfSalt(): Uint8Array {
-    const prfSaltBase = new TextEncoder().encode("VaultKeepR-PRF-Bootstrap");
-    const prfSalt = new Uint8Array(32);
-    prfSalt.set(prfSaltBase.slice(0, 32));
-    return prfSalt;
+    return buildPrfSalt();
   }
 
 
@@ -316,24 +315,14 @@ export function CreateVaultScreen({
 
       const prfSalt = getPrfSalt();
 
-      const credential = (await navigator.credentials.create({
-        publicKey: {
-          challenge,
-          rp: { name: "VaultKeepR" },
-          user: { id: userIdBytes, name: deviceId, displayName: "VaultKeepR" },
-          pubKeyCredParams: [
-          { type: "public-key", alg: -7 },
-          { type: "public-key", alg: -257 }],
-
-          authenticatorSelection: {
-            residentKey: "preferred",
-            userVerification: "preferred"
-          },
-          extensions: {
-            prf: { eval: { first: prfSalt as unknown as BufferSource } }
-          }
-        }
-      })) as PublicKeyCredential | null;
+      const credential = (await navigator.credentials.create(
+        buildPrfCreateOptions({
+          userId: userIdBytes,
+          userName: deviceId,
+          prfSalt,
+          challenge
+        })
+      )) as PublicKeyCredential | null;
 
       if (!credential) {
 
@@ -373,23 +362,12 @@ export function CreateVaultScreen({
 
 
       if (!prfKey) {
-        const assertion = (await navigator.credentials.get({
-          publicKey: {
-            challenge: crypto.getRandomValues(new Uint8Array(32)),
-            allowCredentials: [
-            {
-              id: rawIdBytes.buffer,
-              type: "public-key",
-              transports: ["internal"]
-            }],
-
-            userVerification: "required",
-            timeout: 60000,
-            extensions: {
-              prf: { eval: { first: prfSalt as unknown as BufferSource } }
-            }
-          }
-        })) as PublicKeyCredential | null;
+        const assertion = (await navigator.credentials.get(
+          buildPrfGetOptions({
+            allowCredentials: [toCredentialDescriptor(rawIdBytes.buffer)],
+            prfSalt
+          })
+        )) as PublicKeyCredential | null;
         prfKey = readPrfKey(assertion);
       }
 
@@ -487,6 +465,8 @@ export function CreateVaultScreen({
         password: pwd
       });
       if (res?.ok) {
+        // A password-only vault must offer passkey/PRF unlock right away, without waiting for a sync.
+        await markPostSyncPending();
         window.location.reload();
       } else {
         setCreateStatus(res?.error || t("common.error"));
@@ -738,7 +718,7 @@ export function CreateVaultScreen({
               {importBusy ? t("common.loading") : t("header.import")}
             </span>
             <span className="lv-method-desc">
-              Bitwarden, ProtonPass, 1Password, LastPass, Chrome, CSV, PGP
+              Bitwarden, ProtonPass, 1Password, LastPass, Chrome, CSV, encrypted export
             </span>
           </div>
         </div>
@@ -759,7 +739,7 @@ export function CreateVaultScreen({
             className="lv-pill"
             style={{ background: "rgba(255,255,255,0.05)", color: "var(--vk-text-muted)" }}>
             
-            PGP
+            Encrypted (.asc)
           </span>
           <span
             className="lv-pill"
@@ -842,6 +822,8 @@ export function CreateVaultScreen({
                       await chrome.storage.local.set({
                         vaultKeeperPrfCachedPassword: pwdToUse
                       });
+                    } else {
+                      await markPostSyncPending();
                     }
                     window.location.reload();
                   }

@@ -33,6 +33,7 @@ beforeEach(async () => {
     })
   );
   await cacheSecretKeyInSession(COMMITTED);
+  await mock.storage.session.set({ vaultEntries: [], vaultLocked: false });
 });
 
 const reads = () => calls.filter((c) => c.url.includes("/api/vault-cid?"));

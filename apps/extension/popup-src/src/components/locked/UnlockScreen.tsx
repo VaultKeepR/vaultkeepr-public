@@ -25,6 +25,7 @@ import { sendMessage } from "../../lib/chromeMessaging";
 import { receiveJoinCode } from "../../lib/keyJoinFlow";
 import { sanitizeSvg } from "../../utils/sanitizeSvg";
 import { isPasskeyPrfAvailable } from "../../lib/uiHelpers";
+import { buildAllowCredentials, buildPrfGetOptions, buildPrfSalt } from "../../lib/prfWebauthn";
 
 interface UnlockScreenProps {
   onBack: () => void;
@@ -174,7 +175,8 @@ export function UnlockScreen({
 
   useEffect(() => {
     try {
-      const auto = sessionStorage.getItem("vk-auto-device-sync");
+      const flowParam = new URLSearchParams(window.location.search).get("vk-flow");
+      const auto = sessionStorage.getItem("vk-auto-device-sync") || (flowParam === "device-sync" ? "1" : null);
       if (auto === "1") {
         sessionStorage.removeItem("vk-auto-device-sync");
         setTimeout(() => handleDeviceSync(), 400);
@@ -434,32 +436,13 @@ export function UnlockScreen({
         return;
       }
 
-      const allowCredentials = prfData.map((cred) => {
-        const b64 = cred.credentialId.replace(/-/g, "+").replace(/_/g, "/");
-        const padded = b64 + "=".repeat((4 - b64.length % 4) % 4);
-        const binary = atob(padded);
-        const rawId = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) rawId[i] = binary.charCodeAt(i);
-        return {
-          id: rawId.buffer,
-          type: "public-key" as const,
-          transports: ["internal" as const]
-        };
-      });
-
-      const prfSaltBase = new TextEncoder().encode("VaultKeepR-PRF-Bootstrap");
-      const prfSalt = new Uint8Array(32);
-      prfSalt.set(prfSaltBase.slice(0, 32));
-
-      const assertion = (await navigator.credentials.get({
-        publicKey: {
-          challenge: crypto.getRandomValues(new Uint8Array(32)),
-          allowCredentials,
-          userVerification: "required",
-          timeout: 60000,
-          extensions: { prf: { eval: { first: prfSalt } } }
-        }
-      })) as PublicKeyCredential | null;
+      const prfSalt = buildPrfSalt();
+      const assertion = (await navigator.credentials.get(
+        buildPrfGetOptions({
+          allowCredentials: buildAllowCredentials(prfData),
+          prfSalt
+        })
+      )) as PublicKeyCredential | null;
       if (!assertion) {
         setUnlockStatus("");
         return;
@@ -504,7 +487,10 @@ export function UnlockScreen({
       if (err?.name !== "NotAllowedError") {
         setUnlockError(true);
         setUnlockStatus(err?.message || t("passkey.biometricFailed"));
-      } else setUnlockStatus("");
+      } else {
+        setUnlockError(true);
+        setUnlockStatus(t("passkey.missingOnDevice"));
+      }
     } finally {
       setPrfBusy(false);
     }
@@ -562,11 +548,11 @@ export function UnlockScreen({
       }
 
       closeQrOverlay();
-      toast.success(t("pair.success") || "Vault synchronisé avec succès !");
+      toast.success(t("pair.success"));
       await setLocked(false);
     } catch (e: any) {
       console.error("[LockView-QRSync] Import error:", e);
-      setUnlockStatus(e?.message || t("common.error"));
+      setUnlockStatus(t("common.error"));
       setUnlockError(true);
       closeQrOverlay();
     }
@@ -620,9 +606,10 @@ export function UnlockScreen({
         }
       }, 1500);
     } catch (e: unknown) {
+      console.error("[LockView-QRSync] device sync start error:", e);
       stopPairPolling();
       setDeviceSyncPreparing(false);
-      setUnlockStatus((e as Error)?.message || t("common.error"));
+      setUnlockStatus(t("common.error"));
       setUnlockError(true);
     }
   };
@@ -1010,14 +997,41 @@ export function UnlockScreen({
               }} />
 
             }
+                <p className="lv-overlay-body">
+                  {t("sync.scannerExtOverlayQrHint")}
+                </p>
                 <button
               type="button"
               className="lv-link-btn"
-              onClick={() =>
-              deviceSyncUri && copyWithAutoClear(deviceSyncUri)
-              }>
+              onClick={async () => {
+                if (!deviceSyncUri) return;
+                try {
+                  await copyWithAutoClear(deviceSyncUri);
+                } catch (e) {
+                  console.error("[LockView-QRSync] copy failed:", e);
+                  toast.error(t("pair.copyFailed"));
+                }
+              }}>
               
                   {t("locked.copyUri")}
+                </button>
+                <button
+              type="button"
+              className="lv-link-btn"
+              data-testid="device-sync-open-tab"
+              onClick={() => {
+                try {
+                  void chrome.tabs.create({
+                    url: chrome.runtime.getURL("popup.html?vk-flow=device-sync")
+                  });
+                } catch (e) {
+                  console.error("[LockView-QRSync] open tab failed:", e);
+                  toast.error(t("common.error"));
+                  return;
+                }
+                closeQrOverlay();
+              }}>
+                {t("pair.continueInTab")}
                 </button>
               </>
           }

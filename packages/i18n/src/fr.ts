@@ -83,7 +83,7 @@ export const fr: Translations = {
     importSuccess: "Import r\u00e9ussi",
     importSuccessDesc: "{count} entr\u00e9es import\u00e9es dans votre coffre.",
     importNoEntries: "Aucune entr\u00e9e trouv\u00e9e dans ce fichier.",
-    importFormats: "Supporte CSV, JSON, 1Password PIF, PGP chiffr\u00e9",
+    importFormats: "Supporte CSV, JSON, 1Password PIF, export chiffr\u00e9",
     importModalTitle: "{count} entr\u00e9es d\u00e9tect\u00e9es",
     importModalDesc: "Choisissez comment prot\u00e9ger votre nouveau coffre :",
     importModalBiometric: "Cr\u00e9er avec biom\u00e9trie",
@@ -141,7 +141,7 @@ export const fr: Translations = {
     tosModelError: "Échec du téléchargement du modèle : analyse basique",
     sessionDescription:
       "Durée pendant laquelle vous restez déverrouillé après un rechargement de page. La session est toujours supprimée à la fermeture de l'onglet.",
-    unlockDelegationDuration: "Cache signature wallet",
+    unlockDelegationDuration: "Cache de signature de déverrouillage",
     unlockDelegationDescription:
       "Durée de conservation de la signature de déverrouillage. Pas de re-signature avant expiration.",
     unlockDelegation24h: "24 heures",
@@ -195,29 +195,30 @@ export const fr: Translations = {
     deleteAllDataSuccess:
       "Toutes les données ont été définitivement supprimées.",
     deleteAllDataError: "Une erreur est survenue. Veuillez réessayer.",
-    deleteAllDataNoWallet: "Connectez d'abord votre wallet.",
+    deleteAllDataNoWallet:
+      "La suppression de vos données n'est pas disponible dans l'extension. Utilisez l'application web VaultKeepR.",
     importLabel: "Importer",
     importDescription:
-      "Importez votre coffre depuis une autre app. Pris en charge : JSON Bitwarden (non chiffré), JSON Proton Pass, VaultKeepR, 1PIF 1Password, CSV (plusieurs fournisseurs), PGP. Non pris en charge : export Bitwarden chiffré, fichier .1pux 1Password.",
+      "Importez votre coffre depuis une autre app. Pris en charge : JSON Bitwarden (non chiffré), JSON Proton Pass, VaultKeepR, 1PIF 1Password, CSV (plusieurs fournisseurs), export chiffré VaultKeepR. Non pris en charge : export Bitwarden chiffré, fichier .1pux 1Password.",
     importFormats:
-      "JSON Bitwarden, JSON Proton Pass, JSON VaultKeepR, CSV (LastPass, Chrome, 1Password…), 1PIF (1Password), PGP",
-    importPgpHint: "Passphrase PGP pour déchiffrer le fichier :",
+      "JSON Bitwarden, JSON Proton Pass, JSON VaultKeepR, CSV (LastPass, Chrome, 1Password…), 1PIF (1Password), export chiffré",
+    importPgpHint: "Phrase de passe de l'export chiffré :",
     importVaultPasswordHint: "Mot de passe maître Vault Keeper :",
     exportLabel: "Exporter",
     exportDescription:
       "Exportez votre coffre. Déverrouillez le coffre d'abord, puis revenez ici pour exporter.",
     exportPlain: "JSON (clair)",
     exportEncrypted: "JSON (chiffré)",
-    exportPgp: "PGP",
+    exportPgp: "Export chiffré (.asc)",
     exportUnlockHint:
       "Déverrouillez le coffre d'abord, puis revenez dans Paramètres pour exporter.",
     exportEncryptedHint: "Mot de passe maître pour chiffrer l'export :",
-    exportPgpHint: "Passphrase PGP pour chiffrer l'export :",
+    exportPgpHint: "Phrase de passe pour chiffrer l'export :",
     exportSaved: "Fichier enregistré avec succès.",
     emptyFile: "Fichier vide.",
-    pgpSupport: "Support PGP",
+    pgpSupport: "Prise en charge des exports chiffrés",
     pgpSupportBody:
-      "L'import PGP est géré via un flux séparé. Utilisez l'application Bureau pour les imports PGP complexes.",
+      "L'import d'un export chiffré est géré via un flux séparé. Utilisez l'application Bureau pour les imports chiffrés complexes.",
     tabGeneral: "Général",
     tabAccount: "Compte",
     tabSync: "Sync",
@@ -230,13 +231,13 @@ export const fr: Translations = {
       "Récupère le dernier coffre chiffré sur IPFS (wallet connecté, mot de passe maître en session, signature ou délégation de déverrouillage). Utile après une modification sur un autre appareil. « Enregistrer sur IPFS » envoie depuis cet appareil.",
     syncIpfsSuccess: "Coffre mis à jour depuis IPFS.",
     syncIpfsErrWallet:
-      "Connectez le wallet (Paramètres → Wallet) pour synchroniser depuis IPFS.",
+      "Déverrouillez d'abord l'extension, puis synchronisez depuis IPFS.",
     syncIpfsErrNoRemote:
-      "Aucun coffre (CID) trouvé pour ce wallet sur le serveur.",
+      "Aucun coffre trouvé sur le serveur pour cet identifiant de compte.",
     syncIpfsErrPassword:
       "Déverrouillez l’extension d’abord (mot de passe maître en session).",
     syncIpfsErrSignature:
-      "Signature wallet ou délégation de déverrouillage requise : déverrouillez depuis IPFS ou acceptez la demande de signature.",
+      "Cet appareil n'a pas pu signer la demande de déverrouillage. Déverrouillez à nouveau avec le mot de passe maître, puis réessayez.",
     syncIpfsErrDecrypt:
       "Impossible de déchiffrer le coffre distant (mot de passe ou données invalides).",
     syncIpfsErrFetch:
@@ -364,6 +365,8 @@ export const fr: Translations = {
     syncExpired: "Sync expiré : reconnectez votre wallet",
     saving: "Sauvegarde en cours…",
     savedBanner: "Sauvegardé",
+    backupPending: "Sauvegarde en attente",
+    backupFailed: "Échec de la sauvegarde",
     saveErrorBanner: "Erreur de sauvegarde",
     delegationRenew: "Renouveler",
     delegationSetup: "Configurer l'autosave",
@@ -386,7 +389,9 @@ export const fr: Translations = {
     scannerExtBtn: "Synchroniser depuis un autre appareil",
     scannerExtOverlayTitle: "Synchronisation",
     scannerExtOverlayDesc:
-      "Scannez ce QR Code avec l'application mobile VaultKeepR",
+      "Sur cet ordinateur : copiez le code ci-dessous, collez-le dans VaultKeepR dans votre navigateur, puis envoyez le coffre. Aucun téléphone nécessaire.",
+    scannerExtOverlayQrHint:
+      "Pour utiliser plutôt un téléphone, scannez ce QR code avec l'application mobile VaultKeepR.",
     scannerExtFormatError: "Format de clé invalide reçu.",
     walletConnectDeprecated:
       "WalletConnect n'est plus supporté. Veuillez utiliser un QR code VaultKeepR.",
@@ -428,6 +433,8 @@ export const fr: Translations = {
     biometricPromptTitle: "Déverrouiller VaultKeepR",
     biometricSyncPromptTitle: "Authentification pour la synchronisation",
     biometricHint: "Utiliser la biométrie pour déverrouiller",
+    biometricKeyUnavailable:
+      "La clé de l'appareil a refusé ou n'a pas pu être lue. Réessayez avec la biométrie, ou déverrouillez avec votre mot de passe principal.",
     nfcChipRecognizedNoSecret:
       "Puce reconnue (UID : {uid}), mais aucun secret VaultKeepR (NDEF) n'est présent.",
     cameraPermissionRequired: "Autorisation caméra requise",
@@ -453,9 +460,9 @@ export const fr: Translations = {
     nfcNotConfiguredDesc:
       "La puce scannée n'est pas configurée pour VaultKeepR.",
     nfcDeviceSecretMissing:
-      "Clé d'appareil introuvable. Reconfigurez la puce NFC dans les Réglages.",
+      "Clé d'appareil introuvable sur cet appareil. Une puce NFC déverrouille uniquement le coffre sur l'appareil où elle a été configurée et ne permet pas de le restaurer. Si votre coffre est encore sur cet appareil, reconfigurez la puce dans les Réglages.",
     nfcPinMissing:
-      "Code PIN introuvable. Reconfigurez la puce NFC dans les Réglages.",
+      "Code PIN introuvable sur cet appareil. Reconfigurez la puce NFC dans les Réglages.",
     nfcUpgradeTitle: "Mise à jour de sécurité requise",
     nfcUpgradeDesc:
       "Votre puce NFC utilise un format obsolète. Reconfigurez-la depuis Réglages > Puce NFC pour une sécurité renforcée.",
@@ -484,18 +491,27 @@ export const fr: Translations = {
     passKeyMigrationConfirm: "Migrer & déverrouiller",
     passKeyMigrationSuccess: "Coffre migré avec succès vers Passkey !",
   },
+  // Extension/web only: the PRF passkey really unlocks these platforms.
+  // Mobile uses `biometricOffer` (native device biometrics, never a passkey).
   postSyncPrf: {
-    title: "Activer Face ID / Touch ID",
-    body: "Votre coffre est sans mot de passe. Enregistrez une passkey maintenant pour déverrouiller cet appareil avec votre empreinte ou votre visage : sinon vous aurez besoin de votre mot de passe maître à chaque fois.",
+    title: "Activer la passkey dans ce navigateur",
+    body: "Votre mot de passe maître protège ce coffre. Ajoutez une passkey dans ce navigateur pour déverrouiller l'extension VaultKeepR avec votre empreinte ou votre visage. Votre mot de passe maître reste votre moyen de récupération.",
     unsupported:
       "Les passkeys ne sont pas prises en charge par ce navigateur. Vous aurez besoin de votre mot de passe maître pour déverrouiller.",
-    enable: "Activer Face ID / Touch ID",
+    enable: "Activer la passkey dans ce navigateur",
     skipFirst: "Ignorer pour cette session",
     skipWarningTitle:
       "Vous aurez besoin de votre mot de passe maître la prochaine fois",
     skipWarningBody:
-      "Sans passkey, le seul moyen de déverrouiller cet appareil est votre mot de passe maître. Si vous l'oubliez, votre coffre ne pourra pas être récupéré.",
+      "Sans passkey dans ce navigateur, vous continuerez à saisir votre mot de passe maître dans l'extension. Gardez-le en sécurité : sans lui ni sauvegarde, votre coffre ne pourra pas être récupéré.",
     skipConfirm: "Je comprends, ignorer",
+  },
+  biometricOffer: {
+    title: "Activer le déverrouillage biométrique",
+    body: "Déverrouillez ce coffre avec Face ID, Touch ID ou votre empreinte sur cet appareil. Votre mot de passe maître reste votre moyen de récupération.",
+    enable: "Activer la biométrie",
+    later: "Plus tard",
+    failed: "Impossible d'activer le déverrouillage biométrique. Vous pouvez réessayer dans les réglages.",
   },
   keyImport: {
     refusedKeyless: "Ce fichier ne contient pas la clé de ce compte. Importez un export qui la contient. Rien n'a été modifié.",
@@ -644,6 +660,10 @@ export const fr: Translations = {
     saving: "Envoi…",
     savedOnIpfs: "Enregistré sur IPFS. ID :",
     uploadFailed: "Échec de l'upload.",
+    backupStatusLabel: "Sauvegarde automatique",
+    backupSaved: "Sauvegardé",
+    backupPending: "Sauvegarde en attente",
+    backupFailed: "Échec de la sauvegarde",
     enterPassword: "Entrez votre mot de passe maître.",
     signInWallet: "Approuvez la demande de signature dans votre wallet.",
     signFailed: "Signature wallet échouée. Ouvrez votre wallet et réessayez.",
@@ -671,7 +691,7 @@ export const fr: Translations = {
     syncing: "Synchronisation…",
     importBitwarden: "Import Bitwarden",
     importCsv: "Import CSV",
-    importPgp: "Import PGP",
+    importPgp: "Importer un export chiffré",
     exportJson: "Exporter (JSON)",
     exportEncrypted: "Exporter (chiffré)",
     import: "Importer",
@@ -906,7 +926,7 @@ export const fr: Translations = {
     noPasswordHistory: "Aucun changement de mot de passe enregistre",
   },
   seed: {
-    walletName: "Identité du portefeuille",
+    walletName: "Nom du compte",
     walletNamePlaceholder: "ex: Ledger Nano S, MetaMask...",
     derivationPath: "Chemin de Dérivation",
     derivedAddress: "Adresse Dérivée",
@@ -1164,7 +1184,7 @@ export const fr: Translations = {
       "Authentification Face ID requise ou mot de passe maître.",
     pasteJson: "Collez le JSON d'export.",
     enterMasterPassword: "Saisissez le mot de passe.",
-    enterPgpPassphrase: "Passphrase PGP :",
+    enterPgpPassphrase: "Phrase de passe du fichier chiffré :",
     chooseMasterPassword: "Choisissez un mot de passe maître.",
     formatUnknown: "Format non reconnu.",
     encryptedExportDetected: "Export chiffré détecté.",
@@ -1173,6 +1193,16 @@ export const fr: Translations = {
     faceIdOrPasswordBelow: "Face ID ou mot de passe ci-dessous.",
     uriCopied: "URI copié. Collez dans votre wallet.",
     syncSuccess: "Synchronisé. Coffre mis à jour.",
+
+    rejoinSyncTitle: "Rejoindre la synchronisation d'origine ?",
+    rejoinSyncBody:
+      "Ce fichier contient la clé du coffre dont il provient. Rejoindre avec cette clé remet cet appareil sur la synchronisation du coffre d'origine, pas sur une nouvelle.",
+    rejoinSyncWarning:
+      "Un téléphone perdu mais encore déverrouillable reste dans cette synchronisation : il peut toujours recevoir et publier des modifications. Ne confirmez que si vous l'acceptez, ou si vous avez retiré cet appareil de la synchronisation.",
+    rejoinSyncConfirm: "Rejoindre la synchronisation d'origine",
+    rejoinSyncKeepLocal: "Garder la clé de cet appareil",
+    rejoinSyncPersonalNode:
+      "Mode nœud personnel : reconnectez cet appareil au même nœud IPFS, sinon le coffre revient sans synchronisation.",
 
     syncConflictTitle: "Conflit de synchronisation",
     syncConflictBody:
@@ -1200,7 +1230,7 @@ export const fr: Translations = {
     title: "Vault fragmenté",
     setupTitle: "Vault fragmenté",
     setupDesc:
-      "Divisez votre vault en 5 parts (3 requises). Recovery ID indépendante du wallet.",
+      "Divisez votre vault en 5 parts (3 requises). La Recovery ID est indépendante de l'identité de compte.",
     recoveryTitle: "Récupérer le vault fragmenté",
     recoveryDesc:
       "Récupérez votre coffre avec la Recovery ID et au moins 3 parts (device, contact ou IPFS).",
@@ -1247,13 +1277,13 @@ export const fr: Translations = {
     storeOnChainSecondPrompt:
       "Après la connexion : gardez l’app wallet ouverte : une deuxième demande doit apparaître pour signer la transaction sur Base (ce n’est pas seulement la connexion).",
     tooltipRecoveryIdSetup:
-      "Gardez cette Recovery ID secrète et sauvegardée (papier ou gestionnaire de mots de passe de confiance). Elle sert à récupérer le coffre sur un autre appareil. Ce n’est ni l’adresse wallet ni le mot de passe maître. Elle dérive les clés qui déchiffrent les parts stockées : la perdre peut rendre la récupération impossible même s’il reste des parts.",
+      "Gardez cette Recovery ID secrète et sauvegardée (papier ou gestionnaire de mots de passe de confiance). Elle sert à récupérer le coffre sur un autre appareil. Ce n'est ni l'adresse de votre compte ni le mot de passe maître. Elle dérive les clés qui déchiffrent les parts stockées : la perdre peut rendre la récupération impossible même s’il reste des parts.",
     tooltipRecoveryIdAfterSetup:
       "Copiez ou notez exactement cette Recovery ID et conservez-la hors ligne en lieu sûr. Sans elle, vous ne pourrez pas récupérer ce vault fragmenté, même avec la part contact ou on-chain. Le mot de passe maître seul ne suffit pas.",
     tooltipContactPart:
       "Ce QR est une part Shamir (3 sur 5). Ne la donnez qu’à un contact de confiance pour la récupération. Elle ne révèle ni le mot de passe maître ni le coffre complet sans les autres parts et votre Recovery ID.",
     tooltipStoreOnChain:
-      "Enregistre une part chiffrée sur Base via votre wallet. Vous aurez toujours besoin de cette Recovery ID et du mot de passe maître pour ouvrir le coffre ; cela ajoute seulement un emplacement de plus pour une part.",
+      "Le stockage on-chain n'est plus proposé : une part chiffrée reste sur le relais VaultKeepR. Vous aurez toujours besoin de cette Recovery ID et du mot de passe maître pour ouvrir le coffre plus tard.",
     tooltipActivate3of5:
       "Crée 5 parts chiffrées ; 3 suffisent pour reconstituer la clé. Les parts partent vers IPFS, cet appareil, le contact, optionnellement Base, et le canal API. Lancez l’activation seulement si la Recovery ID est sauvegardée : la changer impose de refaire le setup.",
     tooltipRecoveryIdRecover:
@@ -1264,19 +1294,21 @@ export const fr: Translations = {
       "Optionnel si vous avez déjà assez de parts (appareil, IPFS, chaîne). Collez la part base64 reçue du contact quand il vous faut une part de plus pour atteindre le seuil (ex. 3 sur 5).",
     recoverySuccessBody: "Votre coffre fragmenté a été restauré.",
     onChainDeprecated:
-      "Le stockage on-chain via WalletConnect est obsolète. Les fragments sont stockés sur le relais API.",
+      "Le stockage on-chain des fragments n'est plus disponible. Les parts restent sur le relais VaultKeepR.",
   },
   nfcSetup: {
     title: "Configurer une Puce NFC",
     notSupportedTitle: "NFC Non Supporté",
     notSupportedDesc:
       "Votre appareil ne possède pas le matériel nécessaire pour NFC.",
+    deviceOnlyNotice:
+      "Cette puce NFC sert uniquement à déverrouiller votre coffre sur cet appareil. Elle ne sauvegarde pas votre coffre et ne permet pas de le restaurer après une perte ou une réinitialisation.",
     pinDesc:
       "Choisissez un code PIN de sécurité (4-6 chiffres). Il sera demandé en plus de la puce si la biométrie (FaceID) échoue.",
     pinPlaceholder: "Code PIN",
     btnContinue: "Continuer",
     writeDesc:
-      "Le code PIN est sécurisé. Générons maintenant la cryptographie et écrivons-la sur votre puce physique.",
+      "Le code PIN est sécurisé. L'application va maintenant écrire sur votre puce NFC les données de déverrouillage liées à cet appareil.",
     btnWrite: "Écrire sur la puce NFC",
     errorTitle: "Erreur",
     errorPinShort: "Le code PIN doit faire au moins 4 chiffres.",
@@ -1284,7 +1316,7 @@ export const fr: Translations = {
     errorWriteFailed: "Impossible d'écrire sur la puce.",
     successTitle: "Succès",
     successDesc:
-      "Puce NFC configurée avec succès ! Vous pouvez maintenant l'utiliser pour vous connecter.",
+      "Puce NFC configurée. Elle déverrouille désormais votre coffre uniquement sur cet appareil. Ce n'est pas une sauvegarde et elle ne permet pas de restaurer votre coffre sur un autre appareil ni après une réinitialisation.",
     promptFaceId: "Autoriser l'utilisation de FaceID pour cette puce NFC",
     promptFallback: "Utiliser le PIN",
     promptNfcScan: "Approchez votre puce NTAG213 pour la lier",
@@ -1334,7 +1366,7 @@ export const fr: Translations = {
   },
   backupPrompt: {
     title: "Sauvegardez votre coffre",
-    body: "Ce fichier chiffré est le seul moyen de récupérer votre coffre sur un nouvel appareil. Sans lui, la perte de votre appareil signifie la perte de toutes vos données.",
+    body: "Ce fichier chiffré et votre mot de passe de secours sont le seul moyen de récupérer votre coffre sur un nouvel appareil. Sans eux, la perte de votre appareil signifie la perte de toutes vos données.",
     export: "Exporter le fichier de sauvegarde",
     exportDone: "Fichier exporté",
     confirm: "J'ai enregistré ce fichier en lieu sûr",
@@ -1481,26 +1513,26 @@ export const fr: Translations = {
     langFr: "Français",
     import: "Importer",
     importDescription:
-      "Importez votre coffre depuis une autre app. Pris en charge : JSON Bitwarden (non chiffré), JSON Proton Pass, VaultKeepR, 1PIF 1Password, CSV (plusieurs fournisseurs), PGP. Non pris en charge : export Bitwarden chiffré, fichier .1pux 1Password.",
+      "Importez votre coffre depuis une autre app. Pris en charge : JSON Bitwarden (non chiffré), JSON Proton Pass, VaultKeepR, 1PIF 1Password, CSV (plusieurs fournisseurs), export chiffré VaultKeepR. Non pris en charge : export Bitwarden chiffré, fichier .1pux 1Password.",
     importFormats:
-      "JSON Bitwarden, JSON Proton Pass, JSON VaultKeepR, CSV (LastPass, Chrome, 1Password…), 1PIF (1Password), PGP",
+      "JSON Bitwarden, JSON Proton Pass, JSON VaultKeepR, CSV (LastPass, Chrome, 1Password…), 1PIF (1Password), export chiffré",
     importSuccess:
       "{count} entrée(s) importée(s). Retournez au coffre pour les voir.",
-    importPgpHint: "Passphrase PGP pour déchiffrer le fichier :",
+    importPgpHint: "Phrase de passe de l'export chiffré :",
     importVaultPasswordHint: "Mot de passe maître Vault Keeper :",
     export: "Exporter",
     exportDescription:
       "Exportez votre coffre. Déverrouillez le coffre d'abord, puis revenez ici pour exporter.",
     exportPlain: "JSON (clair)",
     exportEncrypted: "JSON (chiffré)",
-    exportPgp: "PGP",
+    exportPgp: "Export chiffré (.asc)",
     exportUnlockHint:
       "Déverrouillez le coffre d'abord, puis revenez dans Paramètres pour exporter.",
     exportEncryptedHint: "Mot de passe maître pour chiffrer l'export :",
-    exportPgpHint: "Passphrase PGP pour chiffrer l'export :",
+    exportPgpHint: "Phrase de passe pour chiffrer l'export :",
     exportSaved: "Fichier enregistré avec succès.",
     premiumLegacyHint:
-      "Vous utilisez le Premium via votre Wallet. Pour utiliser le Premium sur d'autres appareils (iOS, Android), générez une clé de licence sur la Web App.",
+      "Votre Premium est lié à cette identité de compte. Pour utiliser le Premium sur d'autres appareils (iOS, Android), générez une clé de licence dans l'application web.",
     manageOnWeb: "Gérer sur le Web",
     migrateHint: "Migrez votre abonnement mobile existant vers VaultKeepR.",
     migrateButton: "Migrer VaultKeepR Go",
@@ -1567,7 +1599,7 @@ export const fr: Translations = {
       "Mot de passe maître pour chiffrer l'export (à retenir pour importer ailleurs) :",
     exportDownloaded: "Export chiffré téléchargé.",
     importEncryptedPrompt: "Mot de passe maître de l'export chiffré :",
-    importPgpPrompt: "Passphrase PGP pour déchiffrer le fichier :",
+    importPgpPrompt: "Phrase de passe du fichier chiffré :",
     entriesImported: "{count} entrée(s) importée(s).",
     unknownFormat: "Format JSON non reconnu.",
     noEntriesFound: "Aucune entrée trouvée.",
@@ -1604,16 +1636,16 @@ export const fr: Translations = {
     attribution: "Vérification : Have I Been Pwned (k-anonymité)",
   },
   productGuide: {
-    webWalletCalloutTitle: "Clé matérielle NFC ou Wallet (sync)",
+    webWalletCalloutTitle: "Déverrouillage NFC (cet appareil uniquement) ou Wallet (sync)",
     webWalletCalloutBody:
-      "Votre coffre est chiffré sur l'appareil avec votre mot de passe maître. L'utilisation d'une puce NFC ou d'un portefeuille Web3 permet d'associer une adresse à vos sauvegardes chiffrées sur IPFS. Vous pouvez vous connecter quand vous le souhaitez.",
+      "Votre coffre est chiffré sur l'appareil avec votre mot de passe maître. Une puce NFC sert uniquement à déverrouiller le coffre sur l'appareil où elle a été configurée ; ce n'est pas une sauvegarde et elle ne permet pas de restaurer le coffre. Connecter un wallet associe une sauvegarde chiffrée à votre adresse et active la synchronisation IPFS. Vous pouvez vous connecter quand vous le souhaitez.",
     tooltipWhyWallet:
-      "Votre portefeuille Web3 ou votre puce NFC crée une signature cryptographique pour lier vos données à votre adresse. Vos clés et mots de passe ne quittent jamais votre appareil.",
+      "Un wallet Web3 signe des messages pour lier vos sauvegardes à votre adresse. Une puce NFC ne sauvegarde pas le coffre ; elle sert uniquement à le déverrouiller sur l'appareil où elle a été configurée. Nous ne recevons jamais votre mot de passe maître, le secret de l'appareil ni le coffre déchiffré.",
     tooltipLocalFirst:
-      "Vous pouvez créer un coffre 100% local. Plus tard, utilisez votre clé NFC ou connectez un wallet via les Paramètres pour chiffrer et envoyer une copie sur IPFS.",
+      "Vous pouvez créer un coffre 100% local. Plus tard, connectez un wallet pour enregistrer une copie chiffrée sur IPFS. Une puce NFC n'est qu'une méthode de déverrouillage sur cet appareil, pas une sauvegarde.",
     tooltipIpfsEncrypted:
-      "Seul le contenu chiffré est archivé sur IPFS. Le déchiffrement nécessite votre mot de passe maître ET la signature (NFC/Wallet) générée sur votre appareil.",
-    hintLinkWallet: "NFC & Wallet",
+      "Seul le contenu chiffré est stocké sur IPFS. Le déchiffrement nécessite votre mot de passe maître et la signature de votre wallet dans la dérivation de clé. Les données de déverrouillage NFC restent sur cet appareil et ne font pas partie de la sauvegarde.",
+    hintLinkWallet: "Déverrouillage NFC & Wallet",
     hintLinkLocal: "Mode Local",
     hintLinkIpfs: "Sauvegarde IPFS",
     importBlockTitle: "Importer depuis un autre gestionnaire",
@@ -1772,7 +1804,7 @@ export const fr: Translations = {
       "Adresses de relais pour masquer votre vraie boîte aux inscriptions et fuites.",
     feat13Title: "Auth multimodale",
     feat13Desc:
-      "Déverrouillez avec des passkeys biométriques, un mot de passe maître ou des clés de sauvegarde NFC physiques.",
+      "Déverrouillez avec des passkeys biométriques, un mot de passe maître ou une puce NFC configurée sur cet appareil.",
     feat14Title: "Documents sécurisés",
     feat14Desc:
       "Stockez vos pièces d'identité, fragmentées et chiffrées avant la synchronisation IPFS.",
@@ -2267,6 +2299,9 @@ export const fr: Translations = {
     providerDescription:
       "VaultKeepR peut stocker et utiliser les passkeys pour les sites compatibles.",
     noEnrollment: "Aucune clé biométrique enregistrée",
+    missingOnDevice:
+      "Chrome ne trouve pas cette clé d'accès sur cet appareil. Utilisez votre mot de passe de secours, puis réenrôlez la clé dans Réglages → Passkey.",
+    addPasskey: "Ajouter ou réenrôler une clé d'accès",
     unlockFailed: "Échec du déverrouillage biométrique",
     biometricFailed: "Échec de la vérification biométrique",
     fingerprint: "Empreinte digitale",
@@ -2288,16 +2323,23 @@ export const fr: Translations = {
       "Passkey configuré avec succès ! Migration du vault en cours...",
     passkeyPrfError:
       "Votre appareil ne supporte pas l'extension PRF nécessaire pour sécuriser le vault.",
-    goPasswordlessTitle: "Go Passwordless (Account Abstraction)",
-    goPasswordlessDesc:
-      "Sécurisez votre compte avec un Passkey (FaceID / TouchID). Vous n'aurez plus jamais besoin de taper votre mot de passe, et votre identité Web3 sera gérée par un Smart Contract.",
   },
   backupPassword: {
     title: "Mot de passe de secours",
     description: "Récupérez votre vault si Touch ID / Face ID est perdu",
+    setupTitle: "Définir un mot de passe de secours",
+    setupBody:
+      "Votre fichier de sauvegarde et ce mot de passe sont le seul moyen de retrouver ce coffre sur un nouvel appareil. Gardez les deux en lieu sûr. Sans le fichier et le mot de passe, personne, pas même VaultKeepR, ne peut récupérer le coffre.",
+    field: "Mot de passe de secours",
+    confirmField: "Confirmer le mot de passe de secours",
+    tooShort: "Utilisez au moins {count} caractères.",
+    mismatch: "Les deux mots de passe ne correspondent pas.",
+    save: "Enregistrer le mot de passe de secours",
+    requiredToExport:
+      "Définissez d'abord un mot de passe de secours. Un fichier de sauvegarde sans ce mot de passe ne peut pas être ouvert sur un nouvel appareil.",
     recommended: "Recommandé",
     warning:
-      "Sans mot de passe de secours, la perte de votre authenticateur (Touch ID / Face ID) rendra votre vault irrécupérable.",
+      "Sans mot de passe de secours, la perte de votre authentificateur (Touch ID / Face ID) rendra votre coffre irrécupérable.",
     set: "Définir un mot de passe de secours",
     change: "Changer le mot de passe de secours",
     remove: "Supprimer le mot de passe de secours",
@@ -2306,8 +2348,7 @@ export const fr: Translations = {
     recover: "Mot de passe de secours",
     incorrect: "Mot de passe de secours incorrect.",
     notConfigured: "Aucun mot de passe de secours configuré.",
-    unlockHint:
-      "Saisissez votre mot de passe de secours pour récupérer le coffre",
+    unlockHint: "Saisissez votre mot de passe de secours pour récupérer le coffre",
     shamirRequired:
       "Un mot de passe de secours est requis avant de configurer la récupération Shamir. Créez-en un dans la section mot de passe de secours.",
   },
@@ -2336,15 +2377,15 @@ export const fr: Translations = {
     revokeApprovals: "Révoquer sur revoke.cash",
     clearHistory: "Effacer l'historique",
     confirmClear: "Confirmer",
-    connectWallet: "Connectez un wallet d'abord",
+    connectWallet: "Déverrouillez d'abord le coffre",
     connectWalletHint:
-      "Liez votre wallet dans les Param\u00e8tres pour scanner les approbations on-chain",
+      "Déverrouillez le coffre pour scanner les approbations de son identité de compte",
     scanning: "Scan des approbations on-chain…",
     scanningHint: "V\u00e9rification sur Ethereum mainnet via Etherscan",
     retry: "R\u00e9essayer",
     noApprovals: "Aucune approbation active",
     noApprovalsHint:
-      "Votre wallet n'a aucune approbation de token sur Ethereum mainnet",
+      "Cet identifiant de compte n'a aucune approbation de token sur Ethereum mainnet",
     rescan: "Scanner \u00e0 nouveau",
     unlimitedApprovals: "approbation(s) illimit\u00e9e(s)",
     allSafe: "Toutes les approbations sont limit\u00e9es",
@@ -2594,11 +2635,14 @@ export const fr: Translations = {
       "Scannez ce QR depuis VaultKeepR sur votre téléphone pour recevoir le vault",
     sendSuccess: "Vault envoyé avec succès !",
     copyCode: "Copier le code",
+    copyFailed:
+      "Copie automatique impossible. Sélectionnez le code et copiez-le manuellement.",
+    continueInTab: "Continuer dans un onglet (le code reste valide)",
     codeCopied: "Copié",
     receiveFromPhone: "Recevoir depuis le téléphone",
     sendToDevice: "Envoyer vers un appareil",
     scanInstructions:
-      "Scannez ce QR depuis VaultKeepR sur votre téléphone (Paramètres > Device Sync)",
+      "Sur cet ordinateur, copiez le code et collez-le dans VaultKeepR dans votre navigateur. Pour utiliser un téléphone, scannez le QR depuis VaultKeepR sur votre téléphone (Paramètres > Device Sync)",
     waitingForDevice: "En attente de connexion...",
     expiresIn: "Expire dans {{time}}",
     confirmSend: "Envoyer le vault ?",

@@ -10,6 +10,7 @@ import {
   type PairPayload } from
 "@vaultkeepr/core";
 import { useLocale } from "../context/LocaleContext";
+import { copyWithAutoClear } from "../lib/secureClipboard";
 import { toast } from "sonner";
 import { Smartphone, Check, Loader2, X } from "lucide-react";
 
@@ -52,6 +53,7 @@ export function PairQrCode({ onClose, onVaultReceived }: PairQrCodeProps) {
   const [qrUri, setQrUri] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(300);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const keypairRef = useRef<PairKeypair | null>(null);
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -112,16 +114,17 @@ export function PairQrCode({ onClose, onVaultReceived }: PairQrCodeProps) {
             const json = decryptFromPair(result.encryptedPayload, sharedSecret);
             const payload = parsePairPayload(json);
 
-            toast.success(t("pair.success") || "Vault synchronisé avec succès !");
+            toast.success(t("pair.success"));
             if (onVaultReceived) onVaultReceived(payload);
           }
         } catch {
 
         }
       }, 1500);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      console.error("[PairQrCode] start receive failed:", err);
       setStatus("error");
-      setError(err?.message || "Unknown error");
+      setError(t("common.error"));
     }
   }, [cleanup, onVaultReceived, t]);
 
@@ -182,7 +185,7 @@ export function PairQrCode({ onClose, onVaultReceived }: PairQrCodeProps) {
             </h2>
           </div>
 
-          {status === "waiting" && qrUri &&
+            {status === "waiting" && qrUri &&
           <>
               <div
               style={{
@@ -201,8 +204,31 @@ export function PairQrCode({ onClose, onVaultReceived }: PairQrCodeProps) {
               fontSize: 12, color: "var(--vk-text-muted, #999)",
               textAlign: "center", margin: 0, lineHeight: 1.5
             }}>
-                {t("pair.scanInstructions") || "Scannez ce QR depuis VaultKeepR sur votre téléphone"}
+                {t("pair.scanInstructions")}
               </p>
+
+              <button
+                type="button"
+                data-testid="pair-copy-uri"
+                onClick={async () => {
+                  if (!qrUri) return;
+                  try {
+                    await copyWithAutoClear(qrUri);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  } catch (e) {
+                    console.error("[PairQrCode] copy failed:", e);
+                    setCopied(false);
+                    toast.error(t("pair.copyFailed"));
+                  }
+                }}
+                style={{
+                  padding: "8px 16px", borderRadius: 8,
+                  background: "rgba(59,130,246,0.15)", border: "1px solid rgba(59,130,246,0.3)",
+                  color: "#60a5fa", fontWeight: 600, fontSize: 12, cursor: "pointer"
+                }}>
+                {copied ? t("pair.codeCopied") : t("locked.copyUri")}
+              </button>
 
               <div style={{
               display: "flex", alignItems: "center", gap: 6,
@@ -234,7 +260,7 @@ export function PairQrCode({ onClose, onVaultReceived }: PairQrCodeProps) {
                 <Check size={26} style={{ color: "#34d399" }} />
               </div>
               <p style={{ fontSize: 14, fontWeight: 600, color: "#34d399", margin: 0 }}>
-                {t("pair.success") || "Vault synchronisé !"}
+                {t("pair.success")}
               </p>
             </div>
           }
@@ -242,7 +268,7 @@ export function PairQrCode({ onClose, onVaultReceived }: PairQrCodeProps) {
           {status === "expired" &&
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "16px 0" }}>
               <p style={{ fontSize: 13, color: "var(--vk-text-muted, #999)", textAlign: "center", margin: 0 }}>
-                {t("pair.expired") || "Session expirée."}
+                {t("pair.expired")}
               </p>
               <button
               onClick={startReceiveMode}
@@ -260,7 +286,7 @@ export function PairQrCode({ onClose, onVaultReceived }: PairQrCodeProps) {
           {status === "error" &&
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "12px 0" }}>
               <p style={{ fontSize: 12, color: "#ef4444", textAlign: "center", margin: 0 }}>
-                {error || "Error"}
+                {error || t("common.error")}
               </p>
               <button
               onClick={startReceiveMode}
@@ -270,7 +296,7 @@ export function PairQrCode({ onClose, onVaultReceived }: PairQrCodeProps) {
                 color: "#ef4444", fontWeight: 600, fontSize: 12, cursor: "pointer"
               }}>
               
-                {t("common.retry") || "Réessayer"}
+                {t("common.retry")}
               </button>
             </div>
           }

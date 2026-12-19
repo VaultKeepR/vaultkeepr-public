@@ -4,7 +4,9 @@
  * Three shapes reach this function:
  * - a sync payload written by this extension (`version: 4`, `salt`, no envelope);
  * - an encrypted export from this extension (`version: 2`, `salt`, no envelope,
- *   plaintext wraps the vault in `{ vault, secretKey? }`);
+ *   plaintext wraps the vault in `{ vault, secretKey? }`), or `version: 3` for the
+ *   same payload with a recovery slot, whose vault ciphertext is identical to a
+ *   version 2 one;
  * - an envelope payload from a PQ-enabled client (`version: 2`/`5`, `saltHex`,
  *   `envelope`), which `openVaultPayloadOnMobile` knows how to open.
  *

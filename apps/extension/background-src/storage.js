@@ -76,10 +76,11 @@ export async function getLocalBackupBlob() {
 
 
 
-export async function setLocalBackupBlob(encrypted) {
+export async function setLocalBackupBlob(encrypted, checkSession) {
   const r = await chrome.storage.local.get(EXTENSION_BACKUP_KEYS);
   const prev0 = r[EXTENSION_BACKUP_KEYS[0]];
   const prev1 = r[EXTENSION_BACKUP_KEYS[1]];
+  if (checkSession) await checkSession();
   await chrome.storage.local.set({
     [EXTENSION_BACKUP_KEYS[0]]: encrypted,
     [EXTENSION_BACKUP_KEYS[1]]: prev0 || "",
@@ -653,9 +654,10 @@ export async function getUnlockDelegationHours() {
 
 
 
-export async function setStoredUnlockDelegation(address, signature) {
+export async function setStoredUnlockDelegation(address, signature, checkSession) {
   try {
     const hours = await getUnlockDelegationHours();
+    if (checkSession) await checkSession();
     await chrome.storage.local.set({
       [STORAGE_KEYS.UNLOCK_DELEGATION]: {
         address: address.toLowerCase(),

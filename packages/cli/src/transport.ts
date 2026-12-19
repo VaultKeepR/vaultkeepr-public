@@ -31,7 +31,7 @@ export const DEFAULT_API_BASE = "https://app.vaultkeepr.xyz";
 
 export type FetchLike = (
   input: string,
-  init?: { method?: string; headers?: Record<string, string>; body?: string }
+  init?: { method?: string; headers?: Record<string, string>; body?: string; signal?: AbortSignal }
 ) => Promise<{
   ok: boolean;
   status: number;
@@ -128,6 +128,31 @@ export function formatProofMessage(address: string, action: string, nowMs: numbe
 
 export const CID_UPDATE_PREFIX = "VaultKeepR CID Update:";
 
+export const CLI_SYNC_TIMEOUT_MS = 30_000;
+
+async function fetchWithTimeout(
+  fetchImpl: FetchLike,
+  input: string,
+  init: Parameters<FetchLike>[1] = {},
+  timeoutMs: number = CLI_SYNC_TIMEOUT_MS
+): Promise<Awaited<ReturnType<FetchLike>>> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      const err = new Error("IPFS publication timed out");
+      err.name = "TimeoutError";
+      reject(err);
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([fetchImpl(input, { ...init, signal: controller.signal }), timeout]);
+  } finally {
+    clearTimeout(timer!);
+  }
+}
+
 export interface HttpSyncTransportOptions {
   apiBase: string;
   account: VaultAccount;
@@ -163,7 +188,7 @@ export function createHttpSyncTransport({
         signature: p.signature,
         message: p.message
       });
-      const res = await fetchImpl(`${base}/api/vault-cid?${query.toString()}`);
+      const res = await fetchWithTimeout(fetchImpl, `${base}/api/vault-cid?${query.toString()}`);
       if (res.status === 404 || res.status === 204) return null;
       if (!res.ok) throw new Error(`pointer read refused (HTTP ${res.status})`);
       // The route answers `{ cid: string | null }`; any other shape is invalid.
@@ -179,7 +204,7 @@ export function createHttpSyncTransport({
 
     async uploadPayload(payloadStr: string, address: string) {
       const p = await proof("upload");
-      const res = await fetchImpl(`${base}/api/ipfs/upload`, {
+      const res = await fetchWithTimeout(fetchImpl, `${base}/api/ipfs/upload`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -203,7 +228,7 @@ export function createHttpSyncTransport({
     async publishPointer(address: string, cid: string) {
       const message = `${CID_UPDATE_PREFIX}${cid}:${now()}`;
       const signature = await account.signMessage({ message });
-      const res = await fetchImpl(`${base}/api/vault-cid`, {
+      const res = await fetchWithTimeout(fetchImpl, `${base}/api/vault-cid`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

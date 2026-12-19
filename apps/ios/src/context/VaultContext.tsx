@@ -10,14 +10,18 @@ import {
   createEmptyVault,
   exportEncryptedVault,
   importEncryptedVault,
+  buildRecoveryEnvelope,
+  isBackupPasswordLongEnough,
   isEncryptedExport,
   isWrongPasswordError,
+  MIN_BACKUP_PASSWORD_LENGTH,
   getChecksumAddress,
   ENTRY_GROUP_IDS,
   ENTRY_GROUP_LABELS,
   DEFAULT_ENTRY_GROUP,
   type EntryGroupId } from
 "@vaultkeepr/core";
+import { buildBackupFileContent } from "../lib/backupExport";
 import * as vaultStorage from "../storage/vaultStorage";
 import { clearStoredPremium } from "../lib/premium";
 import { clearCachedVaultSignature } from "../sync/vaultSignatureCache";
@@ -54,6 +58,7 @@ import {
 "../storage/backupRecoveryStorage";
 
 import { logger } from "@vaultkeepr/logger";
+import { markBiometricOfferPending } from "../lib/postCreateBiometricOffer";
 
 // A failed side effect (autofill sync, identity init, biometric store) must leave a trace; the message
 // carries the operation name and the error text only, never credential data.
@@ -63,6 +68,21 @@ const warnFailure = (what: string) => (err: unknown) => {
 async function exportCredentialsToAutofillLazy(vault: Vault): Promise<void> {
   const { exportCredentialsToAutofill } = await import("../storage/autofillStorage");
   return exportCredentialsToAutofill(vault);
+}
+
+async function shareBackupFile(content: string, dialogTitle?: string): Promise<void> {
+  const { shareBackupFile: share } = await import("../lib/encryptedBackup");
+  return share(content, dialogTitle);
+}
+
+async function markBackupNudgePending(): Promise<void> {
+  const { markBackupNudgePending: mark } = await import("../lib/encryptedBackup");
+  mark();
+}
+
+async function clearPendingBackupNudge(): Promise<void> {
+  const { clearPendingBackupNudge: clear } = await import("../lib/encryptedBackup");
+  return clear();
 }
 
 async function clearAutofillCredentialsLazy(): Promise<void> {
@@ -101,7 +121,12 @@ interface VaultContextValue {
   loading: boolean;
   setLoading: (v: boolean) => void;
   unlock: (password: string, deriveKeyFn?: DeriveKeyPasswordFn, opts?: {fromBiometric?: boolean;}) => Promise<void>;
-  createVault: (password: string, deriveKeyFn?: DeriveKeyPasswordFn, initialEntries?: VaultEntry[]) => Promise<void>;
+  createVault: (
+    password: string,
+    deriveKeyFn?: DeriveKeyPasswordFn,
+    initialEntries?: VaultEntry[],
+    backupPassword?: string
+  ) => Promise<void>;
 
   unlockWithVault: (vault: Vault, password: string, deriveKeyFn?: DeriveKeyPasswordFn) => Promise<void>;
   lock: () => void;
@@ -114,6 +139,7 @@ interface VaultContextValue {
   refreshBiometricPref: () => Promise<void>;
 
   setBackupPassword: (password: string) => Promise<void>;
+  exportBackupFile: (dialogTitle?: string) => Promise<void>;
   getBackupPasswordStatus: () => Promise<boolean>;
   removeBackupPassword: () => Promise<void>;
   unlockWithBackupPassword: (password: string, deriveKeyFn?: DeriveKeyPasswordFn) => Promise<void>;
@@ -191,6 +217,12 @@ export function VaultProvider({ children }: {children: ReactNode;}) {
       }
     });
   }, []);
+
+  // Dead-key cleanup from older builds: nothing reads this Keychain item any more. Best effort,
+  // run once at startup; it must never block startup or unlock.
+  useEffect(() => {
+    void vaultStorage.deleteDeadPasskeyCopy();
+  }, []);
   const setCustomFolders = useCallback(async (folders: string[]) => {
     const sorted = [...folders].sort();
     setCustomFoldersState(sorted);
@@ -263,8 +295,12 @@ export function VaultProvider({ children }: {children: ReactNode;}) {
 
   const setBackupPassword = useCallback(async (password: string): Promise<void> => {
     const backupPwd = password.trim();
-    if (!backupPwd || backupPwd.length < 8) {
-      throw new Error(t("lock.passwordTooShort"));
+    // A new backup password needs 12 characters. Existing shorter ones keep unlocking: this check
+    // only runs when a password is created, never when one is used.
+    if (!isBackupPasswordLongEnough(backupPwd)) {
+      throw new Error(
+        t("backupPassword.tooShort").replace("{count}", String(MIN_BACKUP_PASSWORD_LENGTH))
+      );
     }
 
     const secret = masterPassword || cachedBiometricPasswordRef.current || "";
@@ -272,19 +308,32 @@ export function VaultProvider({ children }: {children: ReactNode;}) {
       throw new Error(t("header.exportUnlockHint"));
     }
     const sk = await getStoredSecretKey();
-    const recoveryVault: Vault = {
-      version: 1,
-      createdAt: new Date().toISOString(),
-      entries: [
-      { id: "__recovery__", username: "__recovery__", password: secret, url: "" }],
-
-      folders: []
-    };
-    const envelope = await exportEncryptedVault(recoveryVault, backupPwd, sk || undefined);
+    const envelope = await buildRecoveryEnvelope(secret, backupPwd, sk || undefined);
     await setBackupRecoveryEnvelope(envelope);
     logger.debug("[VK] backup recovery envelope written");
     hapticSuccess();
   }, [masterPassword, t]);
+
+  const exportBackupFile = useCallback(async (dialogTitle?: string): Promise<void> => {
+    const current = vault;
+    if (!current) {
+      throw new Error(t("header.exportUnlockHint"));
+    }
+    const secret = masterPassword || cachedBiometricPasswordRef.current || "";
+    if (!secret) {
+      throw new Error(t("header.exportUnlockHint"));
+    }
+    const envelope = await getBackupRecoveryEnvelope();
+    const sk = await getStoredSecretKey();
+    const content = await buildBackupFileContent({
+      vault: current,
+      vaultPassword: secret,
+      secretKey: sk || undefined,
+      envelope
+    });
+    await shareBackupFile(content, dialogTitle);
+    await clearPendingBackupNudge();
+  }, [vault, masterPassword, t]);
 
   const getBackupPasswordStatus = useCallback(async (): Promise<boolean> => {
     return hasBackupRecoveryEnvelope();
@@ -451,7 +500,20 @@ export function VaultProvider({ children }: {children: ReactNode;}) {
     }
   }, [unlock, deriveKeyViaWV, t]);
 
-  const createVault = useCallback(async (password: string, deriveKeyFn?: DeriveKeyPasswordFn, initialEntries?: VaultEntry[]) => {
+  const createVault = useCallback(async (
+    password: string,
+    deriveKeyFn?: DeriveKeyPasswordFn,
+    initialEntries?: VaultEntry[],
+    backupPassword?: string
+  ) => {
+    const backupPwd = backupPassword?.trim() ?? "";
+    // Checked before anything is written: a vault whose only unlock secret is a device key must
+    // never be created without the backup password that protects its backup file.
+    if (backupPwd && !isBackupPasswordLongEnough(backupPwd)) {
+      const message = t("backupPassword.tooShort").replace("{count}", String(MIN_BACKUP_PASSWORD_LENGTH));
+      setError(message);
+      throw new Error(message);
+    }
     setLoading(true);
     setError(null);
     try {
@@ -496,16 +558,34 @@ export function VaultProvider({ children }: {children: ReactNode;}) {
       setViewState("list");
       hapticSuccess();
 
+      const secretKeyForBackup = await getOrCreateSecretKey().catch(() => null);
+      if (backupPwd) {
+        try {
+          const envelope = await buildRecoveryEnvelope(
+            password,
+            backupPwd,
+            secretKeyForBackup || undefined
+          );
+          await setBackupRecoveryEnvelope(envelope);
+          await clearPendingBackupNudge();
+          logger.debug("[VK] backup recovery envelope written at creation");
+        } catch (e) {
+          // The vault exists and is usable; the user is asked again before the next export.
+          markBackupNudgePending();
+          warnFailure("backup envelope at creation")(e);
+        }
+      }
       getOrCreateSecretKey().then((sk) => initIdentityFromPassword(password, sk)).catch(warnFailure("identity init"));
       const bioEnabled = await isBiometricPrefEnabled();
       if (bioEnabled) setBiometricPassword(password).catch(warnFailure("biometric password store"));
+      else if (!backupPwd) markBiometricOfferPending();
       exportCredentialsToAutofillLazy(v).catch(warnFailure("autofill export"));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const unlockWithVault = useCallback(async (v: Vault, password: string, deriveKeyFn?: DeriveKeyPasswordFn) => {
     setLoading(true);
@@ -650,8 +730,7 @@ export function VaultProvider({ children }: {children: ReactNode;}) {
 
       const bio = await getBiometricCombined();
       if (!bio) {
-
-
+        setError(t("unlock.biometricKeyUnavailable"));
         return;
       }
 
@@ -820,6 +899,7 @@ export function VaultProvider({ children }: {children: ReactNode;}) {
     getMasterPasswordForSync,
     refreshBiometricPref,
     setBackupPassword,
+    exportBackupFile,
     getBackupPasswordStatus,
     removeBackupPassword,
     unlockWithBackupPassword,

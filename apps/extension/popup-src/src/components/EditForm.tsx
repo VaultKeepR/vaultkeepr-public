@@ -183,7 +183,7 @@ export function EditForm() {
     } else if (folder === "seeds") {
       const rawPhrase = seedWords.slice(0, seedLength).map((w) => w.trim()).filter(Boolean).join(" ");
       if (!rawPhrase) {
-        toast.error("La phrase est requise");
+        toast.error(t("seed.phraseRequired"));
         return;
       }
       const data = {
@@ -219,19 +219,26 @@ export function EditForm() {
         },
         Date.now()
       );
-      const ok = await addOrUpdateEntry(data);
+      const ok = await addOrUpdateEntry({
+        ...data,
+        notes: data.notes ?? (entry.notes === undefined ? undefined : null),
+        passwordMaxAgeDays: data.passwordMaxAgeDays ??
+          (entry.passwordMaxAgeDays === undefined ? undefined : null),
+        passwordChangedAt: data.passwordChangedAt ??
+          (entry.passwordChangedAt === undefined ? undefined : null)
+      });
       if (ok) setEditFormOpen(false);
     } else {
       const data = {
-        ...entry,
+        id: entry.id,
         folder: folder || "identifiants",
-        customGroup: customGroup.trim() || undefined,
+        customGroup: customGroup.trim() || (entry.customGroup === undefined ? undefined : null),
         url: url.trim(),
         username: username.trim(),
-        password: password.trim(),
-        notes: notes.trim() || undefined,
+        password,
+        notes: notes.trim() || (entry.notes === undefined ? undefined : null),
         notesMasked,
-        totpSecret: totpSecret.trim() || undefined,
+        totpSecret: totpSecret.trim() || (entry.totpSecret === undefined ? undefined : null),
         favorite,
         tags: tags.split(",").map((t) => t.trim()).filter(Boolean)
       };
@@ -457,7 +464,7 @@ export function EditForm() {
               <div className="detail-field">
                 <span className="detail-field-icon"><Folder size={18} strokeWidth={2} /></span>
                 <div className="detail-field-content">
-                  <div className="detail-field-label">{t("seed.walletName") || "Nom du portefeuille"}</div>
+                  <div className="detail-field-label">{t("seed.walletName") || "Account name"}</div>
                   <input type="text" className="add-input-seamless" placeholder={t("seed.walletNamePlaceholder") || "Ex: Phantom, Metamask..."} value={seedWalletName} onChange={(e) => setSeedWalletName(e.target.value)} />
                 </div>
               </div>

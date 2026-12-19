@@ -200,7 +200,11 @@ describe("SAVE_ENTRY / ADD_ENTRY / UPDATE_ENTRY / DELETE_ENTRY → local backup"
     setCachedPassword("update-pw");
     await mock.storage.session.set({
       vaultEntries: [
-      { id: "upd-1", url: "https://update.com", username: "old", password: "old-pw" }]
+      {
+        id: "upd-1", url: "https://update.com", username: "old", password: "old-pw",
+        notes: "old note", totpSecret: "test-totp", customGroup: "old group",
+        passwordMaxAgeDays: 30, passwordChangedAt: 1000
+      }]
 
     });
 
@@ -210,7 +214,10 @@ describe("SAVE_ENTRY / ADD_ENTRY / UPDATE_ENTRY / DELETE_ENTRY → local backup"
 
     const response = await dispatchMessage({
       type: "UPDATE_ENTRY",
-      data: { id: "upd-1", url: "https://update.com", username: "new", password: "new-pw" }
+      data: {
+        id: "upd-1", url: "https://update.com", username: "new", password: "new-pw",
+        notes: null, customGroup: null, passwordChangedAt: null
+      }
     });
     expect(response).toEqual({ ok: true, savedLocal: true });
 
@@ -220,6 +227,13 @@ describe("SAVE_ENTRY / ADD_ENTRY / UPDATE_ENTRY / DELETE_ENTRY → local backup"
     const entry = vault.entries.find((e: any) => e.id === "upd-1");
     expect(entry?.username).toBe("new");
     expect(entry?.password).toBe("new-pw");
+    const [sessionEntry] = (await mock.storage.session.get("vaultEntries")).vaultEntries;
+    for (const field of ["notes", "customGroup", "passwordMaxAgeDays", "passwordChangedAt"]) {
+      expect(sessionEntry).not.toHaveProperty(field);
+      expect(entry).not.toHaveProperty(field);
+    }
+    expect(sessionEntry.totpSecret).toBe("test-totp");
+    expect(entry?.totpSecret).toBe("test-totp");
   });
 
   it("DELETE_ENTRY removes the entry from the IMMEDIATELY written encrypted vault blob", { timeout: 20000 }, async () => {

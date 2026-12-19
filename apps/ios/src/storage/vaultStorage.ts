@@ -395,6 +395,19 @@ export async function clearBiometricKey(): Promise<void> {
   await AsyncStorage.removeItem(BIOMETRIC_PREF_KEY);
 }
 
+// Older builds wrote a copy of the vault password under this Keychain service. Nothing reads it
+// any more (the historical reader only checked its presence for a checklist). Remove it so it
+// stops lingering on upgraded devices. Best effort: a failure must never block startup or unlock.
+const DEAD_PASSKEY_SERVICE = "com.vaultkeeper.passkey";
+
+export async function deleteDeadPasskeyCopy(): Promise<void> {
+  try {
+    await Keychain.resetGenericPassword({ service: DEAD_PASSKEY_SERVICE });
+  } catch (e) {
+    logger.warn("[VK] dead passkey copy cleanup failed:", (e as Error)?.message);
+  }
+}
+
 
 export async function clearAllVaultData(): Promise<void> {
   clearKeyCache();

@@ -174,28 +174,30 @@ function setGlobalSyncState(state, error = null) {
 // Enregistre le résultat du dernier envoi : c'est le CID affiché dans Réglages.
 // Aucune notification ici (une synchro automatique ne doit pas notifier à chaque envoi).
 function recordUploadStatus(result) {
+  const state = result.state || (result.ok ? "saved" : "failed");
   const status = {
-    ok: !!result.ok,
+    state,
+    ok: state === "saved",
     cid: result.cid || null,
-    error: result.error || null,
+    error: state === "failed" ? result.error || "Upload échoué" : null,
     ts: Date.now()
   };
   chrome.storage.local.set({ [UPLOAD_STATUS_KEY]: status });
+  if (state === "pending") setGlobalSyncState("syncing");
+  else if (state === "saved") setGlobalSyncState("success");
+  else setGlobalSyncState("error", status.error);
+  return status;
 }
 
 function notifyUploadResult(result) {
   recordUploadStatus(result);
+  const state = result.state || (result.ok ? "saved" : "failed");
+  if (state === "pending") return;
 
-  if (result.ok) {
-    setGlobalSyncState("success");
-  } else {
-    setGlobalSyncState("error", result.error);
-  }
-
-  const title = result.ok ?
+  const title = state === "saved" ?
   "Vault enregistre sur IPFS" :
   "Echec de l'enregistrement";
-  const message = result.ok ?
+  const message = state === "saved" ?
   "CID : " + (result.cid || "\u2014") :
   result.error || "Erreur inconnue";
   try {

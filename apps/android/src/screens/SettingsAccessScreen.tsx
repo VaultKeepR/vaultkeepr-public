@@ -27,6 +27,7 @@ import {
   getSessionTtlValue,
   setSessionTtlValue
 } from "../lib/sessionTtl";
+import { MIN_BACKUP_PASSWORD_LENGTH } from "@vaultkeepr/core";
 import { useVaultGuard } from "../hooks/useVaultGuard";
 import { useSecureScreen } from "../hooks/useSecureScreen";
 
@@ -79,7 +80,7 @@ export default function SettingsAccessScreen() {
   };
 
   const handleSaveBackupPassword = async () => {
-    if (backupBusy || backupPwd.length < 8 || backupPwd !== backupPwdConfirm) return;
+    if (backupBusy || backupPwd.length < MIN_BACKUP_PASSWORD_LENGTH || backupPwd !== backupPwdConfirm) return;
     setBackupBusy(true);
     try {
       await setBackupPassword(backupPwd);
@@ -353,13 +354,13 @@ export default function SettingsAccessScreen() {
                     style={[
                       s.btnPrimary,
                       (backupBusy ||
-                        backupPwd.length < 8 ||
+                        backupPwd.length < MIN_BACKUP_PASSWORD_LENGTH ||
                         backupPwd !== backupPwdConfirm) &&
                         s.btnDisabled
                     ]}
                     disabled={
                       backupBusy ||
-                      backupPwd.length < 8 ||
+                      backupPwd.length < MIN_BACKUP_PASSWORD_LENGTH ||
                       backupPwd !== backupPwdConfirm
                     }
                     onPress={handleSaveBackupPassword}

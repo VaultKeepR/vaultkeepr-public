@@ -232,4 +232,25 @@ describe("importKeePassXml edge cases", () => {
     const v = importKeePassXml(xml);
     expect(v.entries[0].notes).toBe("leftright");
   });
+
+  it("ignores a lowercase DOCTYPE and hides entries after an unclosed PI or DOCTYPE", () => {
+    const lowercaseDoctype = `<?xml version="1.0"?>
+<!doctype KeePassFile [ <!ENTITY fake "x"> ]>
+<KeePassFile><Root><Group><Name>G</Name>
+<Entry><String><Key>Title</Key><Value>real</Value></String>
+<String><Key>URL</Key><Value>https://real.example</Value></String></Entry>
+</Group></Root></KeePassFile>`;
+    const a = importKeePassXml(lowercaseDoctype);
+    expect(a.entries).toHaveLength(1);
+    expect(a.entries[0].title).toBe("real");
+
+    const unclosedPi = `<?xml version="1.0"?>
+<KeePassFile><Root><Group><Name>G</Name>
+<Entry><String><Key>Title</Key><Value>kept</Value></String>
+<String><Key>URL</Key><Value>https://kept.example</Value></String></Entry>
+<?fake <Entry><String><Key>Title</Key><Value>hidden</Value></String></Entry>`;
+    const b = importKeePassXml(unclosedPi);
+    expect(b.entries).toHaveLength(1);
+    expect(b.entries[0].title).toBe("kept");
+  });
 });
