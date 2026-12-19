@@ -1,9 +1,7 @@
-import { logger } from "@vaultkeepr/logger";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { useLocale } from "../context/LocaleContext";
 import { useVault } from "../context/VaultContext";
@@ -20,9 +18,8 @@ import {
   IconKey,
   IconCrown } from
 "../components/Icons";
-import { Nfc, Fingerprint, QrCode } from "lucide-react-native";
+import { Nfc, QrCode } from "lucide-react-native";
 
-import { Passkey } from "react-native-passkey";
 import { type RootStackParamList } from "../navigation/RootNavigator";
 import { Alert } from "react-native";
 
@@ -32,11 +29,10 @@ export default function SettingsScreen({ embedded }: SettingsScreenProps) {
   const s = useThemedStyles(() => SettingsStyles());
   const { t, locale, setLocale } = useLocale();
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
-  const { vault, lock, saveVault, biometricEnabled, masterPassword } = useVault();
+  const { vault, lock, saveVault } = useVault();
   const { isSupported: nfcSupported } = useNfc();
   const isUnlocked = vault !== null;
 
-  const [hasPasskey, setHasPasskey] = useState(false);
   const [benchRunning, setBenchRunning] = useState(false);
 
   /**
@@ -85,18 +81,6 @@ export default function SettingsScreen({ embedded }: SettingsScreenProps) {
       setBenchRunning(false);
     }
   };
-
-  useEffect(() => {
-
-    Promise.all([
-    AsyncStorage.getItem("vk-has-passkey"),
-    AsyncStorage.getItem("vaultKeeperBiometricPref")]
-    ).then(([passkey, bioPref]) => {
-
-      const unlockedViaBio = isUnlocked && !masterPassword;
-      if (passkey === "true" || bioPref === "1" || unlockedViaBio) setHasPasskey(true);
-    });
-  }, [isUnlocked, masterPassword]);
 
   const handleLock = async () => {
     await saveVault();
@@ -148,76 +132,6 @@ export default function SettingsScreen({ embedded }: SettingsScreenProps) {
       <ScrollView style={s.scroll} contentContainerStyle={s.scrollContentMenu}>
         {isUnlocked ?
         <>
-            {!hasPasskey && !biometricEnabled &&
-          <TouchableOpacity
-            style={[s.menuGroup, { marginBottom: 24, padding: 16, backgroundColor: 'rgba(227,106,100,0.05)', borderColor: 'rgba(227,106,100,0.3)', borderWidth: 1 }]}
-            onPress={async () => {
-              logger.debug("[UI] Clic sur Go Passwordless");
-              try {
-                const supported = Passkey.isSupported();
-                if (!supported) {
-                  Alert.alert(t("common.error"), t("unlock.passkeyNotSupported"));
-                  return;
-                }
-
-
-                let storedDeviceId = await AsyncStorage.getItem("vk-device-id");
-                if (!storedDeviceId) {
-
-                  const raw = Array.from({ length: 8 }, () =>
-                  Math.floor(Math.random() * 256).toString(16).padStart(2, '0')
-                  ).join('');
-                  storedDeviceId = "vk-" + raw;
-                  await AsyncStorage.setItem("vk-device-id", storedDeviceId);
-                }
-
-                const userId = btoa(storedDeviceId).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-                const challenge = "dGVzdC1jaGFsbGVuZ2UtZm9yLXBvYw";
-
-                const result = await Passkey.create({
-                  challenge,
-                  pubKeyCredParams: [
-                  { alg: -7, type: "public-key" },
-                  { alg: -257, type: "public-key" }],
-
-                  rp: {
-                    id: "app.vaultkeepr.xyz",
-                    name: "VaultKeepR"
-                  },
-                  user: {
-                    id: userId,
-                    name: storedDeviceId,
-                    displayName: "VaultKeepR"
-                  },
-                  authenticatorSelection: {
-                    residentKey: "preferred",
-                    userVerification: "preferred"
-                  }
-                });
-
-                logger.debug("[Passkey] Créé avec succès :", result);
-                await AsyncStorage.setItem("vk-has-passkey", "true");
-                setHasPasskey(true);
-                Alert.alert(t("common.success"), `Passkey ID: ${result.id.substring(0, 15)}...`);
-              } catch (err: any) {
-                logger.error("[Passkey Error]", err);
-                Alert.alert(t("common.error"), err?.message || String(err));
-              }
-            }}
-            activeOpacity={0.8}>
-            
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-                <View style={{ backgroundColor: 'rgba(227,106,100,0.12)', padding: 12, borderRadius: 12 }}>
-                  <Fingerprint size={28} color={C.accent} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 16, fontWeight: 'bold', color: C.accent, marginBottom: 4 }}>{t("settings.goPasswordlessTitle")}</Text>
-                  <Text style={{ fontSize: 13, color: C.textMuted, lineHeight: 18 }}>{t("settings.goPasswordlessDesc")}</Text>
-                </View>
-              </View>
-            </TouchableOpacity>
-          }
-
             <View style={s.menuGroup}>
             {renderMenuRow(
               IconSettings,

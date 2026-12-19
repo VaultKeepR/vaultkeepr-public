@@ -116,3 +116,20 @@ describe("Encrypted Export / Import Workflow", () => {
     expect(isEncryptedExport(JSON.stringify({ format: "vault-keeper-encrypted" }))).toBe(true);
   });
 });
+describe("Encrypted Export: format version", () => {
+  it("reads versions 2 and 3 and refuses anything else", async () => {
+    const vault = createEmptyVault();
+    const exported = await exportEncryptedVault(vault, "correct horse battery staple");
+    const withVersion = (v: number) => JSON.stringify({ ...JSON.parse(exported), version: v });
+
+    // Control: the file as written must still import.
+    await expect(importEncryptedVault(withVersion(2), "correct horse battery staple")).resolves.toBeDefined();
+
+    // Version 3 is the same payload plus an optional recovery slot: still a vault this build reads.
+    await expect(importEncryptedVault(withVersion(3), "correct horse battery staple")).resolves.toBeDefined();
+
+    // A future version and a legacy one must be refused with a message about the version.
+    await expect(importEncryptedVault(withVersion(4), "correct horse battery staple")).rejects.toThrow(/version/i);
+    await expect(importEncryptedVault(withVersion(1), "correct horse battery staple")).rejects.toThrow(/version/i);
+  });
+});

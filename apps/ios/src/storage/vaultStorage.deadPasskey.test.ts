@@ -1,0 +1,94 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readFileSync } from "fs";
+import { resolve } from "path";
+
+const { keychain } = vi.hoisted(() => ({ keychain: new Map<string, string>() }));
+
+vi.mock("react-native-keychain", () => ({
+  ACCESS_CONTROL: { BIOMETRY_CURRENT_SET: "biometryCurrentSet" },
+  ACCESSIBLE: {
+    WHEN_UNLOCKED_THIS_DEVICE_ONLY: "whenUnlockedThisDeviceOnly",
+    WHEN_PASSCODE_SET_THIS_DEVICE_ONLY: "whenPasscodeSetThisDeviceOnly"
+  },
+  getGenericPassword: vi.fn(async (opts: { service: string }) => {
+    const v = keychain.get(opts.service);
+    return v === undefined ? false : { username: "u", password: v, service: opts.service };
+  }),
+  setGenericPassword: vi.fn(async () => {
+    throw new Error("plaintext Keychain write is forbidden");
+  }),
+  resetGenericPassword: vi.fn(async (opts: { service: string }) => {
+    keychain.delete(opts.service);
+    return true;
+  })
+}));
+
+vi.mock("@react-native-async-storage/async-storage", () => ({
+  default: {
+    getItem: vi.fn(async () => null),
+    setItem: vi.fn(async () => undefined),
+    removeItem: vi.fn(async () => undefined),
+    getAllKeys: vi.fn(async () => []),
+    multiRemove: vi.fn(async () => undefined)
+  }
+}));
+
+vi.mock("react-native", () => ({ NativeModules: {} }));
+
+// This suite checks the dead-copy cleanup only, so the core crypto surface is stubbed.
+// The shared install resolves @noble/curves 1.2.0 while the core build imports the 2.x
+// layout; stubbing keeps this suite runnable in that environment and exercises no crypto.
+vi.mock("@vaultkeepr/core", () => ({
+  decryptVault: vi.fn(),
+  deriveKeyFromPasswordArgon2: vi.fn(),
+  generateSaltArgon2: vi.fn(),
+  parseVault: vi.fn(),
+  serializeVault: vi.fn(),
+  createEmptyVault: vi.fn(),
+  openVaultPayloadOnMobile: vi.fn(),
+  openVaultPayloadMasterKey: vi.fn(),
+  payloadUsesEnvelope: vi.fn(() => false),
+  resealVaultPayloadForMobile: vi.fn(),
+  createVaultPayloadForMobile: vi.fn()
+}));
+
+import * as Keychain from "react-native-keychain";
+import { deleteDeadPasskeyCopy } from "./vaultStorage";
+
+describe("dead passkey copy (iOS upgrade cleanup)", () => {
+  beforeEach(() => {
+    keychain.clear();
+    vi.clearAllMocks();
+  });
+
+  it("removes the stale item and leaves the services the unlock path reads", async () => {
+    keychain.set("com.vaultkeeper.passkey", "vault-password-plaintext");
+    keychain.set("vaultKeeperSecureEnclaveBlob", "sealed");
+    keychain.set("vaultKeeperBiometricCombined", "legacy");
+
+    await deleteDeadPasskeyCopy();
+
+    expect(keychain.has("com.vaultkeeper.passkey")).toBe(false);
+    expect(keychain.has("vaultKeeperSecureEnclaveBlob")).toBe(true);
+    expect(keychain.has("vaultKeeperBiometricCombined")).toBe(true);
+  });
+
+  it("never throws when the delete fails", async () => {
+    keychain.set("com.vaultkeeper.passkey", "dead");
+    vi.mocked(Keychain.resetGenericPassword).mockRejectedValueOnce(new Error("keychain locked"));
+
+    await expect(deleteDeadPasskeyCopy()).resolves.toBeUndefined();
+  });
+
+  it("is the only place that still names the dead service", () => {
+    const files = [
+      "../components/lock/LockCreate.tsx",
+      "../components/lock/LockUnlock.tsx",
+      "../screens/SettingsScreen.tsx"
+    ];
+    for (const rel of files) {
+      const src = readFileSync(resolve(import.meta.dirname, rel), "utf-8");
+      expect(src).not.toContain("com.vaultkeeper.passkey");
+    }
+  });
+});

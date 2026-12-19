@@ -60,7 +60,7 @@ export function ToolsPanel({ onNavigate }: Props) {
     id: "badge" as const,
     icon: <ShieldCheck size={22} strokeWidth={2} />,
     title: t("securityBadge.title") || "Security Badge",
-    desc: locale === "fr" ? "Badge on-chain signé par votre wallet" : "On-chain badge signed by your wallet",
+    desc: locale === "fr" ? "Badge de sécurité calculé depuis la santé de votre coffre" : "Security badge computed from your vault health",
     color: "var(--vk-accent)",
     bg: "rgba(227,106,100,0.08)",
     border: "rgba(227,106,100,0.2)"

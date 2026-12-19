@@ -14,7 +14,8 @@ import {
 "react-native";
 import { Check, Fingerprint, ScanFace, KeyRound, Download } from "lucide-react-native";
 import * as Keychain from "react-native-keychain";
-import { markBackupNudgePending, exportEncryptedBackup } from "../../lib/encryptedBackup";
+import { markBackupNudgePending, clearPendingBackupNudge } from "../../lib/encryptedBackup";
+import { BackupPasswordSetupModal } from "../BackupPasswordSetupModal";
 import * as DocumentPicker from "expo-document-picker";
 import { readAsStringAsync } from "expo-file-system/legacy";
 import { C, R, Glass, useThemedStyles } from "../../theme";
@@ -45,7 +46,7 @@ export function LockCreate({ onBack, biometryType, hasStoredVault }: LockCreateP
   const s = useThemedStyles(() => LockCreateStyles());
   const { t } = useLocale();
   const reduceMotion = useReduceMotion();
-  const { createVault, error, setError, loading, setBiometricEnabled } = useVault();
+  const { createVault, error, setError, loading, setBiometricEnabled, exportBackupFile } = useVault();
   const { computeArgon2 } = useArgon2();
   const { isSupported: nfcSupported } = useNfc();
 
@@ -58,6 +59,10 @@ export function LockCreate({ onBack, biometryType, hasStoredVault }: LockCreateP
   const [pendingEncryptedContent, setPendingEncryptedContent] = useState<string | null>(null);
   const [showDecryptPrompt, setShowDecryptPrompt] = useState(false);
   const [decryptPassword, setDecryptPassword] = useState("");
+  const [showBackupSetup, setShowBackupSetup] = useState(false);
+  // "create" asks for the backup password of a new biometric-only vault, "import" for the vault
+  // rebuilt from a restored file: both end up with a device-only unlock, so both need one.
+  const [backupSetupPurpose, setBackupSetupPurpose] = useState<"create" | "import">("create");
 
   const deriveKeyPwdViaWebView: DeriveKeyPasswordFn = useCallback(
     async (pwd, salt) => {
@@ -91,25 +96,14 @@ export function LockCreate({ onBack, biometryType, hasStoredVault }: LockCreateP
   const handleBiometricCreate = async () => {
     try {
       setError(null);
-      const randomBytes = new Uint8Array(32);
-      crypto.getRandomValues(randomBytes);
-      const prfKey = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
-
-      await Keychain.setGenericPassword("vaultkeepr-passkey", prfKey, {
-        service: "com.vaultkeeper.passkey",
-        accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET,
-        accessible: Keychain.ACCESSIBLE.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY
-      });
-
       if (hasStoredVault) {
-        setPendingCreatePwd(prfKey);
-        setShowOverwriteConfirm(true);
+        setError(t("unlock.enterPassword"));
         return;
       }
-      await createVault(prfKey, deriveKeyPwdViaWebView, importedEntries ?? undefined);
-      if (importedEntries) setImportedEntries(null);
-      markBackupNudgePending();
-      await setBiometricEnabled(true, prfKey);
+      // This vault will only be unlockable with this device: a backup password is required before
+      // anything is written, so the backup file can always be restored on a new device.
+      setBackupSetupPurpose("create");
+      setShowBackupSetup(true);
     } catch (e: any) {
       if (e.message !== "cancelled" && !e.message?.includes("cancel")) {
         setError(e.message || t("unlock.passkeyError"));
@@ -117,9 +111,26 @@ export function LockCreate({ onBack, biometryType, hasStoredVault }: LockCreateP
     }
   };
 
+  const handleBackupSetupCancel = () => {
+    setShowBackupSetup(false);
+    setError(t("backupPassword.requiredToExport"));
+  };
+
+  const handleBackupSetupSubmit = async (backupPwd: string) => {
+    const randomBytes = new Uint8Array(32);
+    crypto.getRandomValues(randomBytes);
+    const prfKey = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+    if (backupSetupPurpose === "import") setShowImportModal(false);
+    await createVault(prfKey, deriveKeyPwdViaWebView, importedEntries ?? undefined, backupPwd);
+    if (importedEntries) setImportedEntries(null);
+    await clearPendingBackupNudge();
+    await setBiometricEnabled(true, prfKey);
+    setShowBackupSetup(false);
+  };
+
   const handleExportEncrypted = async () => {
     try {
-      await exportEncryptedBackup(t("common.backupTitle"));
+      await exportBackupFile(t("common.backupTitle"));
     } catch (e) {
       Alert.alert(t("common.error"), (e as Error).message);
     }
@@ -254,27 +265,11 @@ export function LockCreate({ onBack, biometryType, hasStoredVault }: LockCreateP
   };
 
   const handleImportBiometric = async () => {
-    try {
-      setError(null);
-      const randomBytes = new Uint8Array(32);
-      crypto.getRandomValues(randomBytes);
-      const prfKey = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
-
-      await Keychain.setGenericPassword("vaultkeepr-passkey", prfKey, {
-        service: "com.vaultkeeper.passkey",
-        accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET,
-        accessible: Keychain.ACCESSIBLE.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY
-      });
-
-      setShowImportModal(false);
-      await createVault(prfKey, deriveKeyPwdViaWebView, importedEntries ?? undefined);
-      setImportedEntries(null);
-      await setBiometricEnabled(true, prfKey);
-    } catch (e: any) {
-      if (e.message !== "cancelled" && !e.message?.includes("cancel")) {
-        setError(e.message || t("unlock.passkeyError"));
-      }
-    }
+    // Same rule as creation: the restored vault will only be unlockable on this device, so it needs
+    // a backup password before anything is written.
+    setError(null);
+    setBackupSetupPurpose("import");
+    setShowBackupSetup(true);
   };
 
   const handleImportPassword = async (pwd: string) => {
@@ -475,6 +470,11 @@ export function LockCreate({ onBack, biometryType, hasStoredVault }: LockCreateP
           </View>
         </View>
       </Modal>
+
+      <BackupPasswordSetupModal
+        visible={showBackupSetup}
+        onCancel={handleBackupSetupCancel}
+        onSubmit={handleBackupSetupSubmit} />
     </KeyboardAvoidingView>);
 
 }

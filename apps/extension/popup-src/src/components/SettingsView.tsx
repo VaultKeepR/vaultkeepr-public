@@ -15,6 +15,7 @@ import { usePremium, PREMIUM_API_URL } from "../hooks/usePremium";
 import { getOrCreateDeviceId, clearPremium } from "../lib/premium";
 import { removeDevice, getDeviceLimitForTier } from "@vaultkeepr/premium";
 import { initIdentityFromPassword } from "@vaultkeepr/smart-account";
+import { MIN_BACKUP_PASSWORD_LENGTH } from "@vaultkeepr/core";
 import { useLocale } from "../context/LocaleContext";
 import { useTheme } from "../context/ThemeContext";
 import { useDemoMode } from "../context/DemoContext";
@@ -38,7 +39,10 @@ import { LegacyPanel } from "./LegacyPanel";
 import { PqSelfTestPanel } from "./PqSelfTestPanel";
 import { PqMigrationPanel } from "./PqMigrationPanel";
 import { enrollPrfPasskey } from "../lib/enrollPrf";
+import { buildPrfCreateOptions, buildPrfGetOptions, buildPrfSalt, toCredentialDescriptor } from "../lib/prfWebauthn";
 import { evaluatePairPrfCoverageFromStorage } from "../lib/pairPrfCoverage";
+
+declare const __DEV__: boolean | undefined;
 
 type UnlockDelegationUi =
 {status: "none";} |
@@ -84,6 +88,7 @@ export function SettingsView() {
   const [premiumKeyError, setPremiumKeyError] = useState("");
   const [syncIpfsBusy, setSyncIpfsBusy] = useState(false);
   const [lastUploadCid, setLastUploadCid] = useState<string | null>(null);
+  const [lastUploadStatus, setLastUploadStatus] = useState<{state?: "saved" | "pending" | "failed";ok?: boolean;cid?: string | null;error?: string | null;} | null>(null);
   const [fragmentedSetupOpen, setFragmentedSetupOpen] = useState(false);
   const [legacyPanelOpen, setLegacyPanelOpen] = useState(false);
 
@@ -117,8 +122,10 @@ export function SettingsView() {
   useEffect(() => {
     void sendMessage({ type: "GET_LAST_UPLOAD_STATUS" }).
     then((r) => {
-      const status = r as { cid?: string | null } | undefined;
-      if (status && status.cid) setLastUploadCid(status.cid);
+      const status = r as {state?: "saved" | "pending" | "failed";ok?: boolean;cid?: string | null;error?: string | null;} | undefined;
+      if (!status) return;
+      setLastUploadStatus(status);
+      if (status.cid) setLastUploadCid(status.cid);
     }).
     catch(() => undefined);
   }, []);
@@ -849,7 +856,7 @@ export function SettingsView() {
                   onMouseEnter={(e) => {e.currentTarget.style.background = "rgba(245,158,11,0.15)";e.currentTarget.style.borderColor = "rgba(245,158,11,0.4)";}}
                   onMouseLeave={(e) => {e.currentTarget.style.background = "rgba(245,158,11,0.08)";e.currentTarget.style.borderColor = "rgba(245,158,11,0.2)";}}>
                   
-                  <KeyRound size={12} /> PGP
+                  <KeyRound size={12} /> Encrypted (.asc)
                 </button>
               </div>
             </div>
@@ -869,7 +876,7 @@ export function SettingsView() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: "var(--vk-text)" }}>{t("header.import")}</div>
                   <div style={{ fontSize: 11, color: "var(--vk-text-muted)", marginTop: 1, lineHeight: 1.35 }}>
-                    Bitwarden, ProtonPass, 1Password, LastPass, Chrome, Dashlane, CSV, PGP
+                    Bitwarden, ProtonPass, 1Password, LastPass, Chrome, Dashlane, CSV, encrypted export
                   </div>
                 </div>
                 <button
@@ -968,7 +975,7 @@ export function SettingsView() {
                 icon={<KeyRound size={18} stroke="#fbbf24" />}
                 iconBg="rgba(251,191,36,0.12)"
                 label={t("backupPassword.title") || "Mot de passe de secours"}
-                description={t("backupPassword.description") || "Récupérez votre vault si Touch ID / Face ID est perdu"}
+                description={t("backupPassword.description") || "Récupérez votre coffre si Touch ID / Face ID est perdu"}
                 action={
                 hasBackupPassword ?
                 <Badge variant="green">{t("locked.on") || "Actif"}</Badge> :
@@ -978,7 +985,7 @@ export function SettingsView() {
           {hasPasskeyPrf && !hasBackupPassword &&
               <div style={{ padding: "0 16px 8px", fontSize: 12, color: "var(--vk-text-muted)", display: "flex", gap: 6, alignItems: "flex-start" }}>
               <AlertTriangle size={14} stroke="#fbbf24" style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>{t("backupPassword.warning") || "Sans mot de passe de secours, la perte de votre authenticateur (Touch ID / Face ID) rendra votre vault irrécupérable."}</span>
+              <span>{t("backupPassword.warning") || "Sans mot de passe de secours, la perte de votre authentificateur (Touch ID / Face ID) rendra votre coffre irrécupérable."}</span>
             </div>
               }
           {!backupPwdOpen ?
@@ -1008,7 +1015,7 @@ export function SettingsView() {
               <div style={{ display: "flex", gap: 8 }}>
                 <button
                     type="button"
-                    disabled={backupBusy || backupPwd.length < 8 || backupPwd !== backupPwdConfirm}
+                    disabled={backupBusy || backupPwd.length < MIN_BACKUP_PASSWORD_LENGTH || backupPwd !== backupPwdConfirm}
                     onClick={async () => {
                       setBackupBusy(true);
                       try {
@@ -1028,7 +1035,7 @@ export function SettingsView() {
                         setBackupBusy(false);
                       }
                     }}
-                    style={{ flex: 1, padding: "8px", borderRadius: 8, border: "none", background: "var(--vk-accent)", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: backupBusy || backupPwd.length < 8 || backupPwd !== backupPwdConfirm ? 0.5 : 1 }}>
+                    style={{ flex: 1, padding: "8px", borderRadius: 8, border: "none", background: "var(--vk-accent)", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer", opacity: backupBusy || backupPwd.length < MIN_BACKUP_PASSWORD_LENGTH || backupPwd !== backupPwdConfirm ? 0.5 : 1 }}>
                     
                   {backupBusy ? "…" : t("common.save") || "Enregistrer"}
                 </button>
@@ -1420,6 +1427,20 @@ export function SettingsView() {
                 </button>
               } />
             
+            <SettingsRow
+              icon={<Copy size={18} stroke="var(--vk-text-muted)" />}
+              iconBg="rgba(255,255,255,0.05)"
+              label={t("header.backupStatusLabel")}
+              description={
+                lastUploadStatus ?
+                (lastUploadStatus.state || (lastUploadStatus.ok ? "saved" : "failed")) === "saved" ?
+                t("header.backupSaved") :
+                (lastUploadStatus.state || (lastUploadStatus.ok ? "saved" : "failed")) === "pending" ?
+                t("header.backupPending") :
+                `${t("header.backupFailed")}${lastUploadStatus.error ? " : " + lastUploadStatus.error : ""}` :
+                t("header.backupPending")
+              } />
+
             <SettingsRow
               icon={<ExternalLink size={18} stroke="var(--vk-text-muted)" />}
               iconBg="rgba(255,255,255,0.05)"
@@ -2028,9 +2049,7 @@ function PasskeyEnrollmentRow() {
       }
 
 
-      const prfSaltBase = new TextEncoder().encode("VaultKeepR-PRF-Bootstrap");
-      const prfSalt = new Uint8Array(32);
-      prfSalt.set(prfSaltBase.slice(0, 32));
+      const prfSalt = buildPrfSalt();
 
 
 
@@ -2042,34 +2061,13 @@ function PasskeyEnrollmentRow() {
         await chrome.storage.local.set({ "vk-device-id": enrollDeviceId });
       }
       const enrollUserIdBytes = new TextEncoder().encode(enrollDeviceId.padEnd(16, '0').slice(0, 16));
-      const credential = (await navigator.credentials.create({
-        publicKey: {
-          rp: { name: "VaultKeepR" },
-          user: {
-            id: enrollUserIdBytes,
-            name: enrollDeviceId,
-            displayName: "VaultKeepR"
-          },
-          challenge: crypto.getRandomValues(new Uint8Array(32)),
-          pubKeyCredParams: [
-          { alg: -7, type: "public-key" },
-          { alg: -257, type: "public-key" }],
-
-          authenticatorSelection: {
-            authenticatorAttachment: "platform",
-            userVerification: "required",
-            residentKey: "preferred"
-          },
-          attestation: "none",
-          extensions: {
-            prf: {
-              eval: {
-                first: prfSalt
-              }
-            }
-          } as Record<string, unknown>
-        }
-      })) as PublicKeyCredential | null;
+      const credential = (await navigator.credentials.create(
+        buildPrfCreateOptions({
+          userId: enrollUserIdBytes,
+          userName: enrollDeviceId,
+          prfSalt
+        })
+      )) as PublicKeyCredential | null;
 
       if (!credential) {
         setEnrollError(t("passkey.enrollmentCancelled"));
@@ -2102,17 +2100,12 @@ function PasskeyEnrollmentRow() {
       };
       let prfKey = readEnrollPrfKey(credential);
       if (!prfKey) {
-        const assertion = (await navigator.credentials.get({
-          publicKey: {
-            challenge: crypto.getRandomValues(new Uint8Array(32)),
-            allowCredentials: [
-            { id: credential.rawId, type: "public-key", transports: ["internal"] }],
-
-            userVerification: "required",
-            timeout: 60000,
-            extensions: { prf: { eval: { first: prfSalt } } }
-          }
-        })) as PublicKeyCredential | null;
+        const assertion = (await navigator.credentials.get(
+          buildPrfGetOptions({
+            allowCredentials: [toCredentialDescriptor(credential.rawId)],
+            prfSalt
+          })
+        )) as PublicKeyCredential | null;
         prfKey = readEnrollPrfKey(assertion);
       }
       if (!prfKey) {
@@ -2212,7 +2205,7 @@ function PasskeyEnrollmentRow() {
           }}>
           
           <Fingerprint size={16} />
-          {enrollBusy ? t("sync.inProgress") : t("unlock.biometricUnlock")}
+          {enrollBusy ? t("sync.inProgress") : t("passkey.addPasskey")}
         </button>
         {enrollError &&
         <p style={{ margin: "6px 0 0", fontSize: 12, color: "#ef4444" }}>{enrollError}</p>

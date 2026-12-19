@@ -25,7 +25,7 @@ import { IconAlertTriangle, IconCheck } from "./Icons";
 
 export function SyncStatusBar() {
   const s = useThemedStyles(() => SyncStatusBarStyles());
-  const { status, setStatus, errorMessage } = useAutosave();
+  const { status, setStatus, errorMessage, backupStatus } = useAutosave();
   const { address } = useWallet();
   const { t } = useLocale();
   const opacity = useRef(new Animated.Value(0)).current;
@@ -45,7 +45,8 @@ export function SyncStatusBar() {
   const visible =
   status === "syncing" ||
   status === "synced" ||
-  status === "error";
+  status === "error" ||
+  backupStatus !== null;
 
   useEffect(() => {
     Animated.timing(opacity, {
@@ -61,20 +62,25 @@ export function SyncStatusBar() {
   let textColor: string = C.accent;
   let label = t("sync.saving");
   let showSpinner = false;
+  const effectiveStatus =
+    status === "syncing" || status === "error" ? status :
+    backupStatus === "failed" ? "error" :
+    backupStatus === "pending" ? "syncing" :
+    status === "synced" || backupStatus === "saved" ? "synced" : "idle";
 
-  if (status === "syncing") {
+  if (effectiveStatus === "syncing") {
     bg = C.accentSoft;
     textColor = C.accent;
-    label = t("sync.saving");
-    showSpinner = true;
-  } else if (status === "synced") {
+    label = backupStatus === "pending" && status !== "syncing" ? t("sync.backupPending") : t("sync.saving");
+    showSpinner = status === "syncing";
+  } else if (effectiveStatus === "synced") {
     bg = "rgba(52,211,153,0.12)";
     textColor = "#34d399";
-    label = t("sync.savedBanner");
-  } else if (status === "error") {
+    label = backupStatus === "saved" && status !== "synced" ? t("sync.savedBanner") : t("sync.savedBanner");
+  } else if (effectiveStatus === "error") {
     bg = "rgba(220,38,38,0.12)";
     textColor = C.destructive;
-    label = errorMessage || t("sync.saveErrorBanner");
+    label = errorMessage || (backupStatus === "failed" ? t("sync.backupFailed") : t("sync.saveErrorBanner"));
   }
 
   return (
@@ -82,10 +88,10 @@ export function SyncStatusBar() {
       {showSpinner &&
       <ActivityIndicator size={12} color={textColor} style={{ marginRight: 6 }} />
       }
-      {status === "error" &&
+      {effectiveStatus === "error" &&
       <IconAlertTriangle size={12} color={textColor} style={{ marginRight: 6 }} />
       }
-      {status === "synced" &&
+      {effectiveStatus === "synced" &&
       <View style={{ marginRight: 6 }}>
         <IconCheck size={12} color={textColor} />
       </View>

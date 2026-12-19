@@ -4,8 +4,11 @@ import { ShieldCheck, FileDown, Check } from "lucide-react-native";
 import { C, R, useThemedStyles } from "../theme";
 import { useLocale } from "../context/LocaleContext";
 import { ButtonPrimary } from "./ButtonPrimary";
-import { exportEncryptedBackup, clearPendingBackupNudge } from "../lib/encryptedBackup";
+import { clearPendingBackupNudge } from "../lib/encryptedBackup";
 import { hapticSuccess } from "../lib/haptics";
+import { useVault } from "../context/VaultContext";
+import { BackupPasswordRequiredError } from "../lib/backupExport";
+import { BackupPasswordSetupModal } from "./BackupPasswordSetupModal";
 
 interface BackupPromptModalProps {
   visible: boolean;
@@ -15,6 +18,8 @@ interface BackupPromptModalProps {
 export function BackupPromptModal({ visible, onDone }: BackupPromptModalProps) {
   const s = useThemedStyles(BackupPromptStyles);
   const { t } = useLocale();
+  const { exportBackupFile, setBackupPassword } = useVault();
+  const [needBackupPassword, setNeedBackupPassword] = useState(false);
   const [exported, setExported] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [working, setWorking] = useState(false);
@@ -24,7 +29,29 @@ export function BackupPromptModal({ visible, onDone }: BackupPromptModalProps) {
     setWorking(true);
     setError("");
     try {
-      await exportEncryptedBackup(t("common.backupTitle"));
+      await exportBackupFile(t("common.backupTitle"));
+      setExported(true);
+      hapticSuccess();
+    } catch (e) {
+      // A vault without a backup password cannot produce a file a new device could open.
+      if (e instanceof BackupPasswordRequiredError) {
+        setNeedBackupPassword(true);
+        setError(t("backupPassword.requiredToExport"));
+      } else {
+        setError((e as Error).message);
+      }
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const handleBackupPassword = async (password: string) => {
+    await setBackupPassword(password);
+    setNeedBackupPassword(false);
+    setError("");
+    setWorking(true);
+    try {
+      await exportBackupFile(t("common.backupTitle"));
       setExported(true);
       hapticSuccess();
     } catch (e) {
@@ -77,6 +104,11 @@ export function BackupPromptModal({ visible, onDone }: BackupPromptModalProps) {
             label={t("backupPrompt.continue")}
             onPress={handleContinue}
             disabled={!confirmed || working} />
+
+          <BackupPasswordSetupModal
+            visible={needBackupPassword}
+            onCancel={() => setNeedBackupPassword(false)}
+            onSubmit={handleBackupPassword} />
         </View>
       </View>
     </Modal>

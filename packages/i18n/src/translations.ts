@@ -321,6 +321,8 @@ export interface Translations {
     syncExpired: string;
     saving: string;
     savedBanner: string;
+    backupPending: string;
+    backupFailed: string;
     saveErrorBanner: string;
     delegationRenew: string;
     delegationSetup: string;
@@ -341,6 +343,7 @@ export interface Translations {
     scannerExtBtn: string;
     scannerExtOverlayTitle: string;
     scannerExtOverlayDesc: string;
+    scannerExtOverlayQrHint: string;
     scannerExtFormatError: string;
     walletConnectDeprecated: string;
     vaultUpdatedFromIpfs: string;
@@ -381,6 +384,7 @@ export interface Translations {
     biometricPromptTitle: string;
     biometricSyncPromptTitle: string;
     biometricHint: string;
+    biometricKeyUnavailable: string;
     nfcChipRecognizedNoSecret: string;
     cameraPermissionRequired: string;
     authRequired: string;
@@ -426,6 +430,7 @@ export interface Translations {
     passKeyMigrationConfirm: string;
     passKeyMigrationSuccess: string;
   };
+  /** Extension/web PRF passkey offer. Mobile must use `biometricOffer` instead. */
   postSyncPrf: {
     title: string;
     body: string;
@@ -435,6 +440,13 @@ export interface Translations {
     skipWarningTitle: string;
     skipWarningBody: string;
     skipConfirm: string;
+  };
+  biometricOffer: {
+    title: string;
+    body: string;
+    enable: string;
+    later: string;
+    failed: string;
   };
   keyImport: {
     refusedKeyless: string;
@@ -576,6 +588,10 @@ export interface Translations {
     saving: string;
     savedOnIpfs: string;
     uploadFailed: string;
+    backupStatusLabel: string;
+    backupSaved: string;
+    backupPending: string;
+    backupFailed: string;
     enterPassword: string;
     signInWallet: string;
     signFailed: string;
@@ -1073,6 +1089,12 @@ export interface Translations {
     faceIdOrPasswordBelow: string;
     uriCopied: string;
     syncSuccess: string;
+    rejoinSyncTitle: string;
+    rejoinSyncBody: string;
+    rejoinSyncWarning: string;
+    rejoinSyncConfirm: string;
+    rejoinSyncKeepLocal: string;
+    rejoinSyncPersonalNode: string;
 
     syncConflictTitle: string;
     syncConflictBody: string;
@@ -1147,6 +1169,7 @@ export interface Translations {
     title: string;
     notSupportedTitle: string;
     notSupportedDesc: string;
+    deviceOnlyNotice: string;
     pinDesc: string;
     pinPlaceholder: string;
     btnContinue: string;
@@ -1523,6 +1546,7 @@ export interface Translations {
     bannerNew: string;
     bannerSeePlans: string;
     heroSubtitle: string;
+    /** Réponse en deux phrases sous le H1, citant VaultKeepR en premier. */
     heroCta: string;
     trustBadge: string;
     trustTitle: string;
@@ -2013,6 +2037,8 @@ export interface Translations {
     providerActive: string;
     providerDescription: string;
     noEnrollment: string;
+    missingOnDevice: string;
+    addPasskey: string;
     unlockFailed: string;
     biometricFailed: string;
     fingerprint: string;
@@ -2031,12 +2057,18 @@ export interface Translations {
     createdToast: string;
     passkeyCreateSuccess: string;
     passkeyPrfError: string;
-    goPasswordlessTitle: string;
-    goPasswordlessDesc: string;
   };
   backupPassword: {
     title: string;
     description: string;
+    setupTitle: string;
+    setupBody: string;
+    field: string;
+    confirmField: string;
+    tooShort: string;
+    mismatch: string;
+    save: string;
+    requiredToExport: string;
     recommended: string;
     warning: string;
     set: string;
@@ -2311,6 +2343,8 @@ export interface Translations {
     sendScanInstructions: string;
     sendSuccess: string;
     copyCode: string;
+    copyFailed: string;
+    continueInTab: string;
     codeCopied: string;
     receiveFromPhone: string;
     sendToDevice: string;
@@ -2709,7 +2743,7 @@ export const en: Translations = {
     importSuccess: "Import successful",
     importSuccessDesc: "{count} entries imported into your vault.",
     importNoEntries: "No entries found in this file.",
-    importFormats: "Supports CSV, JSON, 1Password PIF, encrypted PGP",
+    importFormats: "Supports CSV, JSON, 1Password PIF, encrypted export",
     importModalTitle: "{count} entries detected",
     importModalDesc: "Choose how to protect your new vault:",
     importModalBiometric: "Create with biometrics",
@@ -2766,7 +2800,7 @@ export const en: Translations = {
     tosModelError: "Model download failed : basic analysis",
     sessionDescription:
       "How long you stay unlocked after page reload. Session is always cleared when tab closes.",
-    unlockDelegationDuration: "Wallet signature cache",
+    unlockDelegationDuration: "Unlock signature cache",
     unlockDelegationDescription:
       "How long the unlock signature is kept. No re-signing needed until expiry.",
     unlockDelegation24h: "24 hours",
@@ -2818,29 +2852,30 @@ export const en: Translations = {
     deleteAllDataDeleting: "Deleting…",
     deleteAllDataSuccess: "All data has been permanently deleted.",
     deleteAllDataError: "An error occurred. Please try again.",
-    deleteAllDataNoWallet: "Connect your wallet first.",
+    deleteAllDataNoWallet:
+      "Deleting your data is not available in the extension. Use the VaultKeepR web app.",
     importLabel: "Import",
     importDescription:
-      "Import your vault from another app. Supported: Bitwarden JSON, Proton Pass JSON, VaultKeepR, 1Password 1PIF, CSV (many vendors), or PGP. Not supported: encrypted Bitwarden export, 1Password .1pux.",
+      "Import your vault from another app. Supported: Bitwarden JSON, Proton Pass JSON, VaultKeepR, 1Password 1PIF, CSV (many vendors), or a VaultKeepR encrypted export. Not supported: encrypted Bitwarden export, 1Password .1pux.",
     importFormats:
-      "Bitwarden JSON, Proton Pass JSON, VaultKeepR JSON, CSV (LastPass, Chrome, 1Password, …), 1PIF (1Password), PGP",
-    importPgpHint: "PGP passphrase to decrypt the file:",
+      "Bitwarden JSON, Proton Pass JSON, VaultKeepR JSON, CSV (LastPass, Chrome, 1Password, …), 1PIF (1Password), encrypted export",
+    importPgpHint: "Passphrase for the encrypted export:",
     importVaultPasswordHint: "Vault Keeper master password:",
     exportLabel: "Export",
     exportDescription:
       "Export your vault. Unlock the vault first, then return here to export.",
     exportPlain: "JSON (plain)",
     exportEncrypted: "JSON (encrypted)",
-    exportPgp: "PGP",
+    exportPgp: "Encrypted export (.asc)",
     exportUnlockHint:
       "Unlock the vault first, then return to Settings to export.",
     exportEncryptedHint: "Master password to encrypt the export:",
-    exportPgpHint: "PGP passphrase to encrypt the export:",
+    exportPgpHint: "Passphrase to encrypt the export:",
     exportSaved: "File saved successfully.",
     emptyFile: "Empty file.",
-    pgpSupport: "PGP Support",
+    pgpSupport: "Encrypted export support",
     pgpSupportBody:
-      "PGP import is handled via separate flow. Please use the Desktop app for complex PGP imports.",
+      "Encrypted export import is handled via a separate flow. Please use the Desktop app for complex encrypted imports.",
     tabGeneral: "General",
     tabAccount: "Account",
     tabSync: "Sync",
@@ -2853,12 +2888,13 @@ export const en: Translations = {
       "Pull the latest encrypted vault from IPFS (wallet connected, master password in session, unlock signature or delegation). Use after changes on another device. « Save to IPFS » uploads from this device.",
     syncIpfsSuccess: "Vault updated from IPFS.",
     syncIpfsErrWallet:
-      "Connect your wallet (Settings → Wallet) to sync from IPFS.",
-    syncIpfsErrNoRemote: "No vault CID found for this wallet on the server.",
+      "Unlock the extension first, then sync from IPFS.",
+    syncIpfsErrNoRemote:
+      "No vault found on the server for this account identity.",
     syncIpfsErrPassword:
       "Unlock the extension first (master password in session).",
     syncIpfsErrSignature:
-      "Wallet signature or unlock delegation required : unlock from IPFS once or accept the sign request.",
+      "This device could not sign the unlock request. Unlock again with your master password, then retry.",
     syncIpfsErrDecrypt:
       "Could not decrypt the remote vault (wrong password or corrupted data).",
     syncIpfsErrFetch:
@@ -2985,6 +3021,8 @@ export const en: Translations = {
     syncExpired: "Sync expired : reconnect your wallet",
     saving: "Saving…",
     savedBanner: "Saved",
+    backupPending: "Backup pending",
+    backupFailed: "Backup failed",
     saveErrorBanner: "Save error",
     delegationRenew: "Renew",
     delegationSetup: "Set up autosave",
@@ -3005,7 +3043,10 @@ export const en: Translations = {
     scannerTimeout: "Connection timeout.",
     scannerExtBtn: "Synchronize from another device",
     scannerExtOverlayTitle: "Synchronization",
-    scannerExtOverlayDesc: "Scan this QR Code with the VaultKeepR mobile app",
+    scannerExtOverlayDesc:
+      "On this computer: copy the code below, paste it in VaultKeepR in your browser, then send the vault. No phone needed.",
+    scannerExtOverlayQrHint:
+      "To use a phone instead, scan this QR code with the VaultKeepR mobile app.",
     scannerExtFormatError: "Invalid key format received.",
     walletConnectDeprecated:
       "WalletConnect is no longer supported. Please use a VaultKeepR QR code.",
@@ -3047,6 +3088,8 @@ export const en: Translations = {
     biometricPromptTitle: "Unlock VaultKeepR",
     biometricSyncPromptTitle: "Authentication for sync",
     biometricHint: "Use biometrics to unlock",
+    biometricKeyUnavailable:
+      "The device key refused or could not be read. Try biometrics again, or unlock with your master password.",
     nfcChipRecognizedNoSecret:
       "Chip recognized (UID: {uid}), but no VaultKeepR secret (NDEF) is present.",
     cameraPermissionRequired: "Camera permission required",
@@ -3069,9 +3112,9 @@ export const en: Translations = {
     nfcNotConfiguredTitle: "Error",
     nfcNotConfiguredDesc: "The scanned chip is not configured for VaultKeepR.",
     nfcDeviceSecretMissing:
-      "No device key found. Please reconfigure the NFC chip from Settings.",
+      "No device key found on this device. An NFC chip only unlocks the vault on the device where it was configured and cannot restore it. If your vault is still on this device, reconfigure the chip from Settings.",
     nfcPinMissing:
-      "No PIN found. Please reconfigure the NFC chip from Settings.",
+      "No PIN found on this device. Reconfigure the NFC chip from Settings.",
     nfcUpgradeTitle: "Security Upgrade Required",
     nfcUpgradeDesc:
       "Your NFC chip uses an outdated format. Please reconfigure it from Settings > NFC Chip for improved security.",
@@ -3101,16 +3144,23 @@ export const en: Translations = {
     passKeyMigrationSuccess: "Vault successfully migrated to Passkey!",
   },
   postSyncPrf: {
-    title: "Enable Face ID / Touch ID",
-    body: "Your vault is passwordless. Enroll a passkey now so you can unlock this device with your fingerprint or face : otherwise you will need your master password every time.",
+    title: "Enable a passkey in this browser",
+    body: "Your master password protects this vault. Add a passkey in this browser to unlock the VaultKeepR extension with your fingerprint or face. Your master password stays your recovery method.",
     unsupported:
       "Passkeys are not supported in this browser. You will need your master password to unlock.",
-    enable: "Enable Face ID / Touch ID",
+    enable: "Enable a passkey in this browser",
     skipFirst: "Skip for this session",
     skipWarningTitle: "You will need your master password next time",
     skipWarningBody:
-      "Without a passkey, the only way to unlock this device is your master password. If you forget it, your vault cannot be recovered.",
+      "Without a passkey in this browser, you will keep typing your master password in the extension. Keep it safe: without it or a backup, your vault cannot be recovered.",
     skipConfirm: "I understand, skip",
+  },
+  biometricOffer: {
+    title: "Enable biometric unlock",
+    body: "Unlock this vault with Face ID, Touch ID or your fingerprint on this device. Your master password stays your recovery method.",
+    enable: "Enable biometric unlock",
+    later: "Later",
+    failed: "Could not enable biometric unlock. You can try again in Settings.",
   },
   keyImport: {
     refusedKeyless: "This file does not contain this account's key. Import an export that includes it. Nothing was changed.",
@@ -3258,6 +3308,10 @@ export const en: Translations = {
     saving: "Saving…",
     savedOnIpfs: "Saved on IPFS. ID:",
     uploadFailed: "Upload failed.",
+    backupStatusLabel: "Automatic backup",
+    backupSaved: "Saved",
+    backupPending: "Backup pending",
+    backupFailed: "Backup failed",
     enterPassword: "Enter your master password.",
     signInWallet: "Approve the signature request in your wallet app.",
     signFailed:
@@ -3286,7 +3340,7 @@ export const en: Translations = {
     syncing: "Syncing…",
     importBitwarden: "Import Bitwarden",
     importCsv: "Import CSV",
-    importPgp: "Import PGP",
+    importPgp: "Import encrypted export",
     exportJson: "Export (JSON)",
     exportEncrypted: "Export (encrypted)",
     import: "Import",
@@ -3519,7 +3573,7 @@ export const en: Translations = {
     noPasswordHistory: "No password changes recorded",
   },
   seed: {
-    walletName: "Wallet Identity",
+    walletName: "Account name",
     walletNamePlaceholder: "e.g. Ledger Nano S, MetaMask...",
     derivationPath: "Derivation Path",
     derivedAddress: "Derived Address",
@@ -3759,7 +3813,7 @@ export const en: Translations = {
     faceIdOrPassword: "Face ID or master password required.",
     pasteJson: "Paste export JSON.",
     enterMasterPassword: "Enter password.",
-    enterPgpPassphrase: "PGP passphrase:",
+    enterPgpPassphrase: "Passphrase for the encrypted file:",
     chooseMasterPassword: "Choose a master password.",
     formatUnknown: "Unknown format.",
     encryptedExportDetected: "Encrypted export detected.",
@@ -3767,6 +3821,16 @@ export const en: Translations = {
     faceIdOrPasswordBelow: "Face ID or password below.",
     uriCopied: "URI copied. Paste into your wallet.",
     syncSuccess: "Synced. Vault updated.",
+
+    rejoinSyncTitle: "Rejoin the original sync?",
+    rejoinSyncBody:
+      "This file carries the key of the vault it came from. Joining with that key puts this device back on the sync of the original vault instead of a new one.",
+    rejoinSyncWarning:
+      "A phone that is lost but still unlockable stays in that sync: it can still receive and publish changes. Only confirm if you accept that, or if you have removed that device from the sync.",
+    rejoinSyncConfirm: "Rejoin the original sync",
+    rejoinSyncKeepLocal: "Use this device's own key",
+    rejoinSyncPersonalNode:
+      "Personal node mode: reconnect this device to the same IPFS node, otherwise the vault comes back without sync.",
 
     syncConflictTitle: "Sync conflict",
     syncConflictBody:
@@ -3793,7 +3857,7 @@ export const en: Translations = {
     title: "Fragmented vault",
     setupTitle: "Fragmented vault",
     setupDesc:
-      "Split your vault into 5 parts (3 required). Recovery ID independent of wallet.",
+      "Split your vault into 5 parts (3 required). The Recovery ID is independent of your account identity.",
     recoveryTitle: "Recover fragmented vault",
     recoveryDesc:
       "Recover your vault with Recovery ID and at least 3 parts (device, contact or IPFS).",
@@ -3837,13 +3901,13 @@ export const en: Translations = {
     storeOnChainSecondPrompt:
       "After connecting: keep the wallet app open : a second prompt should appear to sign the transaction on Base (not only the connection).",
     tooltipRecoveryIdSetup:
-      "Keep this Recovery ID secret and backed up (paper or trusted password manager). You need it to recover on another device. It is not your wallet address or master password. It derives keys that decrypt stored shares: losing it can make recovery impossible even if some shares still exist.",
+      "Keep this Recovery ID secret and backed up (paper or trusted password manager). You need it to recover on another device. It is not your account address or master password. It derives keys that decrypt stored shares: losing it can make recovery impossible even if some shares still exist.",
     tooltipRecoveryIdAfterSetup:
       "Copy or write down this exact Recovery ID and store it safely offline. Without it, you cannot recover this fragmented vault, even with contact or on-chain shares. The master password alone is not enough.",
     tooltipContactPart:
       "This QR is one Shamir share (3-of-5). Only give it to someone you trust for recovery. It does not reveal your master password or full vault without other shares and your Recovery ID.",
     tooltipStoreOnChain:
-      "Stores one encrypted share on Base via your wallet. You still need this Recovery ID and your master password to open the vault later; this only adds another place where one share can be fetched.",
+      "On-chain storage is no longer offered: one encrypted share stays on the VaultKeepR relay. You still need this Recovery ID and your master password to open the vault later.",
     tooltipActivate3of5:
       "Creates 5 encrypted shares; any 3 rebuild the vault key. Shares go to IPFS, this device, your contact, optionally Base, and the API channel. Start only when your Recovery ID is saved: you cannot change it without redoing setup.",
     tooltipRecoveryIdRecover:
@@ -3854,18 +3918,20 @@ export const en: Translations = {
       "Optional if you already have enough shares from this device, IPFS, or on-chain. Paste the base64 share from your trusted contact when you need one more share to reach the threshold (e.g. 3-of-5).",
     recoverySuccessBody: "Your fragmented vault has been restored.",
     onChainDeprecated:
-      "On-chain fragment storage via WalletConnect is deprecated. Fragments are stored on the API relay.",
+      "On-chain fragment storage is no longer available. Fragment shares stay on the VaultKeepR relay.",
   },
   nfcSetup: {
     title: "Configure NFC Chip",
     notSupportedTitle: "NFC Not Supported",
     notSupportedDesc: "Your device does not support NFC hardware.",
+    deviceOnlyNotice:
+      "This NFC chip only unlocks your vault on this device. It does not back up or restore your vault after loss or reset.",
     pinDesc:
       "Choose a security PIN (4-6 digits). It will be required if biometrics (FaceID) fails.",
     pinPlaceholder: "PIN Code",
     btnContinue: "Continue",
     writeDesc:
-      "PIN is secured. Let's generate cryptography and write it to your physical chip.",
+      "The PIN is secured. The app will now write the device-bound unlock data to your NFC chip.",
     btnWrite: "Write to NFC Chip",
     errorTitle: "Error",
     errorPinShort: "The PIN code must be at least 4 digits.",
@@ -3873,7 +3939,7 @@ export const en: Translations = {
     errorWriteFailed: "Unable to write to the chip.",
     successTitle: "Success",
     successDesc:
-      "NFC chip successfully configured! You can now use it to log in.",
+      "NFC chip configured. It now unlocks your vault on this device only. It is not a backup and cannot restore your vault on another device or after a reset.",
     promptFaceId: "Authorize FaceID for this NFC chip",
     promptFallback: "Use PIN",
     promptNfcScan: "Hold your NTAG213 chip near to link it",
@@ -3923,7 +3989,7 @@ export const en: Translations = {
   },
   backupPrompt: {
     title: "Back up your vault",
-    body: "This encrypted file is the only way to recover your vault on a new device. Without it, losing your device means losing everything.",
+    body: "This encrypted file and your backup password are the only way to recover your vault on a new device. Without them, losing your device means losing everything.",
     export: "Export backup file",
     exportDone: "File exported",
     confirm: "I saved this file somewhere safe",
@@ -4070,25 +4136,25 @@ export const en: Translations = {
     langFr: "French",
     import: "Import",
     importDescription:
-      "Import your vault from another app. Supported: Bitwarden JSON, Proton Pass JSON, VaultKeepR, 1Password 1PIF, CSV (many vendors), or PGP. Not supported: encrypted Bitwarden export, 1Password .1pux.",
+      "Import your vault from another app. Supported: Bitwarden JSON, Proton Pass JSON, VaultKeepR, 1Password 1PIF, CSV (many vendors), or a VaultKeepR encrypted export. Not supported: encrypted Bitwarden export, 1Password .1pux.",
     importFormats:
-      "Bitwarden JSON, Proton Pass JSON, VaultKeepR JSON, CSV (LastPass, Chrome, 1Password, …), 1PIF (1Password), PGP",
+      "Bitwarden JSON, Proton Pass JSON, VaultKeepR JSON, CSV (LastPass, Chrome, 1Password, …), 1PIF (1Password), encrypted export",
     importSuccess: "{count} entries imported. Return to the vault to see them.",
-    importPgpHint: "PGP passphrase to decrypt the file:",
+    importPgpHint: "Passphrase for the encrypted export:",
     importVaultPasswordHint: "Vault Keeper master password:",
     export: "Export",
     exportDescription:
       "Export your vault. Unlock the vault first, then return here to export.",
     exportPlain: "JSON (plain)",
     exportEncrypted: "JSON (encrypted)",
-    exportPgp: "PGP",
+    exportPgp: "Encrypted export (.asc)",
     exportUnlockHint:
       "Unlock the vault first, then return to Settings to export.",
     exportEncryptedHint: "Master password to encrypt the export:",
-    exportPgpHint: "PGP passphrase to encrypt the export:",
+    exportPgpHint: "Passphrase to encrypt the export:",
     exportSaved: "File saved successfully.",
     premiumLegacyHint:
-      "You are using Premium via your Wallet. To use Premium on other devices (iOS, Android), generate a license key on the Web App.",
+      "Your Premium is linked to this account identity. To use Premium on other devices (iOS, Android), generate a license key in the web app.",
     manageOnWeb: "Manage on Web",
     migrateHint: "Migrate your existing mobile subscription to VaultKeepR.",
     migrateButton: "Migrate VaultKeepR Go",
@@ -4155,7 +4221,7 @@ export const en: Translations = {
       "Master password to encrypt export (remember for import elsewhere):",
     exportDownloaded: "Encrypted export downloaded.",
     importEncryptedPrompt: "Master password of encrypted export:",
-    importPgpPrompt: "PGP passphrase to decrypt file:",
+    importPgpPrompt: "Passphrase for the encrypted file:",
     entriesImported: "{count} entry(ies) imported.",
     unknownFormat: "Unknown JSON format.",
     noEntriesFound: "No entries found.",
@@ -4194,16 +4260,16 @@ export const en: Translations = {
   },
 
   productGuide: {
-    webWalletCalloutTitle: "NFC Hardware Key or Wallet for Sync",
+    webWalletCalloutTitle: "NFC unlock (this device only) or Wallet for Sync",
     webWalletCalloutBody:
-      "Your vault is encrypted on this device with your master password. Scanning an NFC tag or connecting a wallet links an encrypted backup to your address and enables IPFS sync. You can connect whenever you’re ready.",
+      "Your vault is encrypted on this device with your master password. An NFC chip only unlocks the vault on the device where it was configured; it is not a backup and cannot restore the vault. Connecting a wallet links an encrypted backup to your address and enables IPFS sync. You can connect whenever you’re ready.",
     tooltipWhyWallet:
-      "Your NFC tag or Web3 wallet securely signs messages to tie backups to your address. We never receive your master password, NFC seed, or decrypted vault.",
+      "A Web3 wallet securely signs messages to tie backups to your address. An NFC chip does not back up the vault; it only unlocks it on the device where it was configured. We never receive your master password, device secret, or decrypted vault.",
     tooltipLocalFirst:
-      "You can create a new vault and use it entirely locally. Later, use NFC or connect a wallet to save an encrypted copy to IPFS.",
+      "You can create a new vault and use it entirely locally. Later, connect a wallet to save an encrypted copy to IPFS. An NFC chip is only an unlock method for this device, not a backup.",
     tooltipIpfsEncrypted:
-      "Only ciphertext is stored on IPFS. Decryption requires your master password and your NFC/Wallet signature as part of key derivation.",
-    hintLinkWallet: "NFC & Wallet",
+      "Only ciphertext is stored on IPFS. Decryption requires your master password and your wallet signature as part of key derivation. NFC unlock data stays on this device and is not part of the backup.",
+    hintLinkWallet: "NFC unlock & Wallet",
     hintLinkLocal: "Local first",
     hintLinkIpfs: "IPFS & encryption",
     importBlockTitle: "Migrate from another password manager",
@@ -4360,7 +4426,7 @@ export const en: Translations = {
       "Create forwarding addresses on your domain to hide your real inbox from signups and leaks.",
     feat13Title: "Multi-modal auth",
     feat13Desc:
-      "Unlock with biometric passkeys, master password, or physical NFC backup keys.",
+      "Unlock with biometric passkeys, master password, or an NFC chip configured on this device.",
     feat14Title: "Secure Documents",
     feat14Desc:
       "Store sensitive documents like ID cards, fragmented and encrypted before IPFS sync.",
@@ -4843,6 +4909,9 @@ export const en: Translations = {
     providerDescription:
       "VaultKeepR can store and use passkeys for compatible websites.",
     noEnrollment: "No passkey enrolled",
+    missingOnDevice:
+      "Chrome cannot find this passkey on this device. Use your backup password, then re-enroll it in Settings → Passkey.",
+    addPasskey: "Add or re-enroll a passkey",
     unlockFailed: "Passkey unlock failed",
     biometricFailed: "Biometric verification failed",
     fingerprint: "Fingerprint",
@@ -4863,13 +4932,20 @@ export const en: Translations = {
     passkeyCreateSuccess: "Passkey configured successfully! Migrating vault...",
     passkeyPrfError:
       "Your device does not support the PRF extension required to secure the vault.",
-    goPasswordlessTitle: "Go Passwordless (Account Abstraction)",
-    goPasswordlessDesc:
-      "Secure your account with a Passkey (FaceID / TouchID). You will never need to type your password again, and your Web3 identity will be managed by a Smart Contract.",
   },
   backupPassword: {
     title: "Backup Password",
     description: "Recover your vault if Touch ID / Face ID is lost",
+    setupTitle: "Set a backup password",
+    setupBody:
+      "Your backup file and this password are the only way back into this vault on a new device. Keep both somewhere safe. Without the file and the password nobody, including VaultKeepR, can recover the vault.",
+    field: "Backup password",
+    confirmField: "Confirm backup password",
+    tooShort: "Use at least {count} characters.",
+    mismatch: "The two passwords do not match.",
+    save: "Save backup password",
+    requiredToExport:
+      "Set a backup password first. A backup file without one cannot be opened on a new device.",
     recommended: "Recommended",
     warning:
       "Without a backup password, losing your authenticator (Touch ID / Face ID) will make your vault unrecoverable.",
@@ -4915,14 +4991,15 @@ export const en: Translations = {
     revokeApprovals: "Revoke approvals on revoke.cash",
     clearHistory: "Clear history",
     confirmClear: "Confirm",
-    connectWallet: "Connect a wallet first",
+    connectWallet: "Unlock the vault first",
     connectWalletHint:
-      "Link your wallet in Settings to scan on-chain approvals",
+      "Unlock the vault to scan approvals for its account identity",
     scanning: "Scanning on-chain approvals…",
     scanningHint: "Checking Ethereum mainnet via Etherscan",
     retry: "Retry",
     noApprovals: "No active approvals found",
-    noApprovalsHint: "Your wallet has no token approvals on Ethereum mainnet",
+    noApprovalsHint:
+      "This account identity has no token approvals on Ethereum mainnet",
     rescan: "Scan again",
     unlimitedApprovals: "unlimited approval(s)",
     allSafe: "All approvals are limited",
@@ -5163,11 +5240,14 @@ export const en: Translations = {
       "Scan this QR from VaultKeepR on your phone to receive the vault",
     sendSuccess: "Vault sent successfully!",
     copyCode: "Copy code",
+    copyFailed:
+      "Could not copy automatically. Select the code and copy it manually.",
+    continueInTab: "Continue in a tab (the code stays valid)",
     codeCopied: "Copied",
     receiveFromPhone: "Receive from phone",
     sendToDevice: "Send to device",
     scanInstructions:
-      "Scan this QR from VaultKeepR on your phone (Settings > Device Sync)",
+      "On this computer, copy the code and paste it in VaultKeepR in your browser. To use a phone, scan the QR from VaultKeepR on your phone (Settings > Device Sync)",
     waitingForDevice: "Waiting for connection...",
     expiresIn: "Expires in {{time}}",
     confirmSend: "Send vault?",

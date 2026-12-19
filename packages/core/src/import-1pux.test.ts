@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { zipSync, strToU8 } from "fflate";
-import { import1Pux, isOnePassword1Pux } from "./import-1pux";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { PuxImportError, detectZipImportShape, import1Pux, isOnePassword1Pux } from "./import-1pux";
 import { importVaultText } from "./import";
 
 
@@ -326,5 +328,66 @@ describe("importVaultText routes binary 1PUX", () => {
     expect(vault.entries).toHaveLength(1);
     expect(vault.entries[0].url).toBe("https://v.com");
     expect(vault.entries[0].folder).toBe("identifiants");
+  });
+});
+describe("documented 1PUX layout (export.attributes + export.data)", () => {
+  const fixture = new Uint8Array(
+    readFileSync(join(__dirname, "__fixtures__", "1password-export-data.1pux"))
+  );
+
+  it("is detected as a 1PUX archive", () => {
+    expect(detectZipImportShape(fixture)).toBe("1pux");
+  });
+
+  it("imports the real committed archive and reports dropped items", () => {
+    const skipped: { source: string; type: string; name: string; reason: string }[] = [];
+    const vault = import1Pux(fixture, skipped);
+
+    expect(vault.entries).toHaveLength(2);
+
+    const login = vault.entries.find((e) => e.url === "https://github.com");
+    expect(login).toBeDefined();
+    expect(login!.username).toBe("alice");
+    expect(login!.password).toBe("gh-fixture-P@ss");
+    expect(login!.folder).toBe("identifiants");
+    expect(login!.totpSecret).toBe("JBSWY3DPEHPK3PXP");
+    expect(login!.favorite).toBe(true);
+
+    const pin = login!.customFields?.find((f) => f.name === "PIN");
+    expect(pin).toMatchObject({ value: "4821", type: "hidden" });
+    const extraUrl = login!.customFields?.find((f) => f.value === "https://github.com/settings");
+    expect(extraUrl).toMatchObject({ type: "url" });
+
+    const note = vault.entries.find((e) => e.title === "Wifi café");
+    expect(note).toBeDefined();
+    expect(note!.folder).toBe("notes");
+    expect(note!.notes).toContain("Passphrase: fixture-wifi-pass");
+
+    expect(skipped.map((s) => s.name).sort()).toEqual(["Old intranet", "Passport scan"]);
+    expect(skipped.every((s) => s.source === "1Password 1PUX")).toBe(true);
+  });
+
+  it("fails with a typed error when export.data is absent", () => {
+    const archive = zipSync({
+      "export.attributes": strToU8(JSON.stringify({ version: 3 })),
+      "files/passport.pdf": strToU8("not a real file")
+    });
+    // Still recognised as a 1PUX archive, so the UI can name the missing part.
+    expect(detectZipImportShape(archive)).toBe("1pux");
+    try {
+      import1Pux(archive);
+      expect.fail("should have thrown");
+    } catch (e) {
+      expect(e).toBeInstanceOf(PuxImportError);
+      expect((e as PuxImportError).code).toBe("missing-data");
+    }
+  });
+
+  it("keeps reading re-zipped members that live in a sub-folder", () => {
+    const archive = zipSync({
+      "1password/export.data": strToU8(JSON.stringify({ accounts: [] }))
+    });
+    expect(detectZipImportShape(archive)).toBe("1pux");
+    expect(import1Pux(archive).entries).toHaveLength(0);
   });
 });

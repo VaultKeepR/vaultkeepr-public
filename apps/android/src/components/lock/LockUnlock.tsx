@@ -550,11 +550,6 @@ export function LockUnlock({ onBack, biometryType, hasStoredVault }: LockUnlockP
                   if (!bioEnrollPwd.trim()) return;
                   setShowBioEnroll(false);
                   try {
-                    await Keychain.setGenericPassword("vaultkeepr-passkey", bioEnrollPwd.trim(), {
-                      service: "com.vaultkeeper.passkey",
-                      accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_CURRENT_SET,
-                      accessible: Keychain.ACCESSIBLE.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY
-                    });
                     await unlock(bioEnrollPwd.trim(), deriveKeyPwdViaWebView);
                   } catch (e: any) {
                     setError(e.message || t("unlock.passkeyError"));

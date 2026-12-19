@@ -645,3 +645,40 @@ describe("importEnpassJson", () => {
     expect(v.entries[2].folder).toBe("identites");
   });
 });
+describe("CSV username precedence (mixed header layouts)", () => {
+  it("prefers login_username over a leading account column", () => {
+    const csv = [
+      "account,login_url,login_username,login_password,title",
+      "GitHub,https://github.com,alice,gh-pass,GitHub"
+    ].join("\n");
+    const vault = importCsv(csv);
+    expect(vault.entries).toHaveLength(1);
+    expect(vault.entries[0].username).toBe("alice");
+    expect(vault.entries[0].password).toBe("gh-pass");
+    expect(vault.entries[0].url).toBe("https://github.com");
+  });
+
+  it("prefers an explicit Username column even when Account comes first", () => {
+    const csv = [
+      "Account,Title,Url,Username,Password",
+      "Acme Lab,GitHub,https://github.com,alice,gh-pass"
+    ].join("\n");
+    const vault = importCsv(csv);
+    expect(vault.entries[0].username).toBe("alice");
+  });
+
+  it("falls back to the Account column when no username column exists", () => {
+    const csv = [
+      "Title,Url,Account,Password",
+      "Legacy,https://legacy.example,legacy-user,legacy-pass"
+    ].join("\n");
+    const vault = importCsv(csv);
+    expect(vault.entries[0].username).toBe("legacy-user");
+  });
+
+  it("does not regress the standard url,username,password layout", () => {
+    const vault = importCsv("url,username,password\nhttps://example.com,user,pass\n");
+    expect(vault.entries[0].username).toBe("user");
+    expect(vault.entries[0].password).toBe("pass");
+  });
+});

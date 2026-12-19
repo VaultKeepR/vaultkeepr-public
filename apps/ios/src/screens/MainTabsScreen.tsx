@@ -39,6 +39,9 @@ import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import type { RootStackParamList } from "../navigation/RootNavigator";
 import { QuickSearchModal } from "../components/QuickSearchModal";
 import { BackupPromptModal } from "../components/BackupPromptModal";
+import { BiometricOfferPromptModal } from "../components/BiometricOfferPromptModal";
+import * as Keychain from "react-native-keychain";
+import { hasPendingBiometricOffer, clearPendingBiometricOffer } from "../lib/postCreateBiometricOffer";
 import { hasPendingBackupNudge } from "../lib/encryptedBackup";
 import { maybeRunScheduledBreachCheck } from "../lib/breachAlerts";
 import { SyncStatusBar } from "../components/SyncStatusBar";
@@ -83,7 +86,7 @@ function TabBarItem({
 
 export default function MainTabsScreen() {
   const s = useThemedStyles(() => MainTabsStyles());
-  const { viewState, setViewState, saveVault, lock, vault } = useVault();
+  const { viewState, setViewState, saveVault, lock, vault, biometricEnabled } = useVault();
   const { t } = useLocale();
   const { isPremium } = usePremium();
   const { address } = useWallet();
@@ -182,9 +185,35 @@ export default function MainTabsScreen() {
 
   const [quickSearchVisible, setQuickSearchVisible] = useState(false);
   const [backupPromptVisible, setBackupPromptVisible] = useState(false);
+  const [backupPromptChecked, setBackupPromptChecked] = useState(false);
+  const [biometricOfferVisible, setBiometricOfferVisible] = useState(false);
   useEffect(() => {
-    hasPendingBackupNudge().then(setBackupPromptVisible).catch(() => {});
+    hasPendingBackupNudge()
+      .then(setBackupPromptVisible)
+      .catch(() => {})
+      .finally(() => setBackupPromptChecked(true));
   }, []);
+
+  useEffect(() => {
+    if (!backupPromptChecked || backupPromptVisible) return;
+    if (biometricEnabled) {
+      void clearPendingBiometricOffer();
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const [pending, type] = await Promise.all([
+          hasPendingBiometricOffer(),
+          Keychain.getSupportedBiometryType()
+        ]);
+        if (!cancelled && pending && type) setBiometricOfferVisible(true);
+      } catch {}
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [backupPromptChecked, backupPromptVisible, biometricEnabled]);
 
   useEffect(() => {
     const entries = vault?.entries ?? [];
@@ -385,6 +414,9 @@ export default function MainTabsScreen() {
       <BackupPromptModal
         visible={backupPromptVisible}
         onDone={() => setBackupPromptVisible(false)} />
+      <BiometricOfferPromptModal
+        visible={biometricOfferVisible}
+        onDone={() => setBiometricOfferVisible(false)} />
 
     </View>);
 

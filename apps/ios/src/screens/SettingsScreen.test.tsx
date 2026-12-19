@@ -43,14 +43,10 @@ describe("SettingsScreen — iOS (source analysis)", () => {
     expect(src).toContain('"Premium"');
   });
 
-  it("has Go Passwordless card for passkey enrollment", () => {
-    expect(src).toContain("goPasswordlessTitle");
-    expect(src).toContain("goPasswordlessDesc");
-  });
-
-  it("hides Go Passwordless when passkey already configured", () => {
-    expect(src).toContain("vk-has-passkey");
-    expect(src).toContain("hasPasskey");
+  it("has no passwordless enrollment entry point", () => {
+    expect(src).not.toContain("goPasswordlessTitle");
+    expect(src).not.toContain("Passkey.create");
+    expect(src).not.toContain("vk-has-passkey");
   });
 
   it("shows locked hint when vault is null", () => {
@@ -97,14 +93,10 @@ describe("SettingsScreen — iOS (source analysis)", () => {
 describe("SettingsScreen — Android (source analysis)", () => {
   const src = readFile("./SettingsScreen.tsx");
 
-  it("handles biometric passkey state from storage", () => {
-    expect(src).toContain("vk-has-passkey");
-    expect(src).toContain("vaultKeeperBiometricPref");
-  });
-
-  it("uses Passkey SDK for enrollment", () => {
-    expect(src).toContain("Passkey.isSupported");
-    expect(src).toContain("Passkey.create");
+  it("has no passkey enrollment entry point", () => {
+    expect(src).not.toContain("goPasswordlessTitle");
+    expect(src).not.toContain("Passkey.isSupported");
+    expect(src).not.toContain("vk-has-passkey");
   });
 
   it("has Nfc context integration", () => {

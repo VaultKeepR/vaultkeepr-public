@@ -17,6 +17,7 @@ import {
   pairAuthType } from
 "../lib/pairSendPayload";
 import { decryptPasswordFromPrf } from "../../../lib/prf-password-crypto.js";
+import { buildAllowCredentials, buildPrfGetOptions, buildPrfSalt } from "../lib/prfWebauthn";
 import { toast } from "sonner";
 import { Check, Copy, Loader2, X, Send } from "lucide-react";
 
@@ -51,31 +52,13 @@ async function reEvaluatePrfKey(): Promise<string | null> {
   );
   if (!prfData.length) return null;
 
-  const allowCredentials = prfData.map((cred) => {
-    const b64 = cred.credentialId.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = b64 + "=".repeat((4 - b64.length % 4) % 4);
-    const binary = atob(padded);
-    const rawId = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) rawId[i] = binary.charCodeAt(i);
-    return {
-      id: rawId.buffer,
-      type: "public-key" as const,
-      transports: ["internal" as const]
-    };
-  });
-
-  const prfSalt = new Uint8Array(32);
-  prfSalt.set(new TextEncoder().encode("VaultKeepR-PRF-Bootstrap").slice(0, 32));
-
-  const assertion = (await navigator.credentials.get({
-    publicKey: {
-      challenge: crypto.getRandomValues(new Uint8Array(32)),
-      allowCredentials,
-      userVerification: "required",
-      timeout: 60000,
-      extensions: { prf: { eval: { first: prfSalt } } }
-    }
-  })) as PublicKeyCredential | null;
+  const prfSalt = buildPrfSalt();
+  const assertion = (await navigator.credentials.get(
+    buildPrfGetOptions({
+      allowCredentials: buildAllowCredentials(prfData),
+      prfSalt
+    })
+  )) as PublicKeyCredential | null;
   if (!assertion) return null;
 
   const prfResults = assertion.getClientExtensionResults()?.prf;
@@ -343,7 +326,7 @@ export function PairSendQrCode({ onClose }: PairSendQrCodeProps) {
           if (msg.state === "sent") {
             sentRef.current = true;
             setStatus("sent");
-            toast.success(t("pair.sendSuccess") || "Vault envoyé avec succès !");
+            toast.success(t("pair.sendSuccess"));
           } else if (msg.state === "expired") {
             setStatus("expired");
           }
@@ -459,8 +442,7 @@ export function PairSendQrCode({ onClose }: PairSendQrCodeProps) {
                 lineHeight: 1.5
               }}>
               
-                {t("pair.sendScanInstructions") ||
-              "Scannez ce QR depuis VaultKeepR sur votre téléphone pour recevoir le vault"}
+                {t("pair.sendScanInstructions")}
               </p>
 
               <div
@@ -517,8 +499,8 @@ export function PairSendQrCode({ onClose }: PairSendQrCodeProps) {
                   <Check size={13} style={{ color: "#34d399" }} /> :
                   <Copy size={13} />}
                   {codeCopied ?
-                  t("pair.codeCopied") || "Copié" :
-                  t("pair.copyCode") || "Copier le code"}
+                  t("pair.codeCopied") :
+                  t("pair.copyCode")}
                 </button>
               </div>
 
@@ -624,7 +606,7 @@ export function PairSendQrCode({ onClose }: PairSendQrCodeProps) {
                 margin: 0
               }}>
               
-                {t("pair.sendSuccess") || "Vault envoyé !"}
+                {t("pair.sendSuccess")}
               </p>
             </div>
           }
@@ -647,7 +629,7 @@ export function PairSendQrCode({ onClose }: PairSendQrCodeProps) {
                 margin: 0
               }}>
               
-                {t("pair.expired") || "Session expirée."}
+                {t("pair.expired")}
               </p>
               <button
               onClick={startSendMode}
@@ -700,7 +682,7 @@ export function PairSendQrCode({ onClose }: PairSendQrCodeProps) {
                 cursor: "pointer"
               }}>
               
-                {t("common.retry") || "Réessayer"}
+                {t("common.retry")}
               </button>
             </div>
           }

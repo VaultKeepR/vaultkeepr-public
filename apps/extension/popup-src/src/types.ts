@@ -25,6 +25,13 @@ export interface VaultEntry {
   passwordChangedAt?: number;
 }
 
+type ClearableEntryField =
+  "notes" | "totpSecret" | "customGroup" | "passwordMaxAgeDays" | "passwordChangedAt";
+
+export type VaultEntryDraft = Omit<VaultEntry, ClearableEntryField> & {
+  [Field in ClearableEntryField]?: VaultEntry[Field] | null;
+};
+
 export type GroupId =
 "identifiants" |
 "cartes" |

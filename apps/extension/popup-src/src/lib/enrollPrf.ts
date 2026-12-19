@@ -16,6 +16,7 @@
 
 
 import { sendMessage } from "./chromeMessaging";
+import { buildPrfCreateOptions, buildPrfGetOptions, buildPrfSalt, toCredentialDescriptor } from "./prfWebauthn";
 
 export interface PrfEnrollOptions {
 
@@ -30,14 +31,7 @@ export interface PrfEnrollResult {
   error?: string;
 }
 
-const PRF_SALT_BASE = new TextEncoder().encode("VaultKeepR-PRF-Bootstrap");
 const VK_DEVICE_ID_KEY = "vk-device-id";
-
-function buildPrfSalt(): Uint8Array {
-  const out = new Uint8Array(32);
-  out.set(PRF_SALT_BASE.slice(0, 32));
-  return out;
-}
 
 function buildDeviceId(): string {
   return (
@@ -108,30 +102,13 @@ opts: PrfEnrollOptions = {})
 
   let credential: PublicKeyCredential | null;
   try {
-    credential = (await navigator.credentials.create({
-      publicKey: {
-        rp: { name: "VaultKeepR" },
-        user: {
-          id: userHandle as BufferSource,
-          name: deviceId,
-          displayName: "VaultKeepR"
-        },
-        challenge: crypto.getRandomValues(new Uint8Array(32)),
-        pubKeyCredParams: [
-        { alg: -7, type: "public-key" },
-        { alg: -257, type: "public-key" }],
-
-        authenticatorSelection: {
-          authenticatorAttachment: "platform",
-          userVerification: "required",
-          residentKey: "preferred"
-        },
-        attestation: "none",
-        extensions: {
-          prf: { eval: { first: prfSalt } }
-        } as Record<string, unknown>
-      }
-    })) as PublicKeyCredential | null;
+    credential = (await navigator.credentials.create(
+      buildPrfCreateOptions({
+        userId: userHandle,
+        userName: deviceId,
+        prfSalt
+      })
+    )) as PublicKeyCredential | null;
   } catch (e) {
     const err = e as Error;
     if (err?.name === "NotAllowedError") {
@@ -162,19 +139,12 @@ opts: PrfEnrollOptions = {})
   let prfKey = readPrfKeyHex(credential);
   if (!prfKey) {
     try {
-      const assertion = (await navigator.credentials.get({
-        publicKey: {
-          challenge: crypto.getRandomValues(new Uint8Array(32)),
-          allowCredentials: [
-          { id: credential.rawId, type: "public-key", transports: ["internal"] }],
-
-          userVerification: "required",
-          timeout: 60000,
-          extensions: {
-            prf: { eval: { first: prfSalt } }
-          } as Record<string, unknown>
-        }
-      })) as PublicKeyCredential | null;
+      const assertion = (await navigator.credentials.get(
+        buildPrfGetOptions({
+          allowCredentials: [toCredentialDescriptor(credential.rawId)],
+          prfSalt
+        })
+      )) as PublicKeyCredential | null;
       prfKey = readPrfKeyHex(assertion);
     } catch (e) {
       const err = e as Error;

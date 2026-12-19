@@ -194,7 +194,7 @@ export function ExportSection() {
           activeOpacity={0.7}>
           
           <IconKey size={14} color={C.accent} />
-          <Text style={[s.pillText, { color: C.accent }]}>PGP</Text>
+          <Text style={[s.pillText, { color: C.accent }]}>Encrypted (.asc)</Text>
         </TouchableOpacity>
       </View>
 

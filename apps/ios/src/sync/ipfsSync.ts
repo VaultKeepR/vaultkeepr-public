@@ -495,6 +495,27 @@ export async function uploadVaultWithOwnerProof(payloadStr: string, address: str
   return uploadToIpfsWithWalletSig(payloadStr, address, proof.signature, proof.message, passkeyAuth);
 }
 
+/** Personal-node sync: record the CID for the armed legacy only (never the managed pointer), best effort. */
+async function notifyLegacyLatestFromPersonal(cid: string): Promise<void> {
+  try {
+    const identity = await identityFromKey(await getStoredSecretKey());
+    const proof = await signOwnerProof(identity, "legacy-latest");
+    const res = await fetch(`${API_BASE.replace(/\/$/, "")}/api/legacy/latest/update`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        walletAddress: identity.address,
+        cid,
+        signature: proof.signature,
+        message: proof.message,
+      }),
+    });
+    if (!res.ok && __DEV__) logger.warn("[ipfsSync] legacy latest update refused:", res.status);
+  } catch (e) {
+    if (__DEV__) logger.warn("[ipfsSync] legacy latest update skipped:", e);
+  }
+}
+
 export async function saveToIpfs(
 vault: Vault,
 password: string,
@@ -514,6 +535,7 @@ deriveKeyFn?: DeriveKeyFn)
       await setPersonalNodeIpnsName(personal.ipnsName);
     }
     await publishIpnsName(personal.rpcUrl, personal.token, "vaultkeepr-vault", cid);
+    await notifyLegacyLatestFromPersonal(cid);
     return { cid, provider: "ipfs" };
   }
   // Guard before the encryption: a refused device does no Argon2 work for nothing.

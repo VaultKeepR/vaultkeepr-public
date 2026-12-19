@@ -40,14 +40,17 @@ import {
   getHiddenWalletFromPassword,
   getHiddenWalletFromSecretKey,
   threeWayMerge,
+  readPublishedPayloadVersion,
+  openVaultPayloadMasterKey,
   PAYLOAD_VERSION_CURRENT,
-  PAYLOAD_VERSION_V3 } from
+  PAYLOAD_VERSION_V3,
+  PAYLOAD_VERSION_V5 } from
 "@vaultkeepr/core";
 import { readPublishedPayload } from "./published-payload.js";
 import { hexToBytes, bytesToHex } from "@noble/hashes/utils.js";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { fetchFromIpfs, setIpfsGateways, publishToNode, publishIpnsName, createIpnsKey, resolveIpns, resolveIpnsOnNode } from "@vaultkeepr/ipfs";
-import { readPersonalNode, writePersonalIpnsName, personalPublishError } from "./personal-node.js";
+import { fetchFromIpfs, setIpfsGateways, publishToNode, publishIpnsName, resolveIpns, resolveIpnsOnNode } from "@vaultkeepr/ipfs";
+import { readPersonalNode, createPersonalIpnsName, writePersonalIpnsName, personalPublishError, PERSONAL_VAULT_KEY } from "./personal-node.js";
 import { formatAutosaveDelegationMessage } from "@vaultkeepr/wallet-messages";
 import { signOwnerProof } from "./proof.js";
 import {
@@ -58,17 +61,21 @@ import {
   purgeTombstones } from
 "@vaultkeepr/sync";
 import { initAutomergeAsync } from "@automerge/automerge";
+
 import { logger } from "@vaultkeepr/logger";
 import { withVaultWriteLock } from "./vault-write-lock.js";
 import { checkPassageWrite, PASSAGE_READ_ONLY_ERROR } from "./passage-guard.js";
 import { ensureKeyedPointerMigrated, resolvePointerAddress } from "./pointer-address.js";
+import { applyEntryUpdatePatch } from "./entry-merge.js";
 
 // The public gateways (ipfs.io, dweb.link) retired direct HTTP access (HTTP 429,
 // gatewaychanges.ipfs.io) — the SW bundle never picked up the popup's gateway
 // config, so pulls must not rely on the library defaults either.
 setIpfsGateways(["https://ipfs.vaultkeepr.xyz/ipfs"]);
 
-
+// A v4 write would replace the v5 envelope. Keep local edits until this format can be written.
+export const V5_READ_ONLY_ERROR =
+  "This vault uses format v5. This version cannot save that format. Your changes are still on this device. Update VaultKeepR to sync.";
 
 const VAULT_APP_ORIGIN = "https://app.vaultkeepr.xyz";
 
@@ -279,10 +286,14 @@ export async function readPointer(walletAddress) {
   if (!proof) throw new Error("pointer-read: no key in session");
   const url = `${origin}/api/vault-cid?wallet=${encodeURIComponent(addr)}` +
     `&signature=${encodeURIComponent(proof.signature)}&message=${encodeURIComponent(proof.message)}`;
-  const res = await fetch(url);
+  const res = await fetchWithTimeout(url);
   if (!res.ok) throw new Error(`pointer-read: HTTP ${res.status}`);
   const data = await res.json();
-  return { cid: data?.cid?.trim() || null };
+  if (data?.cid === null) return { cid: null };
+  if (typeof data?.cid !== "string" || !data.cid.trim()) {
+    throw new Error("pointer-read: invalid CID response");
+  }
+  return { cid: data.cid.trim() };
 }
 
 // Lenient reader for display and polling: any failure reads as 'no pointer', as before.
@@ -553,10 +564,31 @@ export async function decryptVaultPayload(raw, password, signature) {
 
   // One shared walk over the key candidates, like the mobile clients: the order and the
   // "do not stop at Invalid commitment" rule live in @vaultkeepr/core now.
-  const candidates = [
-  { label: "password-only (V4)", deriveKey: () => deriveKeyFromPasswordArgon2(password, salt) }];
+  //
+  // From v5 on the vault key travels in an envelope (`x25519-ml-kem-768-hkdf-sha256`
+  // today), so the Argon2id material opens that envelope instead of keying the vault.
+  // The dispatch is core's (`openVaultPayloadMasterKey`, the same call the web unlock
+  // makes), and it is only taken for a v5 payload that actually carries an envelope:
+  // a v4 payload keeps exactly the direct-key walk it has always had.
+  const walletFamily = version >= PAYLOAD_VERSION_V5 && !!payload.envelope;
+  const directOrEnvelope = (label, deriveMaterial) =>
+  walletFamily ?
+  {
+    label: `${label} + envelope (V5)`,
+    deriveKey: async () => {
+      const material = await deriveMaterial();
+      return openVaultPayloadMasterKey(payload, {
+        secp256k1PrivateKeyHex: bytesToHex(material),
+        hybridMasterMaterial: material
+      });
+    }
+  } :
+  { label, deriveKey: deriveMaterial };
 
-  if (signature) {
+  const candidates = [
+  directOrEnvelope("password-only (V4)", () => deriveKeyFromPasswordArgon2(password, salt))];
+
+  if (signature && !walletFamily) {
     const cleanSig = signature.replace(/^0x/i, "").toLowerCase();
     if (cleanSig.length >= 128) {
       const normalizedSig = "0x" + cleanSig.slice(0, 128);
@@ -569,10 +601,10 @@ export async function decryptVaultPayload(raw, password, signature) {
 
   const storedSk = await getStoredSecretKey();
   if (storedSk) {
-    candidates.push({
-      label: "secret-key fallback (PRF)",
-      deriveKey: () => deriveKeyFromPasswordArgon2(storedSk, salt)
-    });
+    candidates.push(directOrEnvelope(
+      "secret-key fallback (PRF)",
+      () => deriveKeyFromPasswordArgon2(storedSk, salt)
+    ));
   }
 
   try {
@@ -588,7 +620,14 @@ export async function decryptVaultPayload(raw, password, signature) {
         failure.message?.slice(0, 60)
       )
     );
-  } catch {
+  } catch (e) {
+    // A v5 payload refused by the read kill switch must not read as "wrong password":
+    // the password may well be right, it is this installation that refuses the format.
+    const failures = Array.isArray(e?.failures) ? e.failures : [];
+    if (failures.some((f) => String(f?.message).includes("VK_PQ_HYBRID_READ=0"))) {
+      throw new Error(
+      "Ce coffre utilise un format plus récent (v5) que cette installation ne peut pas lire (VK_PQ_HYBRID_READ=0). Mettez VaultKeepR à jour pour l'ouvrir.");
+    }
     throw new Error("Déchiffrement échoué — mot de passe incorrect.");
   }
 }
@@ -604,7 +643,7 @@ export async function decryptVaultPayload(raw, password, signature) {
 
 
 
-export async function restoreIpfsMetadata(dec, walletAddress) {
+export async function restoreIpfsMetadata(dec, walletAddress, writeLocal = (data) => chrome.storage.local.set(data)) {
 
   if (Array.isArray(dec.prfCredentials) && dec.prfCredentials.length > 0) {
     logger.debug(
@@ -612,7 +651,7 @@ export async function restoreIpfsMetadata(dec, walletAddress) {
       dec.prfCredentials.length,
       "PRF credentials from IPFS vault"
     );
-    await chrome.storage.local.set({
+    await writeLocal({
       vaultKeeperPrfCredentials: dec.prfCredentials
     });
   }
@@ -668,7 +707,7 @@ export async function restoreIpfsMetadata(dec, walletAddress) {
     };
     const mergedVault = threeWayMerge(base, localVault, remoteVault);
     const mergedDocs = mergedVault.documents || [];
-    await chrome.storage.local.set({ vaultKeeperSecureDocuments: mergedDocs });
+    await writeLocal({ vaultKeeperSecureDocuments: mergedDocs });
     logger.debug("[VK-bg] merged documents (3-way) written to chrome.storage.local OK");
   }
 
@@ -713,7 +752,7 @@ export async function restoreIpfsMetadata(dec, walletAddress) {
     };
     const mergedVault = threeWayMerge(base, localVault, remoteVault);
     const mergedCloud = mergedVault.cloudFiles || [];
-    await chrome.storage.local.set({ vaultKeeperCloudFiles: mergedCloud });
+    await writeLocal({ vaultKeeperCloudFiles: mergedCloud });
     logger.debug(
       "[VK-bg] merged cloud files (3-way) written to chrome.storage.local OK"
     );
@@ -721,14 +760,14 @@ export async function restoreIpfsMetadata(dec, walletAddress) {
 
 
   if (Array.isArray(dec.cloudFolders) && dec.cloudFolders.length > 0) {
-    await chrome.storage.local.set({
+    await writeLocal({
       vaultKeeperCloudFolders: dec.cloudFolders
     });
   }
 
 
   if (typeof dec.cloudQuotaUsed === "number" && dec.cloudQuotaUsed > 0) {
-    await chrome.storage.local.set({
+    await writeLocal({
       vaultKeeperCloudQuotaUsed: dec.cloudQuotaUsed
     });
   }
@@ -738,7 +777,7 @@ export async function restoreIpfsMetadata(dec, walletAddress) {
     try {
       const addr = walletAddress.trim().toLowerCase();
 
-      await chrome.storage.local.set({ vaultKeeperPremiumUserId: addr });
+      await writeLocal({ vaultKeeperPremiumUserId: addr });
 
       const apiUrl = await getApiOrigin();
       // The licence proves the owner with a signature made now (nothing is stored to prove it later).
@@ -760,7 +799,7 @@ export async function restoreIpfsMetadata(dec, walletAddress) {
           );
           const tierUpdates = { vaultKeeperPremiumUntil: data.premiumUntil };
           if (data.tier) tierUpdates.vaultKeeperPremiumTier = data.tier;
-          await chrome.storage.local.set(tierUpdates);
+          await writeLocal(tierUpdates);
         }
       }
     } catch (e) {
@@ -903,17 +942,18 @@ const VAULT_BACKUP_DELAY_MIN = 0.5;
 
 
 
-export async function saveLocalBackup(entries, password, argon2Opts) {
+export async function saveLocalBackup(entries, password, argon2Opts, checkSession) {
 
 
 
 
-  const run = _backupMutex.then(() => _saveLocalBackupInner(entries, password, argon2Opts), () => _saveLocalBackupInner(entries, password, argon2Opts));
+  const save = () => _saveLocalBackupInner(entries, password, argon2Opts, checkSession);
+  const run = _backupMutex.then(save, save);
   _backupMutex = run.then(() => undefined, () => undefined);
   return run;
 }
 
-async function _saveLocalBackupInner(entries, password, argon2Opts) {
+async function _saveLocalBackupInner(entries, password, argon2Opts, checkSession) {
   logger.debug("[VK-bg-backup] saveLocalBackup start", {
     entriesLen: Array.isArray(entries) ? entries.length : "not-array",
     hasPassword: !!password,
@@ -924,6 +964,7 @@ async function _saveLocalBackupInner(entries, password, argon2Opts) {
     return;
   }
   try {
+    if (checkSession) await checkSession();
     const vault = parseVault(await buildVaultJson(entries));
 
 
@@ -963,7 +1004,7 @@ async function _saveLocalBackupInner(entries, password, argon2Opts) {
 
 
 
-    await setLocalBackupBlob(encrypted);
+    await setLocalBackupBlob(encrypted, checkSession);
     logger.debug(
       "[VK-bg-backup] saveLocalBackup OK, blob bytes:",
       encrypted.length
@@ -1170,7 +1211,27 @@ export async function tryAutoRestoreFromBackup() {
 
 
 
-export async function uploadToIpfsViaApi(payloadStr, address, proofFor) {
+export const UPLOAD_TIMEOUT_MS = 30_000;
+
+async function fetchWithTimeout(url, init = {}, timeoutMs = UPLOAD_TIMEOUT_MS) {
+  const controller = new AbortController();
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      const err = new Error("Délai d'envoi dépassé (timeout)");
+      err.name = "TimeoutError";
+      reject(err);
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([fetch(url, { ...init, signal: controller.signal }), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function uploadToIpfsViaApi(payloadStr, address, proofFor, checkSession) {
   try {
     const origin = await getApiOrigin();
     await ensureKeyedPointerMigrated(address.toLowerCase(), origin);
@@ -1191,7 +1252,8 @@ export async function uploadToIpfsViaApi(payloadStr, address, proofFor) {
     }
     const url = `${origin}/api/ipfs/upload`;
     logger.debug("[VK-bg] uploadToIpfsViaApi:", url);
-    const res = await fetch(url, {
+    if (checkSession) await checkSession();
+    const res = await fetchWithTimeout(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
@@ -1228,13 +1290,39 @@ export async function uploadToIpfsViaApi(payloadStr, address, proofFor) {
 
 
 
-export async function publishVaultCidFromExtension(address, cid, signature, message) {
+/** Personal-node sync: record the CID for the armed legacy only (never the managed pointer), best effort. */
+async function notifyLegacyLatestFromPersonal(hw, cid, checkSession) {
+  try {
+    const origin = await getApiOrigin();
+    if (!origin || !hw) return false;
+    const proof = await signOwnerProof(hw, "legacy-latest");
+    await checkSession();
+    const res = await fetch(`${origin}/api/legacy/latest/update`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        walletAddress: hw.address,
+        cid,
+        signature: proof.signature,
+        message: proof.message
+      })
+    });
+    if (!res.ok) logger.warn("[VK-bg] legacy latest update refused:", res.status);
+    return res.ok;
+  } catch (e) {
+    logger.warn("[VK-bg] legacy latest update failed:", e?.message);
+    return false;
+  }
+}
+
+export async function publishVaultCidFromExtension(address, cid, signature, message, checkSession) {
   if (!(await checkPassageWrite(address)).allowed) return false;
   // A personal signature authenticates the owner EOA only: it can never write a Smart Account pointer.
   if ((await resolvePointerAddress(address)) !== address.toLowerCase()) return false;
   const origin = await getApiOrigin();
   const apiUrl = origin + "/api/vault-cid";
-  const res = await fetch(apiUrl, {
+  if (checkSession) await checkSession();
+  const res = await fetchWithTimeout(apiUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -1341,17 +1429,40 @@ async function readDevPqMigrationSlot() {
   }
 }
 
-export async function uploadToIpfsFromExtension(password, opts = {}) {
+const SYNC_SESSION_KEYS = ["vaultEntries", "vaultLocked", STORAGE_KEYS.SECRET_KEY_SESSION];
+const SYNC_SESSION_CHANGED = "La session du coffre a changé. Déverrouillez le coffre et réessayez.";
+
+function hasSyncSnapshot(session) {
+  return session.vaultLocked !== true && Array.isArray(session.vaultEntries);
+}
+
+async function assertSyncSession(secretKey) {
+  const session = await chrome.storage.session.get(SYNC_SESSION_KEYS);
+  if (!secretKey || !hasSyncSnapshot(session) || session[STORAGE_KEYS.SECRET_KEY_SESSION] !== secretKey) {
+    throw new Error(SYNC_SESSION_CHANGED);
+  }
+  return session;
+}
+
+async function uploadToIpfsFromExtensionInner(password, opts = {}) {
   const noOpenTab = !!opts.noOpenTab;
   const forceOverwrite = !!opts.forceOverwrite;
   logger.debug("[VK-bg] uploadToIpfsFromExtension: start");
 
 
   const sessionData = await chrome.storage.session.get([
-  "vaultEntries",
-  "vaultKeeperCachedSignature"]
-  );
-  const entries = sessionData.vaultEntries ?? [];
+    ...SYNC_SESSION_KEYS, SIG_CACHE_KEY
+  ]);
+  if (!hasSyncSnapshot(sessionData)) return { ok: false, error: SYNC_SESSION_CHANGED };
+
+  const secretKey = await getStoredSecretKey();
+  const checkSession = () => assertSyncSession(secretKey);
+  const initialKey = sessionData[STORAGE_KEYS.SECRET_KEY_SESSION];
+  if (!secretKey || (initialKey && initialKey !== secretKey) ||
+      (opts.expectedSecretKey && opts.expectedSecretKey !== secretKey)) {
+    return { ok: false, error: SYNC_SESSION_CHANGED };
+  }
+  const { vaultEntries: entries } = await checkSession();
   const ops = await getPendingOps();
   const finalEntries = applyPendingOpsLocal(entries, ops);
   const vaultJson = await buildVaultJson(finalEntries);
@@ -1368,13 +1479,7 @@ export async function uploadToIpfsFromExtension(password, opts = {}) {
   const cachedPwd = await getCachedPasswordAsync();
   let pwd = password || cachedPwd;
 
-  const secretKey = await getStoredSecretKey();
-  let hw;
-  if (secretKey) {
-    hw = await getHiddenWalletFromSecretKey(secretKey);
-  } else {
-    throw new Error("No secret key on this device.");
-  }
+  const hw = await getHiddenWalletFromSecretKey(secretKey);
   const effectiveAddress = hw.address;
   const writeDecision = await checkPassageWrite(effectiveAddress, !!secretKey);
   if (!writeDecision.allowed) return { ok: false, error: PASSAGE_READ_ONLY_ERROR };
@@ -1404,9 +1509,10 @@ export async function uploadToIpfsFromExtension(password, opts = {}) {
         const unlockMsg = "VaultKeepR:" + getChecksumAddress(effectiveAddress);
         signature = await hw.signMessage({ message: unlockMsg });
         sigSource = "hidden-wallet";
-        await setStoredUnlockDelegation(effectiveAddress, signature);
+        await setStoredUnlockDelegation(effectiveAddress, signature, checkSession);
       }
       logger.debug("[VK-bg] upload sig source:", sigSource);
+      await checkSession();
       await chrome.storage.session.set({
         vaultKeeperCachedSignature: {
           address: effectiveAddress,
@@ -1416,6 +1522,7 @@ export async function uploadToIpfsFromExtension(password, opts = {}) {
       });
 
       if (pwd) {
+        await checkSession();
         setCachedPassword(pwd);
       }
       // Dev-only: republish the payload the PQ migration panel prepared, as-is.
@@ -1460,40 +1567,34 @@ export async function uploadToIpfsFromExtension(password, opts = {}) {
 
   if (payloadStr && effectiveAddress) {
     const addr = effectiveAddress;
-    // Personal mode: the pointer is an IPNS name published by the user's node,
-    // not a server-side pointer. Unresolvable = no remote yet (first personal sync).
-    const personal = await readPersonalNode();
+    let personal;
     try {
-      // The remote pointer is read before any write. A failed read refuses the upload: it is not 'no pointer'.
-      let cid;
-      if (personal) {
-        try {
-          // RPC nocache read: the local gateway would serve a stale record after a republish.
-          cid = personal.ipnsName
-            ? await resolveIpnsOnNode(personal.rpcUrl, personal.token, personal.ipnsName).catch(() => resolveIpns(personal.ipnsName).catch(() => null))
-            : null;
-        } catch {
-          cid = null;
-        }
-      } else {
-        try {
-          cid = (await readPointer(addr)).cid;
-        } catch (readErr) {
-          logger.warn("[VK-bg] remote pointer unreadable, upload refused:", readErr?.message);
-          return { ok: false, error: "Upload IPFS échoué." };
-        }
-      }
+      personal = await readPersonalNode(true);
+      const cid = personal
+        ? personal.ipnsName && await resolveIpnsOnNode(personal.rpcUrl, personal.token, personal.ipnsName)
+        : (await readPointer(addr)).cid;
       logger.debug("[VK-bg] Current CID:", redactCid(cid));
       if (cid) {
         const checkRemote = async () => {
           logger.debug("[VK-bg] Checking remote version...");
           const raw = await fetchFromIpfs(cid);
           const remote = JSON.parse(raw);
-          const remoteUpdatedAt = remote?.updatedAt ?? 0;
+          // Refuse to replace a v5 envelope with a v4 payload, whichever side is newer.
+          if (readPublishedPayloadVersion(remote) >= PAYLOAD_VERSION_V5) {
+            logger.warn(
+              "[VK-bg] remote payload is v5: refusing to re-seal it as v4"
+            );
+            return { skip: true, reason: "remotePostQuantum" };
+          }
+          readPublishedPayload(remote);
+          const remoteUpdatedAt = remote.updatedAt ?? 0;
+          if (!Number.isFinite(remoteUpdatedAt) || remoteUpdatedAt < 0) {
+            throw new Error("Date de publication distante illisible.");
+          }
           const sync = (await chrome.storage.local.get(STORACHA_SYNC_KEY))[
           STORACHA_SYNC_KEY];
 
-          const lastKnown = sync?.lastKnownUpdatedAt ?? 0;
+          const lastKnown = sync?.address === addr.toLowerCase() ? (sync.lastKnownUpdatedAt ?? 0) : 0;
           logger.debug("[VK-bg] Remote updatedAt:", remoteUpdatedAt, "Last known:", lastKnown);
           if (
           remoteUpdatedAt > 0 &&
@@ -1526,6 +1627,9 @@ export async function uploadToIpfsFromExtension(password, opts = {}) {
         )
         );
         const result = await Promise.race([checkRemote(), raceTimeout(12000)]);
+        if (result?.skip && result.reason === "remotePostQuantum") {
+          return { ok: false, error: V5_READ_ONLY_ERROR, remotePostQuantum: true };
+        }
         if (result?.skip && result.reason === "remoteNewer") {
           logger.warn("[VK-bg] remote plus récent, skip upload");
 
@@ -1536,6 +1640,7 @@ export async function uploadToIpfsFromExtension(password, opts = {}) {
             const conflictAddr = (effectiveAddress || "").toLowerCase();
             const conflictCid = cid;
             const conflictLocalCid = result.localCid;
+            await checkSession();
             await setSyncConflict(conflictAddr, {
               detectedAt: Date.now(),
               remoteUpdatedAt: result.remoteUpdatedAt,
@@ -1561,42 +1666,34 @@ export async function uploadToIpfsFromExtension(password, opts = {}) {
         }
       }
     } catch (e) {
-
-      if (!forceOverwrite) {
-        logger.warn(
-          "[VK-bg] Impossible de vérifier le remote CID:",
-          e?.message
-        );
-        return {
-          ok: false,
-          error: e?.message || "Impossible de vérifier la version distante."
-        };
-      }
+      logger.warn("[VK-bg] Remote vault check failed:", e?.message);
+      return {
+        ok: false,
+        error: "Impossible de vérifier le coffre distant. La publication a été annulée."
+      };
     }
 
-
-    // The upload proves the owner with a signature made just before the request. It writes no pointer:
-    // the pointer is published right after, signed over the CID (below).
+    // Upload the encrypted blob before updating the pointer.
     let cid;
     if (personal) {
-      // Personal mode: add to the user's node, then point the IPNS name at the new CID.
-      // Fails loud on node error: no silent fallback to the managed cloud.
       try {
-        cid = await publishToNode(personal.rpcUrl, personal.token, payloadStr);
         if (!personal.ipnsName) {
-          const ipnsName = await createIpnsKey(personal.rpcUrl, personal.token, "vaultkeepr-vault");
-          await writePersonalIpnsName(ipnsName);
-          personal.ipnsName = ipnsName;
-          logger.debug("[VK-bg] personal IPNS key created:", redactCid(ipnsName));
+          await checkSession();
+          const name = await createPersonalIpnsName(personal);
+          await writePersonalIpnsName(personal, name, checkSession);
         }
-        await publishIpnsName(personal.rpcUrl, personal.token, "vaultkeepr-vault", cid);
+        await checkSession();
+        cid = await publishToNode(personal.rpcUrl, personal.token, payloadStr);
+        await checkSession();
+        await publishIpnsName(personal.rpcUrl, personal.token, PERSONAL_VAULT_KEY, cid);
+        await notifyLegacyLatestFromPersonal(hw, cid, checkSession);
       } catch (e) {
         logger.warn("[VK-bg] personal publish failed:", e?.message);
         return { ok: false, error: personalPublishError(e) };
       }
       logger.debug("[VK-bg] personal publish OK, IPNS updated");
     } else {
-      const direct = await uploadToIpfsViaApi(payloadStr, addr, () => signOwnerProof(hw, "upload"));
+      const direct = await uploadToIpfsViaApi(payloadStr, addr, () => signOwnerProof(hw, "upload"), checkSession);
       if (!direct?.ok) {
         logger.warn("[VK-bg] uploadToIpfsViaApi failed:", direct?.error);
         return { ok: false, error: direct?.error || "Upload IPFS échoué." };
@@ -1605,7 +1702,7 @@ export async function uploadToIpfsFromExtension(password, opts = {}) {
       // Dated: the pointer endpoint accepts this update only inside its five-minute window, and only for this CID.
       const cidMessage = `${CID_SIGN_PREFIX}${cid}:${Date.now()}`;
       const cidSignature = await hw.signMessage({ message: cidMessage });
-      const pointerPublished = await publishVaultCidFromExtension(addr, cid, cidSignature, cidMessage);
+      const pointerPublished = await publishVaultCidFromExtension(addr, cid, cidSignature, cidMessage, checkSession);
       if (!pointerPublished) {
         logger.warn("[VK-bg] pointer publish refused after upload");
         return { ok: false, error: "Upload IPFS échoué." };
@@ -1619,43 +1716,39 @@ export async function uploadToIpfsFromExtension(password, opts = {}) {
     const sync =
     (await chrome.storage.local.get(STORACHA_SYNC_KEY))[STORACHA_SYNC_KEY] ||
     {};
-    await chrome.storage.local.set({
-      [STORACHA_SYNC_KEY]: {
-        ...sync,
-        vaultCid: cid,
-        address: effectiveAddress.toLowerCase(),
-        syncedAt: Date.now(),
-        lastKnownUpdatedAt: payload?.updatedAt ?? Date.now()
-      }
-    });
-    await clearPendingOps();
-    await chrome.storage.session.set({ vaultEntries: finalEntries });
-    if (pwd) {
-      await saveLocalBackup(finalEntries, pwd);
-    }
+    const applied = await withVaultWriteLock(async () => {
+      const currentOps = await getPendingOps();
+      const session = await checkSession();
+      if (JSON.stringify(session.vaultEntries) !== JSON.stringify(entries) ||
+          JSON.stringify(currentOps) !== JSON.stringify(ops)) return false;
+      await clearPendingOps();
+      await checkSession();
+      await chrome.storage.session.set({ vaultEntries: finalEntries });
 
-
-
-
-
-
-    try {
-      const uploadedVault = parseVault(vaultJson);
+      await checkSession();
       await chrome.storage.local.set({
-        ["vaultKeeperMergeBase_" + effectiveAddress.toLowerCase()]:
-        uploadedVault
+        [STORACHA_SYNC_KEY]: {
+          ...sync,
+          vaultCid: cid,
+          address: effectiveAddress.toLowerCase(),
+          syncedAt: Date.now(),
+          lastKnownUpdatedAt: payload?.updatedAt ?? Date.now()
+        },
+        ["vaultKeeperMergeBase_" + effectiveAddress.toLowerCase()]: parseVault(vaultJson)
       });
-    } catch (mbErr) {
-      logger.warn(
-        "[VK-bg] merge base write after upload failed:",
-        mbErr?.message || mbErr
-      );
-    }
+      if (pwd) await saveLocalBackup(finalEntries, pwd, undefined, checkSession);
+      return true;
+    }).catch((error) => {
+      if (error?.message === SYNC_SESSION_CHANGED) return false;
+      throw error;
+    });
+    if (!applied) return { ok: false, error: SYNC_SESSION_CHANGED, cid };
+
     const result = { ok: true, cid };
-    notifyUploadResult(result);
 
 
     try {
+      await checkSession();
       await chrome.storage.session.set({ vaultKeeperPendingOnChainCid: cid });
       await chrome.alarms.create("vk-onchain-cid-sync", { delayInMinutes: 5 });
       logger.debug(
@@ -1707,11 +1800,23 @@ export async function uploadToIpfsFromExtension(password, opts = {}) {
 }
 
 
-
-
-
-
-
+export async function uploadToIpfsFromExtension(password, opts = {}) {
+  let res;
+  try {
+    res = await uploadToIpfsFromExtensionInner(password, opts);
+  } catch (e) {
+    const errRes = { ok: false, error: e?.message || String(e) };
+    notifyUploadResult({ ...errRes, state: "failed" });
+    if (e?.message === SYNC_SESSION_CHANGED) return errRes;
+    throw e;
+  }
+  if (res?.ok) {
+    notifyUploadResult({ ...res, state: "saved" });
+  } else {
+    notifyUploadResult({ ...res, state: "failed" });
+  }
+  return res;
+}
 
 const SYNC_VOLATILE_FIELDS = new Set(["useCount", "lastUsedAt"]);
 
@@ -1757,12 +1862,17 @@ export async function performExtensionIpfsAutosave() {
   }
 
   await logSyncDiagnostics("pre-upload");
-  const session = await chrome.storage.session.get([
-  "vaultEntries",
-  "vaultKeeperCachedSignature"]
-  );
+  const session = await chrome.storage.session.get(SYNC_SESSION_KEYS);
+  if (!hasSyncSnapshot(session)) {
+    logger.warn("[VK-bg] IPFS upload: no initialized vault, skipping");
+    return { ok: false, error: "no-entries" };
+  }
   const entries = session.vaultEntries;
-
+  const secretKey = await getStoredSecretKey();
+  const initialKey = session[STORAGE_KEYS.SECRET_KEY_SESSION];
+  if (!secretKey || (initialKey && initialKey !== secretKey)) {
+    return { ok: false, error: SYNC_SESSION_CHANGED };
+  }
 
   const extra = await chrome.storage.local.get([
   "vaultKeeperSecureDocuments",
@@ -1776,10 +1886,6 @@ export async function performExtensionIpfsAutosave() {
   [];
 
   let pwd = await getCachedPasswordAsync();
-  if (!Array.isArray(entries) || entries.length === 0) {
-    logger.warn("[VK-bg] IPFS upload: no entries, skipping");
-    return { ok: false, error: "no-entries" };
-  }
 
   if (!pwd) {
     try {
@@ -1787,7 +1893,6 @@ export async function performExtensionIpfsAutosave() {
       if (local.vaultKeeperLocalBackup?.password) {
         pwd = local.vaultKeeperLocalBackup.password;
 
-        setCachedPassword(pwd);
         logger.debug("[VK-bg] vault-sync: récupéré mot de passe depuis backup local");
       }
     } catch (_) {}
@@ -1801,15 +1906,18 @@ export async function performExtensionIpfsAutosave() {
   const snapshot = computeSyncSnapshot(entries, documents, cloudFiles);
   if (snapshot === lastIpfsUploadSnapshot) {
     logger.debug("[VK-bg] IPFS upload: snapshot unchanged, skipping");
+    notifyUploadResult({ ok: true, state: "saved", cid: null, error: null });
+    setGlobalSyncState("idle");
     return { ok: true, skipped: true };
   }
   setGlobalSyncState("syncing");
   try {
     logger.debug("[VK-bg] IPFS upload: starting with", entries.length, "entries");
-    const res = await uploadToIpfsFromExtension(pwd);
+    const res = await uploadToIpfsFromExtension(pwd, { expectedSecretKey: secretKey });
     if (res?.ok) {
       lastIpfsUploadSnapshot = snapshot;
       logger.debug("[VK-bg] vault-sync IPFS OK, CID:", redactCid(res.cid));
+      setGlobalSyncState("success");
       return res;
     } else if (res?.remoteNewer) {
       logger.warn("[VK-bg] vault-sync: remote plus récent, pull puis retry...");
@@ -1822,10 +1930,11 @@ export async function performExtensionIpfsAutosave() {
         );
 
 
-        const retryRes = await uploadToIpfsFromExtension(pwd, { forceOverwrite: true });
+        const retryRes = await uploadToIpfsFromExtension(pwd, { expectedSecretKey: secretKey });
         if (retryRes?.ok) {
           lastIpfsUploadSnapshot = snapshot;
           logger.debug("[VK-bg] vault-sync IPFS retry OK after pull");
+          setGlobalSyncState("success");
           return retryRes;
         } else {
           logger.warn("[VK-bg] vault-sync IPFS retry failed after pull:", retryRes?.error);
@@ -1840,13 +1949,16 @@ export async function performExtensionIpfsAutosave() {
       return res;
     } else {
       logger.warn("[VK-bg] vault-sync IPFS échec:", res?.error);
-      notifyUploadResult(res || { ok: false, error: "Upload échoué" });
-      return res || { ok: false };
+      const errRes = res || { ok: false, error: "Upload échoué" };
+      setGlobalSyncState("error", errRes.error);
+      notifyUploadResult({ ...errRes, state: "failed" });
+      return errRes;
     }
   } catch (e) {
     logger.warn("[VK-bg] vault-sync IPFS erreur:", e?.message || e);
     const errRes = { ok: false, error: e?.message || String(e) };
-    notifyUploadResult(errRes);
+    setGlobalSyncState("error", errRes.error);
+    notifyUploadResult({ ...errRes, state: "failed" });
     return errRes;
   }
 }
@@ -1862,6 +1974,7 @@ export async function performExtensionIpfsAutosave() {
 
 
 export function scheduleIpfsUpload() {
+  notifyUploadResult({ state: "pending", ok: false, cid: null, error: null });
   if (ipfsUploadDebounceTimer) clearTimeout(ipfsUploadDebounceTimer);
   ipfsUploadDebounceTimer = setTimeout(async () => {
     ipfsUploadDebounceTimer = null;
@@ -1965,6 +2078,11 @@ export async function pollCidAndSyncFromTab(opts = {}) {
   const manual = opts.manual === true;
   try {
 
+    const session = await chrome.storage.session.get(SYNC_SESSION_KEYS);
+    if (!hasSyncSnapshot(session)) {
+      if (manual) return { ok: false, error: "no-entries" };
+      return;
+    }
     const sessionPwd = await getCachedPasswordAsync();
 
 
@@ -1974,17 +2092,16 @@ export async function pollCidAndSyncFromTab(opts = {}) {
 
 
 
-    const pwd = sessionPwd;
-
-
-    const syncWallet = await getSyncHiddenWallet(pwd);
-    const hw = syncWallet?.hw || null;
-    const addr = hw?.address || null;
-
-    if (!addr) {
+    const secretKey = await getStoredSecretKey();
+    const initialKey = session[STORAGE_KEYS.SECRET_KEY_SESSION];
+    if (!secretKey || (initialKey && initialKey !== secretKey)) {
       if (manual) return { ok: false, error: "no-wallet" };
       return;
     }
+    const checkSession = () => assertSyncSession(secretKey);
+    await checkSession();
+    const hw = await getHiddenWalletFromSecretKey(secretKey);
+    const addr = hw.address;
     const apiCid = await fetchCidFromApi(addr);
     if (!apiCid) {
       if (manual) return { ok: false, error: "no-remote-vault" };
@@ -2023,12 +2140,8 @@ export async function pollCidAndSyncFromTab(opts = {}) {
       }
     }
     if (!delegationSig && manual) {
-      if (hw) {
-        delegationSig = await hw.signMessage({
-          message: "VaultKeepR:" + getChecksumAddress(addr)
-        });
-        await setStoredUnlockDelegation(addr, delegationSig);
-      }
+      delegationSig = await hw.signMessage({ message: "VaultKeepR:" + getChecksumAddress(addr) });
+      await setStoredUnlockDelegation(addr, delegationSig, checkSession);
     }
     if (!delegationSig) {
       if (manual) return { ok: false, error: "no-signature" };
@@ -2072,19 +2185,21 @@ export async function pollCidAndSyncFromTab(opts = {}) {
           "[VK-bg] sync: real master password recovered from PRF cache — updating session"
         );
 
+        await checkSession();
         setCachedPassword(workingPwd);
       }
-      await restoreIpfsMetadata(dec, addr);
+      const writeLocal = async (data) => {
+        await checkSession();
+        await chrome.storage.local.set(data);
+      };
 
 
 
 
 
       return await withVaultWriteLock(async () => {
-        const localSess = await chrome.storage.session.get("vaultEntries");
-        const localEntries = Array.isArray(localSess?.vaultEntries) ?
-        localSess.vaultEntries :
-        [];
+        const { vaultEntries: localEntries } = await checkSession();
+        await restoreIpfsMetadata(dec, addr, writeLocal);
 
 
         const localFolders =
@@ -2140,33 +2255,35 @@ export async function pollCidAndSyncFromTab(opts = {}) {
 
 
         const mergedVault = threeWayMerge(mergeBase, localVault, remoteVault);
-        const merged = mergedVault.entries;
+        // Keep pending edits available for publication and out of the merge base.
+        const pendingUpdates = (await getPendingOps()).filter((op) => op.type === "update");
+        const merged = pendingUpdates.length
+          ? applyPendingOpsLocal(mergedVault.entries, pendingUpdates)
+          : mergedVault.entries;
         const mergedFolders = mergedVault.folders;
-        await chrome.storage.session.set({
-          vaultEntries: merged,
-          vaultLocked: false
-        });
-        await chrome.storage.local.set({ [CUSTOM_FOLDERS_KEY]: mergedFolders });
+        await checkSession();
+        await chrome.storage.session.set({ vaultEntries: merged });
+        await writeLocal({ [CUSTOM_FOLDERS_KEY]: mergedFolders });
 
         if (mergedVault.cloudFiles && mergedVault.cloudFiles.length > 0) {
-          await chrome.storage.local.set({
+          await writeLocal({
             vaultKeeperCloudFiles: mergedVault.cloudFiles
           });
         }
         if (mergedVault.cloudFolders && mergedVault.cloudFolders.length > 0) {
-          await chrome.storage.local.set({
+          await writeLocal({
             vaultKeeperCloudFolders: mergedVault.cloudFolders
           });
         }
         if (mergedVault.cloudQuotaUsed) {
-          await chrome.storage.local.set({
+          await writeLocal({
             vaultKeeperCloudQuotaUsed: mergedVault.cloudQuotaUsed
           });
         }
 
 
         if (mergedVault.entryTombstones && Object.keys(mergedVault.entryTombstones).length > 0) {
-          await chrome.storage.local.set({
+          await writeLocal({
             [ENTRY_TOMBSTONES_KEY]: mergedVault.entryTombstones
           });
         }
@@ -2176,9 +2293,9 @@ export async function pollCidAndSyncFromTab(opts = {}) {
           syncedAt: Date.now(),
           lastKnownUpdatedAt: remoteUpdatedAt
         };
-        await chrome.storage.local.set({ [STORACHA_SYNC_KEY]: syncData });
+        await writeLocal({ [STORACHA_SYNC_KEY]: syncData });
 
-        await chrome.storage.local.set({
+        await writeLocal({
           ["vaultKeeperMergeBase_" + addr.toLowerCase()]: mergedVault
         });
 
@@ -2194,7 +2311,7 @@ export async function pollCidAndSyncFromTab(opts = {}) {
           );
           if (Array.isArray(prfCred?.vaultKeeperPrfCredentials) &&
           prfCred.vaultKeeperPrfCredentials.length > 0) {
-            await chrome.storage.local.set({
+            await writeLocal({
               vaultKeeperPrfCachedEntries: merged
             });
             logger.debug(
@@ -2207,6 +2324,7 @@ export async function pollCidAndSyncFromTab(opts = {}) {
         }
 
 
+        await checkSession();
         const sortedMerged = [...merged].sort((a, b) =>
         String(a.id).localeCompare(String(b.id))
         );
@@ -2221,7 +2339,9 @@ export async function pollCidAndSyncFromTab(opts = {}) {
         "[VK-bg] pollCidAndSyncFromTab inner error:",
         pullErr?.message || pullErr
       );
-      if (manual) return { ok: false, error: syncStage };
+      if (manual) {
+        return { ok: false, error: pullErr?.message === SYNC_SESSION_CHANGED ? "session-changed" : syncStage };
+      }
     }
   } catch (_) {
     if (manual) return { ok: false, error: "error" };
@@ -2270,13 +2390,7 @@ function applyPendingOpsLocal(entries, ops) {
     if (op.type === "delete" && d.id) list = list.filter((e) => e.id !== d.id);else
     if (op.type === "update" && d.id) {
       const idx = list.findIndex((e) => e.id === d.id);
-      if (idx >= 0)
-      list[idx] = {
-        ...list[idx],
-        ...d,
-        folder: d.folder ?? list[idx].folder,
-        modifiedAt: Date.now()
-      };
+      if (idx >= 0) list[idx] = applyEntryUpdatePatch(list[idx], d);
     } else if (op.type === "add" || op.type === "save") {
       const entry = {
         id:

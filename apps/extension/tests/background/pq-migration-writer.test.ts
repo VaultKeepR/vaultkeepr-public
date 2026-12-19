@@ -49,6 +49,7 @@ beforeEach(async () => {
     })
   );
   await cacheSecretKeyInSession(COMMITTED);
+  await mock.storage.session.set({ vaultEntries: [], vaultLocked: false });
 });
 
 afterEach(() => {

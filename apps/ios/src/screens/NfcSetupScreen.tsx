@@ -110,6 +110,7 @@ export default function NfcSetupScreen() {
   return (
     <View style={s.container}>
       <Text style={s.title}>{t("nfcSetup.title")}</Text>
+      <Text style={s.notice}>{t("nfcSetup.deviceOnlyNotice")}</Text>
       
       {step === "pin" &&
       <View style={s.center}>
@@ -150,6 +151,7 @@ const NfcSetupStyles = () => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.bg, padding: 24, justifyContent: "center" },
   center: { alignItems: "center" },
   title: { fontSize: 24, fontWeight: "700", color: C.text, marginBottom: 12, textAlign: "center" },
+  notice: { fontSize: 13, color: C.textMuted, textAlign: "center", marginBottom: 20, lineHeight: 18, paddingHorizontal: 8 },
   desc: { fontSize: 15, color: C.textMuted, textAlign: "center", marginBottom: 32, lineHeight: 22 },
   input: {
     width: "100%", height: 54, borderRadius: 12, backgroundColor: C.surface,

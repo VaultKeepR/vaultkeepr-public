@@ -142,21 +142,21 @@ describe("useSyncConflict (P1-3)", () => {
   });
 
   it("polls periodically (5s interval)", { timeout: 15_000 }, async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     useVaultMock.mockReturnValue({ address: "0xabc" });
     sendMessageMock.mockResolvedValue(null);
 
-    renderHook(() => useSyncConflict());
-
-
-    await waitFor(() => {
+    const { unmount } = renderHook(() => useSyncConflict());
+    try {
       expect(sendMessageMock).toHaveBeenCalledTimes(1);
-    });
 
-
-
-
-    await new Promise((r) => setTimeout(r, 10_500));
-    expect(sendMessageMock.mock.calls.length).toBeGreaterThanOrEqual(2);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_500);
+      });
+      expect(sendMessageMock.mock.calls.length).toBeGreaterThanOrEqual(2);
+    } finally {
+      unmount();
+    }
   });
 
   it("de-duplicates concurrent in-flight refresh calls", async () => {

@@ -73,13 +73,14 @@ export function UnlockedLayout() {
 
 
   useEffect(() => {
-    sendMessage<{ok?: boolean;cid?: string;error?: string;ts?: number;}>({ type: "GET_LAST_UPLOAD_STATUS" }).
+    sendMessage<{state?: "saved" | "pending" | "failed";ok?: boolean;cid?: string;error?: string;ts?: number;}>({ type: "GET_LAST_UPLOAD_STATUS" }).
     then((status) => {
       if (!status) return;
       const age = Date.now() - (status.ts || 0);
       if (age > 30000) return;
-      if (status.ok) toast.success(t("header.savedOnIpfs") + " " + (status.cid ?? "—"));else
-      toast.error(status.error || t("header.uploadFailed"));
+      const state = status.state || (status.ok ? "saved" : "failed");
+      if (state === "saved") toast.success(t("header.savedOnIpfs") + " " + (status.cid ?? "—"));
+      else if (state === "failed") toast.error(status.error || t("header.uploadFailed"));
     }).catch(() => {});
   }, [t]);
 

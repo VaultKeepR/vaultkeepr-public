@@ -11,6 +11,7 @@ import {
   entryMatchesTab,
   isWebPage } from
 "../lib/entries";
+import { copyWithAutoClear } from "../lib/secureClipboard";
 
 export default function TOTPPanel() {
   const { entries, address, currentTabUrl } = useVault();
@@ -120,7 +121,7 @@ export default function TOTPPanel() {
         <p
           style={{ fontSize: 12, color: "var(--vk-text-muted)", marginTop: 8 }}>
           
-          Ajoutez un secret TOTP à un identifiant pour le voir ici.
+          {t("totp.emptyHint")}
         </p>
       </div>);
 
@@ -189,8 +190,9 @@ export default function TOTPPanel() {
           color: "var(--vk-text-muted)"
         }}>
         
-          {matchingTotpEntries.length} code
-          {matchingTotpEntries.length > 1 ? "s" : ""} pour ce site
+          {matchingTotpEntries.length === 1 ?
+          t("totp.codesForSite").replace("{count}", "1") :
+          t("totp.codesForSitePlural").replace("{count}", String(matchingTotpEntries.length))}
         </div>
       }
       <div
@@ -309,9 +311,13 @@ export default function TOTPPanel() {
                     {code.slice(0, 3)} {code.slice(3)}
                   </span>
                   <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(code);
-                      toast.success(t("common.copied"));
+                    onClick={async () => {
+                      try {
+                        await copyWithAutoClear(code);
+                        toast.success(t("common.copied"));
+                      } catch {
+                        toast.error(t("common.error"));
+                      }
                     }}
                     style={{
                       background: "none",

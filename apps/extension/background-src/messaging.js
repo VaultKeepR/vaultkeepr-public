@@ -89,6 +89,7 @@ import {
   bytesToHex,
   importEncryptedVault,
   exportEncryptedVault,
+  readRecoverySlotEnvelope,
   getHiddenWalletFromPassword,
   getHiddenWalletFromSecretKey,
   getHiddenWalletLegacy,
@@ -130,6 +131,7 @@ import { registerUnlockHandlers } from "./messaging/unlock.js";
 import { registerLegacyHandlers } from "./messaging/legacy.js";
 import { registerPremiumHandlers } from "./messaging/premium.js";
 import { registerPassageHandlers, refreshKeylessPassageState } from "./passage.js";
+import { applyEntryUpdatePatch } from "./entry-merge.js";
 
 const PENDING_OPS_KEY = STORAGE_KEYS.PENDING_OPS;
 const CUSTOM_FOLDERS_KEY = STORAGE_KEYS.CUSTOM_FOLDERS;
@@ -148,13 +150,7 @@ export function applyPendingOpsToEntries(entries, ops) {
     if (op.type === "delete" && d.id) list = list.filter((e) => e.id !== d.id);else
     if (op.type === "update" && d.id) {
       const idx = list.findIndex((e) => e.id === d.id);
-      if (idx >= 0)
-      list[idx] = {
-        ...list[idx],
-        ...d,
-        folder: d.folder ?? list[idx].folder,
-        modifiedAt: Date.now()
-      };
+      if (idx >= 0) list[idx] = applyEntryUpdatePatch(list[idx], d);
     } else if (op.type === "add" || op.type === "save") {
       // Preserve credential-shaped fields: passkey entries (type/rpId/
       // credentialId/keys) would otherwise be stripped when a pending op
@@ -1200,12 +1196,21 @@ export function setupMessageHandlers() {
             message.password
           );
           const entries = result?.vault?.entries ?? [];
+          // A version 3 file carries the backup-password envelope: keep it on this device so
+          // the backup password keeps opening the vault from the login screen after restore.
+          const slotEnvelope = readRecoverySlotEnvelope(encrypted);
+          if (slotEnvelope) {
+            await chrome.storage.local.set({ vaultKeeperBackupRecoveryEnvelope: slotEnvelope });
+          }
           await chrome.storage.session.set({
             vaultEntries: entries,
             vaultLocked: false
           });
 
-          setCachedPassword(message.password);
+          // A version 3 backup file can carry a recovery slot: the typed password may then be the
+          // backup password, and the vault password it unlocks is the one this vault stays sealed
+          // with. Caching the typed value would silently re-encrypt every later save under it.
+          setCachedPassword(result?.recoveredPassword ?? message.password);
 
 
 
@@ -1685,7 +1690,7 @@ export function setupMessageHandlers() {
     {
       sendResponse({
         error:
-        "WalletConnect supprime. Utilisez Account Abstraction pour signer."
+        "Deleting vault data is not available in the extension. Use the VaultKeepR web app."
       });
       return false;
     }
