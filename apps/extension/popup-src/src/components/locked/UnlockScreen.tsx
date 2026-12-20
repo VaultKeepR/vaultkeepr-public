@@ -25,7 +25,8 @@ import { sendMessage } from "../../lib/chromeMessaging";
 import { receiveJoinCode } from "../../lib/keyJoinFlow";
 import { sanitizeSvg } from "../../utils/sanitizeSvg";
 import { isPasskeyPrfAvailable } from "../../lib/uiHelpers";
-import { buildAllowCredentials, buildPrfGetOptions, buildPrfSalt } from "../../lib/prfWebauthn";
+import { buildAllowCredentials, buildPrfGetOptions, buildPrfSalt, getCanonicalExtensionRpId } from "../../lib/prfWebauthn";
+import { mapPrfUnlockError, selectPrfUnlockCredentials, summarizePrfCredentials, type PrfCredentialLike } from "../../lib/prfPasskeyState";
 
 interface UnlockScreenProps {
   onBack: () => void;
@@ -51,6 +52,8 @@ export function UnlockScreen({
   const [joinPassword, setJoinPassword] = useState("");
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joinBusy, setJoinBusy] = useState(false);
+  const [joinLoading, setJoinLoading] = useState(false);
+  const [joinAttempted, setJoinAttempted] = useState(false);
 
   const submitJoinCode = async () => {
     setJoinBusy(true);
@@ -58,8 +61,10 @@ export function UnlockScreen({
     try {
       const outcome = await receiveJoinCode((m) => sendMessage(m), joinCode);
       if (outcome.kind === "joined") {
-        toast.success(t("keyJoin.joined"));
+        // The key is stored, not the vault: the master password loads the entries next.
         setJoinStep("password");
+        setJoinError(null);
+        setJoinAttempted(false);
       } else {
         setJoinError(t(outcome.textKey));
       }
@@ -70,21 +75,35 @@ export function UnlockScreen({
     }
   };
 
-  // The account key is now on this device: the vault is loaded from the cloud with the master password.
+  // The account key is on this device: success is announced only once entries are loaded and unlocked.
   const submitJoinPassword = async () => {
     setJoinBusy(true);
+    setJoinLoading(true);
     setJoinError(null);
+    setJoinAttempted(true);
     try {
-      const res = await sendMessage<{ ok?: boolean; error?: string }>({ type: "UNLOCK_FROM_IPFS", password: joinPassword });
+      const res = await sendMessage<{ ok?: boolean; error?: string }>({
+        type: "UNLOCK_FROM_IPFS",
+        password: joinPassword
+      });
       if (res?.ok) {
-        window.location.reload();
+        const data = await chrome.storage.session.get(["vaultEntries", "vaultLocked"]);
+        const raw = data?.vaultEntries;
+        if (Array.isArray(raw) && data?.vaultLocked === false) {
+          await setEntries(migrateEntries(raw as VaultEntry[]));
+          await setLocked(false);
+          toast.success(t("keyJoin.joined"));
+          return;
+        }
+        setJoinError(t("keyJoin.unlockFailed"));
         return;
       }
-      setJoinError(t("common.error"));
+      setJoinError(res?.error || t("keyJoin.unlockFailed"));
     } catch {
-      setJoinError(t("common.error"));
+      setJoinError(t("keyJoin.unlockFailed"));
     } finally {
       setJoinBusy(false);
+      setJoinLoading(false);
     }
   };
 
@@ -109,6 +128,7 @@ export function UnlockScreen({
   const [deviceSyncSvg, setDeviceSyncSvg] = useState<string | null>(null);
 
   const [prfAvailable, setPrfAvailable] = useState(false);
+  const [prfStale, setPrfStale] = useState(false);
   const [prfBusy, setPrfBusy] = useState(false);
 
 
@@ -128,6 +148,15 @@ export function UnlockScreen({
   const [passageOffer, setPassageOffer] = useState(false);
 
   const qrOverlayRef = useRef<HTMLDivElement>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const pairPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pairKeypairRef = useRef<PairKeypair | null>(null);
@@ -158,15 +187,18 @@ export function UnlockScreen({
   );
 
   useEffect(() => {
-
-
     if (!isPasskeyPrfAvailable()) {
       setPrfAvailable(false);
+      setPrfStale(false);
       return;
     }
     chrome.storage.local.get("vaultKeeperPrfCredentials", (data) => {
-      const creds = data?.vaultKeeperPrfCredentials;
-      setPrfAvailable(Array.isArray(creds) && creds.length > 0);
+      const creds = Array.isArray(data?.vaultKeeperPrfCredentials)
+        ? (data.vaultKeeperPrfCredentials as PrfCredentialLike[])
+        : [];
+      const summary = summarizePrfCredentials(creds, getCanonicalExtensionRpId());
+      setPrfAvailable(summary.canAttempt);
+      setPrfStale(summary.total > 0 && !summary.canAttempt);
     });
   }, []);
 
@@ -419,46 +451,47 @@ export function UnlockScreen({
     setUnlockStatus("");
     setUnlockError(false);
     try {
-      const prfData = await new Promise<Array<{credentialId: string;}>>(
-        (resolve) => {
-          chrome.storage.local.get("vaultKeeperPrfCredentials", (data) => {
-            resolve(
-              Array.isArray(data?.vaultKeeperPrfCredentials) ?
-              data.vaultKeeperPrfCredentials :
-              []
-            );
-          });
-        }
-      );
+      const prfData = await new Promise<Array<PrfCredentialLike>>((resolve) => {
+        chrome.storage.local.get("vaultKeeperPrfCredentials", (data) => {
+          resolve(Array.isArray(data?.vaultKeeperPrfCredentials) ? data.vaultKeeperPrfCredentials : []);
+        });
+      });
       if (!prfData.length) {
         setUnlockError(true);
         setUnlockStatus(t("passkey.noEnrollment"));
+        return;
+      }
+      const rpId = getCanonicalExtensionRpId();
+      const summary = summarizePrfCredentials(prfData, rpId);
+      const toAttempt = selectPrfUnlockCredentials(prfData, rpId);
+      if (toAttempt.length === 0 || !summary.canAttempt) {
+        setPrfAvailable(false);
+        setPrfStale(true);
+        setUnlockError(true);
+        setUnlockStatus(t("passkey.staleOnDevice"));
+        setTimeout(() => passwordInputRef.current?.focus(), 0);
         return;
       }
 
       const prfSalt = buildPrfSalt();
       const assertion = (await navigator.credentials.get(
         buildPrfGetOptions({
-          allowCredentials: buildAllowCredentials(prfData),
+          allowCredentials: buildAllowCredentials(toAttempt),
           prfSalt
         })
       )) as PublicKeyCredential | null;
+      if (!mountedRef.current) return;
       if (!assertion) {
         setUnlockStatus("");
         return;
       }
-
-
       const prfResults = assertion.getClientExtensionResults()?.prf;
       let prfKey: string | undefined;
       if (prfResults?.results?.first) {
-        prfKey = Array.from(
-          new Uint8Array(prfResults.results.first as ArrayBuffer)
-        ).
-        map((b) => b.toString(16).padStart(2, "0")).
-        join("");
+        prfKey = Array.from(new Uint8Array(prfResults.results.first as ArrayBuffer))
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
       }
-
       if (!prfKey) {
         setUnlockError(true);
         setUnlockStatus(t("unlock.passkeyNotSupported"));
@@ -471,7 +504,8 @@ export function UnlockScreen({
         type: "PASSKEY_PRF_UNLOCK",
         prfKey,
         credentialId: assertion.id
-      })) as {ok: boolean;error?: string;entries?: VaultEntry[];};
+      })) as { ok: boolean; error?: string; entries?: VaultEntry[] };
+      if (!mountedRef.current) return;
       if (result?.ok && result.entries) {
         await setEntries(migrateEntries(result.entries));
         await setLocked(false);
@@ -483,14 +517,17 @@ export function UnlockScreen({
         setUnlockStatus(result?.error || t("passkey.unlockFailed"));
       }
     } catch (e: unknown) {
-      const err = e as Error;
-      if (err?.name !== "NotAllowedError") {
-        setUnlockError(true);
-        setUnlockStatus(err?.message || t("passkey.biometricFailed"));
-      } else {
-        setUnlockError(true);
-        setUnlockStatus(t("passkey.missingOnDevice"));
+      if (!mountedRef.current) return;
+      const mapped = mapPrfUnlockError(e);
+      if (mapped.kind === "ambiguous") {
+        // Picker cancellation/timeout and "no matching key" share NotAllowedError.
+        // Keep the passkey action available for a retry and never mark it unavailable.
+        setUnlockError(false);
+        setUnlockStatus(t(mapped.statusKey));
+        return;
       }
+      setUnlockError(true);
+      setUnlockStatus(mapped.message || t("passkey.biometricFailed"));
     } finally {
       setPrfBusy(false);
     }
@@ -737,7 +774,7 @@ export function UnlockScreen({
                 t("unlock.biometricUnlock")}
                 </span>
                 <span className="lv-method-desc">
-                  Face ID, Touch ID, PIN
+                  {t("passkey.unlockMethods")}
                 </span>
               </div>
             </div>
@@ -750,6 +787,24 @@ export function UnlockScreen({
             <div className="lv-separator-line" />
           </div>
         </>
+      }
+
+            {prfStale && !prfAvailable &&
+      <div
+        className="lv-method-card lv-method-card--ghost"
+        role="status"
+        aria-live="polite"
+        style={{ borderColor: "var(--vk-accent)" }}>
+        <div className="lv-method-top">
+          <div className="lv-method-icon lv-method-icon--accent">
+            <KeyRound size={20} strokeWidth={1.8} />
+          </div>
+          <div className="lv-method-text">
+            <span className="lv-method-title">{t("passkey.label")}</span>
+            <span className="lv-method-desc">{t("passkey.staleOnDevice")}</span>
+          </div>
+        </div>
+      </div>
       }
 
             <div className="lv-method-card lv-method-card--ghost">
@@ -781,20 +836,34 @@ export function UnlockScreen({
               </>
             ) : (
               <>
+                <span style={{ fontSize: 12 }} role="status" aria-live="polite">
+                  {joinLoading ? t("keyJoin.loadingVault") : t("keyJoin.passwordPrompt")}
+                </span>
                 <input
                   className="add-input"
                   type="password"
+                  placeholder={t("common.masterPassword")}
                   value={joinPassword}
                   onChange={(e) => setJoinPassword(e.target.value)}
                   autoComplete="current-password"
                   aria-label={t("common.masterPassword")}
+                  disabled={joinLoading}
                 />
                 <button type="button" className="btn-fill" disabled={joinBusy || !joinPassword} onClick={submitJoinPassword}>
-                  {t("keyJoin.joinButton")}
+                  {joinLoading ? t("keyJoin.loadingVault") : t("keyJoin.joinButton")}
                 </button>
+                {joinAttempted && joinError && !joinLoading && (
+                  <button type="button" className="btn-fill" disabled={joinBusy || !joinPassword} onClick={submitJoinPassword}>
+                    {t("keyJoin.retry")}
+                  </button>
+                )}
               </>
             )}
-            {joinError && <span style={{ fontSize: 12, color: "var(--vk-accent)" }}>{joinError}</span>}
+            {joinError && (
+              <span style={{ fontSize: 12, color: "var(--vk-accent)" }} role="alert">
+                {joinError}
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -808,6 +877,7 @@ export function UnlockScreen({
       {}
       <div className="lv-unlock-row">
         <input
+          ref={passwordInputRef}
           type="password"
           placeholder={t("common.password")}
           className="add-input"

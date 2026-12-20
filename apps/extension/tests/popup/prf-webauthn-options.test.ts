@@ -25,7 +25,8 @@ describe("PRF WebAuthn options", () => {
       prfSalt: buildPrfSalt()
     });
 
-    expect(options.publicKey?.rpId).toBe(EXT_ID);
+    expect(options.publicKey).not.toHaveProperty("rpId");
+    expect((options.publicKey as any)?.hints).toEqual(["client-device"]);
     expect(options.publicKey?.userVerification).toBe("required");
     expect(options.publicKey?.allowCredentials).toHaveLength(2);
     for (const descriptor of options.publicKey?.allowCredentials ?? []) {
@@ -41,7 +42,7 @@ describe("PRF WebAuthn options", () => {
       prfSalt: buildPrfSalt()
     });
 
-    expect(options.publicKey?.rp?.id).toBe(EXT_ID);
+    expect(options.publicKey?.rp?.id).toBeUndefined();
     expect(options.publicKey?.authenticatorSelection).toEqual({
       authenticatorAttachment: "platform",
       userVerification: "required",
@@ -50,7 +51,7 @@ describe("PRF WebAuthn options", () => {
     expect(options.publicKey?.extensions?.prf).toBeTruthy();
   });
 
-  it("omits the explicit RP ID only when the extension runtime id is unavailable", () => {
+  it("keeps the RP ID unset even when the extension runtime id is unavailable", () => {
     (globalThis as any).chrome = {};
     const options = buildPrfGetOptions({ prfSalt: buildPrfSalt() });
     expect(options.publicKey).not.toHaveProperty("rpId");

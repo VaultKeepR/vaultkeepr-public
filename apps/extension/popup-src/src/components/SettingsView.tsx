@@ -39,7 +39,8 @@ import { LegacyPanel } from "./LegacyPanel";
 import { PqSelfTestPanel } from "./PqSelfTestPanel";
 import { PqMigrationPanel } from "./PqMigrationPanel";
 import { enrollPrfPasskey } from "../lib/enrollPrf";
-import { buildPrfCreateOptions, buildPrfGetOptions, buildPrfSalt, toCredentialDescriptor } from "../lib/prfWebauthn";
+import { buildPrfCreateOptions, buildPrfDiagnosticLine, buildPrfGetOptions, buildPrfSalt, getCanonicalExtensionRpId, toCredentialDescriptor } from "../lib/prfWebauthn";
+import { classifyPrfCredential, credentialHealthLabelKey, type PrfCredentialLike } from "../lib/prfPasskeyState";
 import { evaluatePairPrfCoverageFromStorage } from "../lib/pairPrfCoverage";
 
 declare const __DEV__: boolean | undefined;
@@ -2022,13 +2023,14 @@ export function SettingsView() {
 function PasskeyEnrollmentRow() {
   const { t } = useLocale();
   const confirmDialog = useConfirmDialog();
-  const [prfCreds, setPrfCreds] = useState<Array<{
+  const [prfCreds, setPrfCreds] = useState<Array<PrfCredentialLike & {
     credentialId: string;
-    deviceName: string;
-    createdAt: string;
+    deviceName?: string;
+    createdAt?: string;
   }>>([]);
   const [enrollBusy, setEnrollBusy] = useState(false);
   const [enrollError, setEnrollError] = useState("");
+  const canonicalRpId = getCanonicalExtensionRpId();
 
   const loadCreds = useCallback(() => {
     chrome.storage.local.get("vaultKeeperPrfCredentials", (data) => {
@@ -2039,7 +2041,7 @@ function PasskeyEnrollmentRow() {
 
   useEffect(() => {loadCreds();}, [loadCreds]);
 
-  const handleEnroll = async () => {
+  const doEnroll = async (replaceCredentialIds: string[]) => {
     setEnrollBusy(true);
     setEnrollError("");
     try {
@@ -2126,7 +2128,8 @@ function PasskeyEnrollmentRow() {
         prfKey,
         prfSalt: saltHex,
         authenticatorType: "platform",
-        deviceName
+        deviceName,
+        ...(replaceCredentialIds.length > 0 ? { replaceCredentialIds } : {})
       })) as {ok: boolean;error?: string;};
 
       if (result?.ok) {
@@ -2147,6 +2150,22 @@ function PasskeyEnrollmentRow() {
     }
   };
 
+  const handleEnroll = () => {
+    if (enrollBusy) return;
+    if (prfCreds.length > 0) {
+      const ids = prfCreds.map((c) => c.credentialId).filter(Boolean);
+      confirmDialog.ask({
+        title: t("passkey.replaceConfirmTitle"),
+        message: t("passkey.replaceConfirmBody"),
+        variant: "danger",
+        confirmLabel: t("passkey.replaceConfirmAction"),
+        onConfirm: () => { void doEnroll(ids); }
+      });
+      return;
+    }
+    void doEnroll([]);
+  };
+
   const handleDelete = async (credentialId: string) => {
     const result = (await sendMessage({
       type: "PASSKEY_PRF_DELETE",
@@ -2157,13 +2176,25 @@ function PasskeyEnrollmentRow() {
 
   return (
     <>
-      {prfCreds.map((cred, i) =>
-      <SettingsRow
+      {prfCreds.map((cred, i) => {
+        const health = classifyPrfCredential(cred, canonicalRpId);
+        const statusKey = credentialHealthLabelKey(health);
+        const statusColor =
+          health === "usable" ? "#34d399" :
+          health === "unverified" ? "#fbbf24" : "#ef4444";
+        return (
+        <SettingsRow
         key={cred.credentialId}
         icon={<KeyRound size={18} stroke="#60a5fa" />}
         iconBg="rgba(96,165,250,0.12)"
         label={cred.deviceName || t("passkey.folder")}
-        description={new Date(cred.createdAt).toLocaleDateString()}
+        description={
+          <span>
+            {new Date(cred.createdAt || Date.now()).toLocaleDateString()}
+            {" · "}
+            <span style={{ color: statusColor }}>{t(statusKey)}</span>
+          </span>
+        }
         action={
         <button
           type="button"
@@ -2185,8 +2216,8 @@ function PasskeyEnrollmentRow() {
             </button>
         }
         last={i === prfCreds.length - 1 && !enrollError} />
-
-      )}
+        );
+      })}
 
       <div style={{ padding: "10px 16px" }}>
         <button
@@ -2205,11 +2236,17 @@ function PasskeyEnrollmentRow() {
           }}>
           
           <Fingerprint size={16} />
-          {enrollBusy ? t("sync.inProgress") : t("passkey.addPasskey")}
+          {enrollBusy ?
+            t("sync.inProgress") :
+            prfCreds.length > 0 ? t("passkey.reEnrollPasskey") : t("passkey.addPasskey")}
         </button>
         {enrollError &&
         <p style={{ margin: "6px 0 0", fontSize: 12, color: "#ef4444" }}>{enrollError}</p>
         }
+        <div data-testid="prf-diagnostic" style={{ marginTop: 8, fontSize: 10, color: "var(--vk-text-muted)", fontFamily: "monospace", wordBreak: "break-all" }}>
+          {t("passkey.diagnosticLabel")}:{" "}
+          {buildPrfDiagnosticLine({ credentialId: prfCreds[0]?.credentialId })}
+        </div>
       </div>
       <ConfirmDialog
         open={confirmDialog.open}

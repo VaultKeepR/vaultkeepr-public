@@ -4,7 +4,7 @@
  * receives the sealed blob (/api/key-join). The popup gets a code, a result, or a decision, never a key.
  */
 import { decideEncryptedImport, joinWithKeyCode, prepareKeyJoin } from "@vaultkeepr/core";
-import { cacheSecretKeyInSession, getStoredSecretKey } from "./storage.js";
+import { cacheSecretKeyInSession, getStoredSecretKey, isCommittedSecretKeyStored } from "./storage.js";
 import { getApiOrigin, pollCidAndSyncFromTab, performExtensionIpfsAutosave } from "./vault-sync.js";
 import { logger } from "@vaultkeepr/logger";
 
@@ -73,7 +73,13 @@ export async function keyJoinReceive(input) {
   const deviceKey = (await getStoredSecretKey()) ?? null;
   const decision = decideEncryptedImport({ deviceKey, fileKey: secretKey });
   if (decision.action === "refuse") return { ok: false, error: decision.reason };
-  if (decision.action === "join_with_file_key") await cacheSecretKeyInSession(secretKey);
+  if (decision.action === "join_with_file_key") {
+    // "Device added" must mean the key is actually kept: a failed write is reported, not hidden.
+    const stored = await cacheSecretKeyInSession(secretKey);
+    // The session copy does not survive a reload: the device is added only when the encrypted
+    // local copy can be read back, otherwise the key would vanish on the next reload.
+    if (!stored || !(await isCommittedSecretKeyStored(secretKey))) return { ok: false, error: "failed" };
+  }
   return { ok: true, action: decision.action };
 }
 

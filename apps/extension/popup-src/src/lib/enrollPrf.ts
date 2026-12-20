@@ -23,6 +23,9 @@ export interface PrfEnrollOptions {
   deviceId?: string;
 
   prfSaltHex?: string;
+
+  /** Existing credentials this explicit re-enrollment is replacing. */
+  replaceCredentialIds?: string[];
 }
 
 export interface PrfEnrollResult {
@@ -83,6 +86,24 @@ opts: PrfEnrollOptions = {})
   if (typeof window === "undefined" || !window.PublicKeyCredential) {
     return { ok: false, error: "Passkeys not supported in this browser" };
   }
+
+  // Never create a second credential silently: callers replacing an existing key must
+  // pass its credential id explicitly after user confirmation.
+  try {
+    const existing = await chrome.storage.local.get("vaultKeeperPrfCredentials");
+    const existingCreds = Array.isArray(existing?.vaultKeeperPrfCredentials)
+      ? existing.vaultKeeperPrfCredentials
+      : [];
+    const replaceIds = Array.isArray(opts.replaceCredentialIds)
+      ? opts.replaceCredentialIds.filter(Boolean)
+      : [];
+    if (existingCreds.length > 0 && replaceIds.length === 0) {
+      return {
+        ok: false,
+        error: "A passkey is already enrolled. Re-enroll it explicitly from Settings → Passkey so the old entry is replaced."
+      };
+    }
+  } catch {}
 
 
 
@@ -178,7 +199,10 @@ opts: PrfEnrollOptions = {})
     prfKey,
     prfSalt: saltHex,
     authenticatorType: "platform",
-    deviceName
+    deviceName,
+    ...(opts.replaceCredentialIds?.length
+      ? { replaceCredentialIds: opts.replaceCredentialIds }
+      : {})
   } as any)) as {ok: boolean;error?: string;};
 
   if (!result?.ok) {

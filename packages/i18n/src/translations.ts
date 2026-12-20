@@ -462,6 +462,10 @@ export interface Translations {
     invalid: string;
     notFound: string;
     joined: string;
+    passwordPrompt: string;
+    loadingVault: string;
+    unlockFailed: string;
+    retry: string;
   };
   keyPassage: {
     title: string;
@@ -2038,6 +2042,7 @@ export interface Translations {
     providerDescription: string;
     noEnrollment: string;
     missingOnDevice: string;
+    unlockCancelledOrUnavailable: string;
     addPasskey: string;
     unlockFailed: string;
     biometricFailed: string;
@@ -2057,6 +2062,17 @@ export interface Translations {
     createdToast: string;
     passkeyCreateSuccess: string;
     passkeyPrfError: string;
+    unlockMethods: string;
+    staleOnDevice: string;
+    replaceConfirmTitle: string;
+    replaceConfirmBody: string;
+    replaceConfirmAction: string;
+    reEnrollPasskey: string;
+    diagnosticLabel: string;
+    statusUsable: string;
+    statusUnverified: string;
+    statusStale: string;
+    statusUnavailable: string;
   };
   backupPassword: {
     title: string;
@@ -3176,6 +3192,10 @@ export const en: Translations = {
     invalid: "This code is not valid. Check the 20 characters.",
     notFound: "Code not found or expired. Generate a new code on a signed-in device.",
     joined: "Device added. Your entries will sync.",
+    passwordPrompt: "Enter this vault's master password to load your entries.",
+    loadingVault: "Loading your entries…",
+    unlockFailed: "Could not load the vault. Check the password or sync access.",
+    retry: "Retry",
   },
   keyPassage: {
     title: "Create your account's secret key",
@@ -4911,6 +4931,8 @@ export const en: Translations = {
     noEnrollment: "No passkey enrolled",
     missingOnDevice:
       "Chrome cannot find this passkey on this device. Use your backup password, then re-enroll it in Settings → Passkey.",
+    unlockCancelledOrUnavailable:
+      "Passkey unlock did not complete: it was cancelled, timed out, or no matching key was found. VaultKeepR did not delete your key. Try again or use your backup password; if Chrome still does not offer the key, re-enroll it in Settings → Passkey.",
     addPasskey: "Add or re-enroll a passkey",
     unlockFailed: "Passkey unlock failed",
     biometricFailed: "Biometric verification failed",
@@ -4932,6 +4954,17 @@ export const en: Translations = {
     passkeyCreateSuccess: "Passkey configured successfully! Migrating vault...",
     passkeyPrfError:
       "Your device does not support the PRF extension required to secure the vault.",
+    unlockMethods: "Touch ID, Windows Hello, PIN",
+    staleOnDevice: "No passkey could be confirmed. VaultKeepR did not delete the enrolled key. Use your backup password, then check or re-enroll the key in Settings → Passkey.",
+    replaceConfirmTitle: "Replace passkey?",
+    replaceConfirmBody: "A passkey is already enrolled. Replacing it creates a new key and removes the old one from this vault; your backup password stays unchanged.",
+    replaceConfirmAction: "Replace key",
+    reEnrollPasskey: "Re-enroll passkey",
+    diagnosticLabel: "Diagnostic",
+    statusUsable: "Usable",
+    statusUnverified: "To verify",
+    statusStale: "Not found",
+    statusUnavailable: "Unavailable",
   },
   backupPassword: {
     title: "Backup Password",
