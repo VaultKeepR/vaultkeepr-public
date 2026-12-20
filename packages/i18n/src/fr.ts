@@ -527,6 +527,10 @@ export const fr: Translations = {
     invalid: "Ce code n'est pas valide. Vérifiez les 20 caractères.",
     notFound: "Code introuvable ou expiré. Générez un nouveau code sur un appareil connecté.",
     joined: "Appareil ajouté. Vos entrées vont se synchroniser.",
+    passwordPrompt: "Saisissez le mot de passe maître de ce coffre pour charger vos entrées.",
+    loadingVault: "Chargement de vos entrées…",
+    unlockFailed: "Impossible de charger le coffre. Vérifiez le mot de passe ou l'accès à la synchronisation.",
+    retry: "Réessayer",
   },
   keyPassage: {
     title: "Créer la clé secrète de votre compte",
@@ -2301,6 +2305,8 @@ export const fr: Translations = {
     noEnrollment: "Aucune clé biométrique enregistrée",
     missingOnDevice:
       "Chrome ne trouve pas cette clé d'accès sur cet appareil. Utilisez votre mot de passe de secours, puis réenrôlez la clé dans Réglages → Passkey.",
+    unlockCancelledOrUnavailable:
+      "Déverrouillage par clé d'accès non terminé : opération annulée, délai expiré ou aucune clé correspondante. VaultKeepR n'a pas supprimé votre clé. Réessayez ou utilisez votre mot de passe de secours ; si Chrome ne propose toujours pas la clé, réenrôlez-la dans Réglages → Passkey.",
     addPasskey: "Ajouter ou réenrôler une clé d'accès",
     unlockFailed: "Échec du déverrouillage biométrique",
     biometricFailed: "Échec de la vérification biométrique",
@@ -2323,6 +2329,17 @@ export const fr: Translations = {
       "Passkey configuré avec succès ! Migration du vault en cours...",
     passkeyPrfError:
       "Votre appareil ne supporte pas l'extension PRF nécessaire pour sécuriser le vault.",
+    unlockMethods: "Touch ID, Windows Hello, PIN",
+    staleOnDevice: "Aucune clé d'accès n'a pu être confirmée. VaultKeepR n'a pas supprimé la clé enregistrée. Utilisez votre mot de passe de secours, puis vérifiez ou réenrôlez la clé dans Réglages → Passkey.",
+    replaceConfirmTitle: "Remplacer la clé d'accès ?",
+    replaceConfirmBody: "Une clé d'accès est déjà enrôlée. La remplacer créera une nouvelle clé et retirera l'ancienne de ce coffre ; votre mot de passe de secours reste inchangé.",
+    replaceConfirmAction: "Remplacer la clé",
+    reEnrollPasskey: "Réenrôler une clé d'accès",
+    diagnosticLabel: "Diagnostic",
+    statusUsable: "Utilisable",
+    statusUnverified: "À vérifier",
+    statusStale: "Introuvable",
+    statusUnavailable: "Indisponible",
   },
   backupPassword: {
     title: "Mot de passe de secours",

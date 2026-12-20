@@ -63,8 +63,9 @@ export function LockedView({ setLocked, setEntries, hasLocalBackup, onScreenChan
 
   useEffect(() => {
     if (screen !== "loading") return;
-    if (hasLocalBackup === true) resolveTo("unlock");else
-    if (hasLocalBackup === false) resolveTo("landing");
+    // The initial false value is not authoritative: wait for the local vault
+    // check (which recognizes PRF credentials/backup keys) before showing landing.
+    if (hasLocalBackup === true) resolveTo("unlock");
   }, [hasLocalBackup, screen]);
 
 

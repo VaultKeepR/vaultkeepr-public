@@ -5,6 +5,7 @@ const state = vi.hoisted(() => ({
   deviceKey: null as string | null,
   cached: [] as string[],
 }));
+const storage = vi.hoisted(() => ({ cacheOk: true, committedOk: true }));
 const sync = vi.hoisted(() => ({
   pull: { ok: true } as { ok: boolean; error?: string },
   push: { ok: true, skipped: true } as { ok: boolean; error?: string; skipped?: boolean },
@@ -14,7 +15,9 @@ vi.mock("../../background-src/storage.js", () => ({
   getStoredSecretKey: vi.fn(async () => state.deviceKey),
   cacheSecretKeyInSession: vi.fn(async (sk: string) => {
     state.cached.push(sk);
+    return storage.cacheOk;
   }),
+  isCommittedSecretKeyStored: vi.fn(async () => storage.committedOk),
 }));
 
 vi.mock("../../background-src/vault-sync.js", () => ({
@@ -24,6 +27,12 @@ vi.mock("../../background-src/vault-sync.js", () => ({
 }));
 
 import { checkImportKey, keyJoinCreate, keyJoinReceive } from "../../background-src/key-join.js";
+
+// Argon2 runs synchronously in WASM; yield to the event loop between cases so Vitest worker
+// RPC messages (onTaskUpdate) are handled instead of timing out after 60 s of blocked macrotasks.
+afterEach(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+});
 
 const SK = "0123456789abcdef".repeat(4);
 const OTHER_SK = "fedcba9876543210".repeat(4);
@@ -47,6 +56,8 @@ const fetchMock = vi.fn(async (input: string, init?: { method?: string; body?: s
 beforeEach(() => {
   state.deviceKey = null;
   state.cached = [];
+  storage.cacheOk = true;
+  storage.committedOk = true;
   sync.pull = { ok: true };
   sync.push = { ok: true, skipped: true };
   server.clear();
@@ -103,6 +114,25 @@ describe("key join from the extension background", () => {
     expect(await keyJoinReceive(code)).toEqual({ ok: true, action: "join_with_file_key" });
     expect(state.cached).toEqual([SK]);
     expect(server.size).toBe(0);
+  }, 120_000);
+
+  it("does not report the device as added when the adopted key could not be stored", async () => {
+    state.deviceKey = SK;
+    const { code } = (await keyJoinCreate()) as { code: string };
+    state.deviceKey = null;
+    storage.cacheOk = false;
+
+    expect(await keyJoinReceive(code)).toEqual({ ok: false, error: "failed" });
+  }, 120_000);
+
+  it("does not report the device as added when the encrypted local copy is not readable", async () => {
+    state.deviceKey = SK;
+    const { code } = (await keyJoinCreate()) as { code: string };
+    state.deviceKey = null;
+    storage.cacheOk = true;
+    storage.committedOk = false;
+
+    expect(await keyJoinReceive(code)).toEqual({ ok: false, error: "failed" });
   }, 120_000);
 
   it("reports a code that does not exist, and caches nothing", async () => {

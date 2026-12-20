@@ -1,5 +1,7 @@
 
 
+declare const __BUILD_SHA__: string;
+
 interface Window {
   ethereum?: {
     request: (args: {method: string;params?: unknown[];}) => Promise<unknown>;

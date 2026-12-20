@@ -51,6 +51,27 @@ import { logger } from "@vaultkeepr/logger";
 const PRF_ENVELOPE_MISMATCH_ERROR =
 "No stored PRF password envelope matches this passkey. Unlock once with your master password, then re-enroll the passkey in Settings.";
 
+function getExtensionCanonicalRpId() {
+  try {
+    const id = chrome?.runtime?.id;
+    return typeof id === "string" && id.length > 0
+      ? `chrome-extension://${id}`
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function markPrfCredentialSuccess(cred) {
+  const now = new Date().toISOString();
+  cred.lastUsedAt = now;
+  // Legacy marker written by older builds after NotAllowedError; kept for cleanup only.
+  cred.unavailableAt = null;
+  const rpId = getExtensionCanonicalRpId();
+  if (rpId) cred.rpId = rpId;
+}
+
+
 /*
  * Per-credential PRF envelopes. A cached password can only be sealed for the credential
  * whose PRF output opens the vault, so each enrolled passkey gets its own envelope. The
@@ -680,7 +701,7 @@ export function registerPasskeyHandlers(dispatch) {
   dispatch.set("PASSKEY_PRF_ENROLL", (message, _sender, sendResponse) => {
     (async () => {
       try {
-        const { credentialId, prfSalt, authenticatorType, deviceName } =
+        const { credentialId, prfSalt, authenticatorType, deviceName, replaceCredentialIds } =
         message;
         if (!credentialId || !prfSalt) {
           sendResponse({
@@ -720,10 +741,12 @@ export function registerPasskeyHandlers(dispatch) {
         const newCred = {
           credentialId,
           prfSalt,
+          rpId: getExtensionCanonicalRpId(),
           authenticatorType: authenticatorType || "platform",
           deviceName: deviceName || "Unknown device",
           createdAt: new Date().toISOString(),
           lastUsedAt: null,
+          unavailableAt: null,
           passwordHash: bytesToHex(
             new Uint8Array(
               await crypto.subtle.digest(
@@ -734,8 +757,11 @@ export function registerPasskeyHandlers(dispatch) {
           )
         };
 
+        const replaceIds = Array.isArray(replaceCredentialIds)
+          ? replaceCredentialIds.filter((id) => typeof id === "string" && id && id !== credentialId)
+          : [];
         const updated = existing.filter(
-          (c) => c.credentialId !== credentialId
+          (c) => c && c.credentialId !== credentialId && !replaceIds.includes(c.credentialId)
         );
         updated.push(newCred);
 
@@ -769,6 +795,13 @@ export function registerPasskeyHandlers(dispatch) {
         // One envelope per credential: enrolling a second passkey must never re-seal or
         // replace the envelope the existing passkey unlocks with.
         await savePrfEnvelope(credentialId, encryptedPwd);
+        if (replaceIds.length > 0) {
+          let envelopeMap = await getPrfEnvelopeMap();
+          for (const oldId of replaceIds) envelopeMap = removeEnvelope(envelopeMap, oldId);
+          await chrome.storage.local
+            .set({ [PRF_ENVELOPES_STORAGE_KEY]: envelopeMap })
+            .catch(() => {});
+        }
         await chrome.storage.session.set({
           vaultKeeperPrfCachedEntries: entriesToCache,
           vaultKeeperPrfCachedPassword: encryptedPwd
@@ -985,7 +1018,7 @@ export function registerPasskeyHandlers(dispatch) {
               await chrome.storage.session.remove(["vaultKeeperWalletAddress", "vaultKeeperSAAddress"]);
               await chrome.storage.local.remove("vaultKeeperSAAddress");
             }
-            cred.lastUsedAt = new Date().toISOString();
+            markPrfCredentialSuccess(cred);
             await chrome.storage.local.set({
               vaultKeeperPrfCredentials: creds
             });
@@ -1065,7 +1098,7 @@ export function registerPasskeyHandlers(dispatch) {
               await chrome.storage.session.remove(["vaultKeeperWalletAddress", "vaultKeeperSAAddress"]);
               await chrome.storage.local.remove("vaultKeeperSAAddress");
             }
-            cred.lastUsedAt = new Date().toISOString();
+            markPrfCredentialSuccess(cred);
             await chrome.storage.local.set({
               vaultKeeperPrfCredentials: creds
             });
@@ -1098,7 +1131,7 @@ export function registerPasskeyHandlers(dispatch) {
                   });
                   setCachedPassword(cachedPw);
                   void persistIdentityAfterUnlock(cachedPw);
-                  cred.lastUsedAt = new Date().toISOString();
+                  markPrfCredentialSuccess(cred);
                   await chrome.storage.local.set({
                     vaultKeeperPrfCachedEntries: entries,
                     vaultKeeperPrfCredentials: creds
@@ -1142,7 +1175,7 @@ export function registerPasskeyHandlers(dispatch) {
                   vaultKeeperPrfCachedEntries: entries,
                   vaultKeeperPrfCachedPassword: encPwd
                 });
-                cred.lastUsedAt = new Date().toISOString();
+                markPrfCredentialSuccess(cred);
                 await chrome.storage.local.set({
                   vaultKeeperPrfCredentials: creds
                 });
@@ -1232,7 +1265,7 @@ export function registerPasskeyHandlers(dispatch) {
             await chrome.storage.session.remove(["vaultKeeperWalletAddress", "vaultKeeperSAAddress"]);
             await chrome.storage.local.remove("vaultKeeperSAAddress");
           }
-          cred.lastUsedAt = new Date().toISOString();
+          markPrfCredentialSuccess(cred);
           await chrome.storage.local.set({
             vaultKeeperPrfCredentials: creds
           });

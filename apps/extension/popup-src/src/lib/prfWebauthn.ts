@@ -1,15 +1,19 @@
 /**
  * WebAuthn option builders for the extension's PRF passkey.
  *
- * Chromium maps an extension's own RP ID to the canonical
- * `chrome-extension://<extension-id>` relying party (see
- * ChromeWebAuthenticationDelegate::MaybeGetRelyingPartyIdOverride). Sending
- * `chrome.runtime.id` explicitly keeps create and get on that exact RP ID
- * instead of depending on the browser's default for an omitted field.
+ * Chromium maps an extension page's *omitted* RP ID to the canonical
+ * `chrome-extension://<extension-id>` relying party (Chromium origins.md:
+ * extension pages should leave the RP ID fields blank to accept the default).
+ * Passing `chrome.runtime.id` explicitly, without the scheme, created a
+ * different relying party and the credential vanished after an extension reload
+ * or update. Create and get therefore leave the RP ID unset and rely on the
+ * browser's canonical mapping.
  *
- * Credential descriptors deliberately omit `transports`: a hardcoded
- * ["internal"] hint hid synced/phone passkeys after a Chrome update and made
- * Chrome report "No passkeys for chrome-extension on this device".
+ * Unlock requests set `hints: ["client-device"]` so Chrome does not fall back
+ * to the hybrid/QR flow when the local credential is missing; the app then
+ * shows its own password fallback and re-enrollment guidance.
+ *
+ * Credential descriptors deliberately omit `transports`.
  */
 
 export const PRF_SALT_TEXT = "VaultKeepR-PRF-Bootstrap";
@@ -20,13 +24,52 @@ export function buildPrfSalt(): Uint8Array {
   return salt;
 }
 
-export function getExtensionRpId(): string | undefined {
+export function getExtensionId(): string | undefined {
   try {
     const id = typeof chrome !== "undefined" ? chrome.runtime?.id : undefined;
     return typeof id === "string" && id.length > 0 ? id : undefined;
   } catch {
     return undefined;
   }
+}
+
+/** Canonical relying party Chrome derives for this extension origin. */
+export function getCanonicalExtensionRpId(): string | undefined {
+  const id = getExtensionId();
+  return id ? `chrome-extension://${id}` : undefined;
+}
+
+/** Backwards-compatible alias used by diagnostics; never sent to WebAuthn. */
+export function getExtensionRpId(): string | undefined {
+  return getCanonicalExtensionRpId();
+}
+
+export function getBuildSha(): string {
+  try {
+    return typeof __BUILD_SHA__ === "string" && __BUILD_SHA__
+      ? __BUILD_SHA__
+      : "dev";
+  } catch {
+    return "dev";
+  }
+}
+
+export function formatCredentialPrefix(credentialId: string | undefined): string {
+  const value = typeof credentialId === "string" ? credentialId.trim() : "";
+  if (!value) return "none";
+  return value.slice(0, 8);
+}
+
+/** Non-secret support line: extension id, canonical RP ID, credential prefix, build. */
+export function buildPrfDiagnosticLine(params: {
+  credentialId?: string;
+  buildSha?: string;
+}): string {
+  const extId = getExtensionId() || "unknown";
+  const rpId = getCanonicalExtensionRpId() || "unknown";
+  const prefix = formatCredentialPrefix(params.credentialId);
+  const sha = params.buildSha || getBuildSha();
+  return `ext=${extId} rp=${rpId} cred=${prefix} build=${sha}`;
 }
 
 export function decodeCredentialId(credentialId: string): ArrayBuffer {
@@ -55,21 +98,19 @@ export function buildPrfGetOptions(params: {
   prfSalt: Uint8Array;
   challenge?: Uint8Array;
 }): CredentialRequestOptions {
-  const rpId = getExtensionRpId();
-  return {
-    publicKey: {
-      ...(rpId ? { rpId } : {}),
-      challenge: (params.challenge ?? crypto.getRandomValues(new Uint8Array(32))) as BufferSource,
-      userVerification: "required",
-      timeout: 60000,
-      ...(params.allowCredentials
-        ? { allowCredentials: params.allowCredentials }
-        : {}),
-      extensions: {
-        prf: { eval: { first: params.prfSalt as unknown as BufferSource } }
-      } as AuthenticationExtensionsClientInputs
-    }
-  };
+  const publicKey = {
+    challenge: (params.challenge ?? crypto.getRandomValues(new Uint8Array(32))) as BufferSource,
+    userVerification: "required",
+    timeout: 60000,
+    hints: ["client-device"],
+    ...(params.allowCredentials
+      ? { allowCredentials: params.allowCredentials }
+      : {}),
+    extensions: {
+      prf: { eval: { first: params.prfSalt as unknown as BufferSource } }
+    } as AuthenticationExtensionsClientInputs
+  } as PublicKeyCredentialRequestOptions & { hints?: string[] };
+  return { publicKey };
 }
 
 export function buildPrfCreateOptions(params: {
@@ -79,11 +120,10 @@ export function buildPrfCreateOptions(params: {
   prfSalt: Uint8Array;
   challenge?: Uint8Array;
 }): CredentialCreationOptions {
-  const rpId = getExtensionRpId();
   return {
     publicKey: {
       challenge: (params.challenge ?? crypto.getRandomValues(new Uint8Array(32))) as BufferSource,
-      rp: { name: "VaultKeepR", ...(rpId ? { id: rpId } : {}) },
+      rp: { name: "VaultKeepR" },
       user: {
         id: params.userId as BufferSource,
         name: params.userName,
