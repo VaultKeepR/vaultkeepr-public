@@ -54,6 +54,7 @@ npm install @vaultkeepr/core
 | [`sync`](./packages/sync) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/sync)](https://www.npmjs.com/package/@vaultkeepr/sync) | Cross-device synchronization built on Automerge CRDTs |
 | [`ipfs`](./packages/ipfs) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/ipfs)](https://www.npmjs.com/package/@vaultkeepr/ipfs) | Content-addressed vault storage: CID handling and multi-gateway fetching with failover |
 | [`recovery`](./packages/recovery) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/recovery)](https://www.npmjs.com/package/@vaultkeepr/recovery) | Fragmented recovery with on-chain contract reads (Base) |
+| [`fragmented-server`](./packages/fragmented-server) | — | Fragmented recovery manifest store and setup HTTP handler for self-hosted servers |
 | [`smart-account`](./packages/smart-account) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/smart-account)](https://www.npmjs.com/package/@vaultkeepr/smart-account) | ERC-4337 account abstraction: identity derivation and on-chain sync |
 | [`wallet-messages`](./packages/wallet-messages) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/wallet-messages)](https://www.npmjs.com/package/@vaultkeepr/wallet-messages) | EIP-4361 and delegation message schemas for signed sessions |
 | [`cloud`](./packages/cloud) | — | Zero-knowledge encrypted cloud storage (S3-compatible) |
@@ -142,7 +143,7 @@ forge test
 
 ```
 vaultkeepr-public/
-├── packages/        19 MIT packages: SDK, CLI and agent clients (see table above)
+├── packages/        20 MIT packages: SDK, CLI and agent clients (see table above)
 ├── apps/            browser extension, iOS app, Android app
 ├── contracts/       Solidity sources + Foundry tests (Base L2)
 ├── turbo.json       build/test task graph

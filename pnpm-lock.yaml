@@ -862,6 +862,31 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@26.6.12)(@vitest/coverage-v8@4.1.12)(jsdom@27.4.0(@noble/hashes@2.4.0))(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.0))
 
+  packages/fragmented-server:
+    dependencies:
+      '@vaultkeepr/smart-account':
+        specifier: workspace:*
+        version: link:../smart-account
+      '@vaultkeepr/wallet-messages':
+        specifier: workspace:*
+        version: link:../wallet-messages
+      viem:
+        specifier: ^2.21.0
+        version: 2.56.3(typescript@5.9.3)(zod@4.6.7)
+    devDependencies:
+      '@types/node':
+        specifier: ^22.9.0
+        version: 22.20.1
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(postcss@8.5.35)(typescript@5.9.3)(yaml@2.9.0)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@22.20.1)(@vitest/coverage-v8@4.1.12)(jsdom@27.4.0(@noble/hashes@2.4.0))(vite@7.3.8(@types/node@22.20.1)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.0))
+
   packages/i18n:
     devDependencies:
       tsup:
