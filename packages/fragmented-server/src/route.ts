@@ -166,7 +166,29 @@ interface FragmentedSetupAuthBody {
   sessionId?: string;
   expiryTimestamp?: number;
   signature?: string;
+  authType?: string;
 }
+
+export interface FragmentedPasskeyProof {
+  walletAddress: string;
+  message: string;
+  signature: string;
+}
+
+export type FragmentedPasskeyVerifier = (
+  proof: FragmentedPasskeyProof
+) => boolean | Promise<boolean>;
+
+export interface FragmentedSetupHandlerOptions {
+  verifyPasskey?: FragmentedPasskeyVerifier;
+}
+
+export interface FragmentedSetupHandler {
+  POST: (request: Request) => Promise<Response>;
+  OPTIONS: (request: Request) => Response;
+}
+
+const PASSKEY_AUTH_TYPE = "passkey-ecdsa";
 
 function isAAAuthRequired(): boolean {
   return process.env.VK_REQUIRE_AA_AUTH === "1";
@@ -261,6 +283,21 @@ async function verifyAutosaveDelegationSignature(
   return false;
 }
 
+async function verifyHostPasskeyProof(
+  verifier: FragmentedPasskeyVerifier | undefined,
+  proof: FragmentedPasskeyProof
+): Promise<boolean> {
+  if (typeof verifier !== "function") return false;
+  if (!proof.signature || proof.signature.startsWith("0xpasskey")) return false;
+
+  try {
+    const result = await verifier({ ...proof });
+    return result === true;
+  } catch {
+    return false;
+  }
+}
+
 async function addToIpfsNode(content: string): Promise<string> {
   const apiUrl = process.env.IPFS_API_URL || "http://127.0.0.1:5001";
   const form = new FormData();
@@ -304,11 +341,36 @@ interface FragmentedSetupBody extends FragmentedSetupAuthBody {
   ownerAddress?: string;
 }
 
-export async function OPTIONS(request: Request): Promise<Response> {
+function optionsResponse(request: Request): Response {
   return new Response(null, { status: 204, headers: corsHeaders(request) });
 }
 
+export function createFragmentedSetupHandler(
+  options: FragmentedSetupHandlerOptions = {}
+): FragmentedSetupHandler {
+  if (options.verifyPasskey !== undefined && typeof options.verifyPasskey !== "function") {
+    throw new TypeError("verifyPasskey must be a function");
+  }
+  const verifyPasskey = options.verifyPasskey;
+
+  return {
+    POST: (request: Request) => handlePost(request, verifyPasskey),
+    OPTIONS: optionsResponse
+  };
+}
+
+export async function OPTIONS(request: Request): Promise<Response> {
+  return optionsResponse(request);
+}
+
 export async function POST(request: Request): Promise<Response> {
+  return handlePost(request, undefined);
+}
+
+async function handlePost(
+  request: Request,
+  verifyPasskey: FragmentedPasskeyVerifier | undefined
+): Promise<Response> {
   const ip = getClientIp(request.headers);
   const rl = checkRateLimit(`fragmented-setup:${ip}`, { max: 3, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
@@ -330,6 +392,7 @@ export async function POST(request: Request): Promise<Response> {
   const delegationSignature = (body.delegationSignature || "").trim();
   const sessionId = (body.sessionId || "").trim();
   const expiryTimestamp = typeof body.expiryTimestamp === "number" ? body.expiryTimestamp : 0;
+  const authType = typeof body.authType === "string" ? body.authType.trim() : "";
 
   if (!walletAddress) {
     return jsonResponse(
@@ -355,7 +418,21 @@ export async function POST(request: Request): Promise<Response> {
     );
   } else if (authPath === "signature") {
     const message = `VaultKeepR Fragmented Setup:${walletAddress}`;
-    if (ownerAddress) {
+    if (authType === PASSKEY_AUTH_TYPE) {
+      if (
+        ownerAddress ||
+        signature.startsWith("0xpasskey") ||
+        (isAAAuthRequired() && isAAGateApplicable(body))
+      ) {
+        authValid = false;
+      } else {
+        authValid = await verifyHostPasskeyProof(verifyPasskey, {
+          walletAddress,
+          message,
+          signature
+        });
+      }
+    } else if (ownerAddress) {
       authValid = await verifyAAOwnerSignature({
         message,
         signature,

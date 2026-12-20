@@ -11,7 +11,9 @@ All packages are versioned together (see the README "Versioning" section).
 ### Added
 
 - `fragmented-server`: server-side fragmented recovery manifest store and
-  framework-neutral setup HTTP handler, with focused store and route tests.
+  framework-neutral setup HTTP handler, with focused store and route tests;
+  optional host-supplied passkey verification through
+  `createFragmentedSetupHandler`, fail-closed when unconfigured or rejected.
 - New SDK modules: `core` key join (`key-join`), recovery code
   (`recovery-code`) and account state rules (`account-state`); `smart-account`
   key passage and keyed account migration; `premium` device limits per tier

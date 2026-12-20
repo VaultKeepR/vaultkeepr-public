@@ -17,6 +17,10 @@ the framework-neutral setup handler for `POST /api/fragmented/setup`.
   a Next.js route handler. The handler verifies the request signature,
   uploads only ciphertext blobs to the configured IPFS node, and persists
   only CIDs and manifest metadata.
+- `createFragmentedSetupHandler({ verifyPasskey })` builds the same `POST` and
+  `OPTIONS` handlers with a host-supplied verifier for passkey-marked direct
+  setup signatures. The default exports do not configure a verifier and reject
+  passkey-marked requests with `403`.
 
 ## Configuration
 
@@ -28,6 +32,52 @@ the framework-neutral setup handler for `POST /api/fragmented/setup`.
   setup signatures, except for the autosave delegation path.
 - `TRUSTED_PROXY_IPS`: optional comma-separated proxies allowed to supply
   `X-Forwarded-For`.
+
+## Host-supplied passkey verification
+
+A direct setup signature may mark a PRF-derived passkey proof with
+`authType: "passkey-ecdsa"` and place the proof in `signature`, matching the
+request convention used by the other VaultKeepR endpoints. The package does
+not implement passkey recovery, binding storage, registration, or anti-squat
+state. It passes the host verifier only the validated request values:
+
+- `walletAddress`: the normalized lower-case account address from the request;
+- `message`: exactly `VaultKeepR Fragmented Setup:${walletAddress}`;
+- `signature`: the trimmed proof from the request.
+
+The host verifier must return exactly `true` for a valid proof bound to that
+identity and message. Missing verifier configuration, `false`, any other
+return value, a synchronous throw, or a rejected promise rejects the request
+with `403`. There is no fallback to the ordinary EOA, AA owner, or delegation
+paths. Legacy `0xpasskey` prefixed signatures are rejected without calling the
+verifier. Passkey-marked requests are also rejected when `ownerAddress` is
+present or when `VK_REQUIRE_AA_AUTH=1`; the delegation path is unchanged.
+
+Mount the factory from the normal host entry point and adapt the host's
+existing verifier:
+
+```ts
+import { createFragmentedSetupHandler } from "@vaultkeepr/fragmented-server";
+
+const setup = createFragmentedSetupHandler({
+  verifyPasskey: async ({ walletAddress, message, signature }) => {
+    const result = await hostPasskeyVerifier.verify({
+      walletAddress,
+      message,
+      signature
+    });
+    return result.ok === true;
+  }
+});
+
+export const POST = setup.POST;
+export const OPTIONS = setup.OPTIONS;
+```
+
+The host verifier owns the cryptographic check and the persistent identity
+binding, including its first-use and anti-squat policy. The package's tests
+use a synthetic verifier only; real host wiring and authenticator behavior
+must be verified by the host application.
 
 ## Zero-knowledge boundary
 
@@ -66,6 +116,10 @@ range (reset of `tail` at holders 4/5, skipped `clearTimeout`, generic timeout
 error, halved delay, and `holderCount + 1` from 5 parties); test expansion was
 stopped by owner decision. Functional tests pass, but those mutation
 survivors remain an accepted coverage limit.
+Passkey tests cover the host-verifier contract, request and identity binding,
+missing/invalid/erroring verifiers, legacy marker rejection, and regressions
+for ordinary and delegated signatures with a synthetic verifier. They do not
+cover a real host verifier, WebAuthn authenticator, or host binding store.
 
 ## Build and test
 
