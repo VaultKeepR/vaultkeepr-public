@@ -21,13 +21,6 @@ vi.mock("next/headers", () => ({
 vi.mock("next/font/google", () => ({
   DM_Sans: () => ({ variable: "--font-dm-sans" })
 }));
-// The app's Vitest prefix alias otherwise points this subpath at index.ts/fr.
-// Keep the actual package dictionary; only adapt module resolution for tests.
-vi.mock("@vaultkeepr/i18n/fr", async () => {
-  const { fr } = await import("@vaultkeepr/i18n");
-  return { fr };
-});
-
 let storeRoot: string;
 
 beforeAll(() => {

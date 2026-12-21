@@ -24,13 +24,6 @@ vi.mock("next/font/google", () => ({
 vi.mock("next/navigation", () => ({
   usePathname: () => request.pathname
 }));
-// The app's Vitest prefix alias otherwise points this subpath at index.ts/fr.
-// Keep the actual package dictionary; only adapt module resolution for tests.
-vi.mock("@vaultkeepr/i18n/fr", async () => {
-  const { fr } = await import("@vaultkeepr/i18n");
-  return { fr };
-});
-
 type Element = React.ReactElement<Record<string, unknown>>;
 function findElement(node: React.ReactNode, name: string): Element | undefined {
   for (const child of React.Children.toArray(node)) {

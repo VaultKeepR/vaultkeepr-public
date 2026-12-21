@@ -31,6 +31,7 @@ export default defineConfig({
       "@vaultkeepr/smart-account": path.resolve(__dirname, "../../packages/smart-account/src"),
       "@vaultkeepr/logger": path.resolve(__dirname, "../../packages/logger/src"),
       "@vaultkeepr/premium": path.resolve(__dirname, "../../packages/premium/src/index.ts"),
+      "@vaultkeepr/i18n/fr": path.resolve(__dirname, "../../packages/i18n/src/fr.ts"),
       "@vaultkeepr/i18n": path.resolve(__dirname, "../../packages/i18n/src/index.ts"),
       "@vaultkeepr/ui": path.resolve(__dirname, "../../packages/ui/src/index.tsx"),
       "@vaultkeepr/site-icons": path.resolve(__dirname, "../../packages/site-icons/src/index.ts")
