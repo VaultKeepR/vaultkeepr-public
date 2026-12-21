@@ -1,0 +1,6 @@
+Contact: mailto:security@vaultkeepr.xyz
+Encryption: https://vaultkeepr.xyz/security.asc
+Expires: 2027-06-02T00:00:00.000Z
+Preferred-Languages: en, fr
+Canonical: https://vaultkeepr.xyz/.well-known/security.txt
+Policy: https://vaultkeepr.xyz/security

@@ -1,0 +1,302 @@
+---
+cover: https://vaultkeepr.xyz/og/meilleur-gestionnaire-auto-heberge.png
+title: "Gestionnaires auto-hébergés comparés (2026)"
+description: "Bitwarden, Vaultwarden, Passbolt, KeePass et VaultKeepR comparés : ce que l'auto-hébergement vous demande, et ce que le stockage décentralisé change."
+date: 2026-06-18
+author: Justin Lacroix
+lang: fr
+translationOf: best-self-hosted-password-manager
+modified: 2026-08-28
+tags: [auto-heberge, gestionnaire-mots-de-passe, open-source, comparatif, vie-privee]
+---
+
+# Meilleur Gestionnaire de Mots de Passe Auto-Hébergé en 2026 : le Guide Complet
+
+Si vous lisez ceci, vous connaissez déjà la vérité inconfortable : confier vos mots de passe aux serveurs de quelqu'un d'autre, c'est parier contre une brèche, une réquisition ou une fermeture. L'étape logique suivante est l'auto-hébergement — faire tourner votre propre gestionnaire sur une infrastructure que vous contrôlez.
+
+Mais « l'auto-hébergement » n'est pas un bloc monolithique. Certaines options exigent une pile Docker et une maintenance quotidienne. D'autres ont besoin d'un serveur dédié avec un point d'accès public. Et de plus en plus, une nouvelle catégorie — les **gestionnaires décentralisés** — offre les avantages de l'auto-hébergement (contrôle total, zéro accès tiers) sans la charge opérationnelle.
+
+Dans ce guide, nous comparons tous les principaux gestionnaires open source auto-hébergés disponibles en 2026 : Bitwarden (auto-hébergé), Vaultwarden, Passbolt, KeePass et VaultKeepR. À la fin, vous saurez exactement quelle approche correspond à votre modèle de menace, votre niveau technique et votre tolérance à la maintenance.
+
+## Pourquoi Auto-Héberger un Gestionnaire de Mots de Passe ?
+
+Avant de plonger dans les outils, la question vaut d'être posée : pourquoi passer par la peine de l'auto-hébergement ?
+
+### Le Contrôle de Vos Données
+
+Quand vous utilisez un gestionnaire cloud — même avec un chiffrement fort — vous faites confiance à l'infrastructure, aux employés et à la posture de sécurité du fournisseur. Un coffre auto-hébergé ne touche jamais une infrastructure que vous ne contrôlez pas. Aucun serveur tiers ne voit votre blob chiffré, vos métadonnées ou votre adresse IP (au-delà de ce que votre propre VPS révèle).
+
+### Pas d'Abonnement Verrouillant
+
+Les gestionnaires cloud facturent des abonnements récurrents. Les options auto-hébergées sont généralement gratuites (vous ne payez que votre infrastructure — quelques dollars par mois sur un petit VPS, voire rien sur un Raspberry Pi à la maison).
+
+### Conformité et Audit
+
+Les entreprises et les équipes soucieuses de sécurité doivent souvent auditer précisément qui accède au serveur du coffre, où les logs sont stockés et comment les sauvegardes sont gérées. L'auto-hébergement vous donne une visibilité et un contrôle complets. C'est critique pour SOC 2, ISO 27001 ou les exigences de conformité internes.
+
+### Résilience à la Fermeture du Fournisseur
+
+Les gestionnaires sont rachetés, changent leurs tarifs ou ferment. Si votre coffre dépend des serveurs d'une entreprise, vous êtes à sa merci. L'auto-hébergement garantit la disponibilité de votre coffre tant que votre serveur tourne.
+
+### Le Coût : la Maintenance
+
+L'auto-hébergement n'est pas du travail gratuit. Vous êtes responsable de :
+
+- **Les mises à jour OS et dépendances** — votre serveur doit être patché
+- **Les sauvegardes de base de données** — si votre serveur meurt, votre coffre meurt
+- **Le renouvellement du certificat TLS** — Let's Encrypt automatise, mais il faut configurer
+- **La supervision et la disponibilité** — si le service tombe, vous ne pouvez plus accéder à vos mots de passe
+- **Le durcissement de sécurité** — votre serveur devient une surface d'attaque
+
+Pour certains, c'est un arbitrage raisonnable. Pour d'autres, c'est rédhibitoire.
+
+## Les Meilleurs Gestionnaires Auto-Hébergés Open Source en 2026
+
+Pour les utilisateurs souhaitant une appliance dédiée à faible consommation, suivez notre tutoriel pas-à-pas pour déployer un [gestionnaire de mots de passe sur Raspberry Pi](/blog/gestionnaire-auto-heberge-raspberry-pi).
+
+### Bitwarden (Auto-Hébergé)
+
+Bitwarden est le gestionnaire open source le plus populaire, et son option auto-hébergée est mature et bien documentée.
+
+**Comment ça marche** : le déploiement auto-hébergé de Bitwarden utilise des conteneurs Docker faisant tourner le même code serveur que Bitwarden Cloud. Vous tirez les images officielles, configurez une base de données (MSSQL), un reverse proxy avec TLS, et vous avez votre instance Bitwarden.
+
+**Avantages :**
+- Code serveur et client éprouvé et audité
+- Riche ensemble de fonctions : TOTP, notes sécurisées, passkeys, pièces jointes, organisations
+- Tous les clients majeurs : web, desktop, mobile, extensions, CLI
+- Communauté active et soutien commercial
+
+**Inconvénients :**
+- **Déploiement lourd :** Docker, MSSQL, ~2 Go de RAM minimum — exagéré pour un utilisateur seul
+- **Maintenance continue :** Bitwarden publie des mises à jour fréquentes ; à appliquer manuellement ou par script
+- **Sauvegarde complexe :** les bases MSSQL ne sont pas triviales à sauvegarder et restaurer
+- **Écart de parité :** certaines fonctions cloud (Send, accès d'urgence) ne sont pas disponibles en auto-hébergé ou exigent de la configuration
+
+**Idéal pour** : les organisations ou utilisateurs avancés qui veulent tout l'écosystème Bitwarden derrière leur propre pare-feu.
+
+### Vaultwarden
+
+Vaultwarden (anciennement bitwarden_rs) est une réimplémentation non officielle et légère de l'API serveur Bitwarden en Rust. Compatible avec tous les clients Bitwarden officiels.
+
+**Comment ça marche** : Vaultwarden tourne en un binaire unique (ou conteneur Docker) avec SQLite comme backend. Vous pointez les clients Bitwarden vers l'URL de votre serveur Vaultwarden, et tout fonctionne comme sur Bitwarden Cloud.
+
+**Avantages :**
+- **Extrêmement léger :** tourne avec 256 Mo de RAM — parfait pour un Raspberry Pi ou un VPS à 5 $
+- **Binaire unique :** Docker ou autonome, pas de dépendances lourdes
+- **Compatibilité API totale :** fonctionne avec tous les clients Bitwarden officiels
+- **Maintenance active :** porté par la communauté, mises à jour fréquentes
+- **Panneau admin intégré :** gérer les utilisateurs, désactiver les inscriptions, configurer SMTP
+
+**Inconvénients :**
+- **Non officiel :** pas d'audits officiels du code serveur Vaultwarden (bien que la mise en œuvre Rust ait été souvent examinée)
+- **Retard sur les nouveautés :** attendre que Vaultwarden implémente les nouvelles fonctions serveur de Bitwarden
+- **Point de défaillance unique :** SQLite n'est pas conçu pour la réplication multi-nodes ni la haute disponibilité
+- **Toute la maintenance habituelle :** TLS, sauvegardes, mises à jour OS et supervision restent de votre ressort
+
+**Idéal pour** : utilisateurs individuels et petites équipes qui aiment l'écosystème Bitwarden mais veulent un serveur plus léger.
+
+### Passbolt
+
+Passbolt est un gestionnaire open source conçu spécifiquement pour les équipes. Il utilise OpenPGP pour le chiffrement de bout en bout et se concentre sur la collaboration.
+
+**Comment ça marche** : Passbolt tourne comme application PHP derrière un serveur web (nginx + PHP-FPM). Chaque utilisateur a une paire de clés GPG ; les mots de passe sont chiffrés avec la clé publique du destinataire avant stockage sur le serveur.
+
+**Avantages :**
+- **Conçu pour les équipes :** permissions granulaires, dossiers, partage, groupes de ressources
+- **Extension navigateur uniquement :** pas d'application desktop native (réduit la surface d'attaque)
+- **API stable :** API REST bien documentée, facile à intégrer
+- **Journal d'audit :** suivi intégré de qui a accédé à quoi
+
+**Inconvénients :**
+- **Équipes d'abord :** exagéré pour un utilisateur seul ; le modèle de clés GPG ajoute de la complexité
+- **Pile PHP :** une pile LEMP complète (Linux, nginx, MySQL, PHP) — plus de pièces mobiles que Docker
+- **Applications mobiles séparées :** l'extension ne fonctionne pas sur mobile ; application dédiée requise
+- **Écosystème plus petit :** moins d'intégrations que Bitwarden
+
+**Idéal pour** : les équipes (5-50 personnes) qui ont besoin de coffres partagés avec contrôles d'accès granulaires et pistes d'audit.
+
+### KeePass
+
+KeePass est le grand-père des gestionnaires. Sorti en 2003, il stocke les mots de passe dans un fichier `.kdbx` local que vous synchronisez comme vous voulez.
+
+**Comment ça marche** : pas de serveur. KeePass écrit dans un fichier de base de données chiffré local. Vous le synchronisez via Dropbox, Syncthing, Nextcloud, clé USB ou toute méthode de votre choix. KeePassXC (le fork multiplateforme) est la variante recommandée pour la plupart des utilisateurs.
+
+**Avantages :**
+- **Aucun serveur :** zéro infrastructure, zéro maintenance, zéro surface d'attaque
+- **Très audité :** le format `.kdbx` et ses algorithmes sont analysés depuis deux décennies
+- **Pas d'internet requis :** fonctionne entièrement hors ligne
+- **Flexibilité maximale :** à associer au mécanisme de synchro de votre choix
+- **Immense écosystème de plugins :** TOTP, synchro WebDAV, auto-type, intégration navigateur
+
+**Inconvénients :**
+- **Pas de synchro intégrée :** vous construisez votre propre solution (et gérez les conflits manuellement)
+- **Pas de collaboration temps réel :** deux personnes ne peuvent pas modifier le coffre simultanément sans risque de conflits
+- **Support mobile fragmenté :** plusieurs apps tierces de qualité variable (Strongbox sur iOS, Keepass2Android sur Android)
+- **Interface vieillissante :** KeePass native n'a pas bien vieilli ; KeePassXC est nettement mieux mais reste moins poli que les alternatives modernes
+- **Pas d'autofill navigateur par défaut :** plugin et souvent une extension séparée requis
+
+**Idéal pour** : les puristes de la vie privée qui veulent zéro dépendance d'infrastructure et assument leur propre synchronisation.
+
+### VaultKeepR — l'Alternative Décentralisée
+
+VaultKeepR prend une approche fondamentalement différente : au lieu d'auto-héberger un serveur, il pousse votre coffre chiffré sur **IPFS**, un réseau décentralisé adressé par contenu. Pas de serveur à maintenir, pas de pile Docker à mettre à jour, pas de base de données à sauvegarder.
+
+**Comment ça marche** : votre coffre est chiffré côté client avec XChaCha20-Poly1305 et Argon2id. Le blob chiffré est publié sur IPFS et épinglé par plusieurs nodes. L'authentification passe par une **passkey** sur le web et l'extension (la biométrie de l'appareil dans les applications mobiles), adossée à un smart account — pas d'email. Le mot de passe maître et la Secret Key servent au déverrouillage et ne sont pas envoyés au serveur.
+
+**Avantages :**
+- **Pas d'auto-hébergement requis :** pas de serveur, pas de Docker, pas de TLS, pas de sauvegardes
+- **Zero-knowledge par défaut :** le chiffrement a lieu entièrement dans votre navigateur ou votre application
+- **Persistance indépendante de l'entreprise :** votre coffre reste sur IPFS tant qu'il est épinglé, même si VaultKeepR ferme
+- **Authentification sans email :** passkey sur le web et l'extension, biométrie sur mobile, adossée à un smart account
+- **Shamir Secret Sharing :** récupération sans faire confiance à une entreprise (fonctionnalité Premium)
+- **Cinq appareils en formule gratuite** — plus généreux que la plupart
+
+**Inconvénients :**
+- **Pas de partage d'équipe (bêta publique) :** le vrai partage multi-utilisateurs arrive
+- **Écosystème plus jeune :** moins d'intégrations que Bitwarden ; audits formels sur la feuille de route
+- **Écosystème Web3 partiel :** l'authentification repose sur des passkeys ou un smart account (ERC-4337) ; moins familier hors écosystème crypto
+- **Responsabilité d'auto-conservation :** si vous perdez votre passkey, votre mot de passe maître, votre Secret Key et vos fragments, personne ne peut vous aider
+
+**Idéal pour** : les utilisateurs qui veulent la vie privée de l'auto-hébergement sans la charge opérationnelle.
+
+## Tableau Comparatif
+
+| Fonction | Bitwarden (Auto-Hébergé) | Vaultwarden | Passbolt | KeePass (+XC) | VaultKeepR |
+|---------|------------------------|-------------|----------|---------------|------------|
+| **Chiffrement** | AES-256-CBC + PBKDF2/Argon2id | Idem Bitwarden | OpenPGP (RSA/Ed25519 + AES) | AES-256 / ChaCha20 + Argon2 | XChaCha20-Poly1305 + Argon2id |
+| **Authentification** | Email + mot de passe maître | Idem Bitwarden | Clé GPG + phrase de passe | Mot de passe maître + fichier clé | Passkey ou smart account + mot de passe maître et Secret Key |
+| **Facilité d'installation** | Complexe (Docker + MSSQL) | Facile (un conteneur Docker) | Modérée (pile LEMP) | Triviale (app locale) | Aucune installation (navigateur) |
+| **Charge de maintenance** | Élevée (màj, BDD, TLS) | Moyenne (màj, TLS) | Moyenne (màj, BDD, TLS) | Aucune | Aucune |
+| **Mécanisme de synchro** | Votre serveur (MSSQL) | Votre serveur (SQLite) | Votre serveur (MySQL) | Votre choix (manuel) | IPFS (automatique) |
+| **Partage d'équipe** | Oui | Oui | Oui (référence) | Non | Prévu (bêta publique) |
+| **Applications mobiles** | Oui, officielles | Oui, apps Bitwarden officielles | Oui, dédiées | Tierces, variables | Oui, iOS et Android |
+| **Autofill navigateur** | Oui, extension | Oui, extension | Oui, extension | Via plugin | Oui, extension |
+| **Accès hors ligne** | Oui, cache local | Oui, cache local | Limité | Oui, total | Oui, cache local |
+| **Coût (infra)** | ~5-20 $/mois VPS | ~3-10 $/mois VPS | ~5-20 $/mois VPS | 0 € (+ service de synchro) | Gratuit (épinglages IPFS) |
+| **Historique d'audit** | Plusieurs audits | Examens communautaires | Audité | Deux décennies | Prévu, sur la feuille de route |
+| **Auto-conservation** | Totale | Totale | Totale | Totale | Totale |
+
+## Considérations de Sécurité pour l'Auto-Hébergement
+
+Auto-héberger un gestionnaire déplace la surface d'attaque des serveurs d'un fournisseur vers votre propre infrastructure. Voici ce qu'il faut considérer :
+
+### 1. Votre Serveur Devient une Cible
+
+Un serveur de gestionnaire accessible publiquement est une cible de grande valeur. Les attaquants scannent les instances Bitwarden, Vaultwarden et Passbolt exposées. Vous devez :
+
+- **Utiliser un reverse proxy** (nginx, Caddy, Traefik) avec terminaison TLS
+- **Activer la limitation de débit** et fail2ban contre la force brute sur le point de connexion
+- **Désactiver l'inscription** après la création de votre compte (ou utiliser un système d'invitation)
+- **Tout garder à jour** — votre OS, Docker et le gestionnaire lui-même
+
+### 2. La Stratégie de Sauvegarde est Critique
+
+Si votre serveur meurt sans sauvegarde récente, vous perdez tous vos mots de passe. Une vraie stratégie inclut :
+
+- **Des sauvegardes automatisées et chiffrées** de la base (dump SQLite ou MSSQL)
+- **Des copies hors site** — la même panne peut toucher production et sauvegarde
+- **Des procédures de restauration testées** — une sauvegarde que vous ne pouvez pas restaurer ne vaut rien
+- **La sauvegarde de la configuration de chiffrement** — certains outils (comme les clés GPG de Passbolt) exigent aussi la restauration de leurs fichiers de configuration
+
+### 3. Gestion des Certificats TLS
+
+Les gestionnaires auto-hébergés exigent HTTPS. Let's Encrypt le rend gratuit, mais le renouvellement doit être automatisé. La plupart des reverse proxy (Caddy, Traefik) le gèrent automatiquement. Avec nginx, certbot s'en charge — mais il faut surveiller les échecs de renouvellement.
+
+### 4. Sécurité Physique
+
+Si vous auto-hébergez à la maison :
+
+- Votre réseau domestique fait partie de votre périmètre de confiance
+- Un appareil IoT compromis peut mener à un mouvement latéral
+- Envisagez un VLAN séparé ou une DMZ pour le gestionnaire
+- Utilisez un VPN (WireGuard, Tailscale) au lieu d'exposer le service directement à internet
+
+### 5. Le Facteur Humain
+
+L'auto-hébergement signifie que **vous** êtes responsable de la disponibilité. Pas d'équipe support, pas de SLA, pas de bascule automatique. Si vous voyagez et que votre serveur tombe, vous pouvez être bloqué de vos mots de passe jusqu'à votre retour.
+
+## Pourquoi l'Approche IPFS de VaultKeepR Élimine le Besoin d'Auto-Hébergement
+
+L'auto-hébergement résout le problème « je ne fais pas confiance à un tiers avec mon coffre ». Mais il introduit de nouveaux problèmes : maintenance, disponibilité, gestion des sauvegardes, surface d'attaque.
+
+VaultKeepR résout le même problème — aucun tiers ne détient vos données — **sans** exiger que vous fassiez tourner une infrastructure.
+
+### Comment Ça Fonctionne
+
+1. Votre coffre est chiffré **avant de quitter votre appareil** avec XChaCha20-Poly1305 et Argon2id
+2. Le blob chiffré est publié sur **IPFS** — un réseau pair-à-pair adressé par contenu
+3. Vos données chiffrées sont épinglées par plusieurs nodes (y compris le service d'épinglage de VaultKeepR, et optionnellement votre propre node IPFS)
+4. L'authentification passe par votre **passkey** (web et extension) ou la biométrie de l'appareil (mobile), adossée à un smart account — une preuve cryptographique qui ne révèle jamais votre clé privée
+5. Pour accéder à votre coffre, vous vous authentifiez, saisissez votre mot de passe maître et votre Secret Key, et l'application récupère et déchiffre votre blob depuis IPFS
+
+### Les Avantages sur l'Auto-Hébergement
+
+| Préoccupation | Auto-Hébergement Traditionnel | VaultKeepR |
+|---------|------------------------|------------|
+| **Maintenance serveur** | Màj OS, Docker, BDD | Zéro |
+| **Sauvegardes** | À scripter et tester | L'épinglage IPFS fournit la redondance |
+| **Certificats TLS** | À configurer et renouveler | Sans objet pour le coffre (chiffré avant envoi) |
+| **Surface d'attaque** | Serveur web exposé | Pas de serveur ; les CID IPFS sont opaques |
+| **Disponibilité** | Vous surveillez et réagissez | IPFS est distribué mondialement |
+| **Disponibilité géographique** | Une région (sauf multi-régions) | Globale (n'importe quelle passerelle IPFS peut servir les données) |
+| **Coût** | VPS + domaine + temps | Gratuit (épinglage inclus en formule gratuite) |
+
+Vous pouvez en savoir plus sur cette architecture dans nos analyses approfondies sur le [stockage décentralisé des mots de passe](/blog/synchronisation-decentralisee-crdt-ipfs) et le [chiffrement zero-knowledge](/blog/chiffrement-zero-knowledge).
+
+## Questions Fréquentes
+
+### L'auto-hébergement est-il plus sûr qu'un fournisseur cloud ?
+
+Pas intrinsèquement. L'auto-hébergement élimine le risque qu'une brèche chez un fournisseur compromette la disponibilité de votre coffre, mais introduit vos propres risques opérationnels : logiciels non patchés, ports exposés, échecs de sauvegarde. Si vous êtes rigoureux sur les mises à jour, la supervision et les sauvegardes, l'auto-hébergement peut être plus sûr. Sinon, un fournisseur cloud bien audité peut être plus sûr. L'option la plus sûre est un modèle décentralisé comme VaultKeepR : aucun serveur à attaquer, aucune infrastructure à maintenir.
+
+### Puis-je utiliser Vaultwarden avec les applications Bitwarden officielles ?
+
+Oui, c'est tout l'intérêt. Vaultwarden implémente l'API serveur de Bitwarden : vous pouvez pointer n'importe quel client officiel (mobile, desktop, extension, CLI) vers votre instance Vaultwarden en changeant l'URL du serveur. C'est la fonctionnalité phare de Vaultwarden.
+
+### Que se passe-t-il si mon serveur auto-hébergé tombe ?
+
+Vous perdez l'accès à vos mots de passe jusqu'à son retour — sauf copies locales en cache. Les clients Bitwarden et Vaultwarden mettent votre coffre en cache : vous pouvez consulter et utiliser les mots de passe existants. Mais pas de synchro de nouveaux, et si vous videz le cache ou vous connectez sur un nouvel appareil pendant la panne, vous êtes bloqué.
+
+### VaultKeepR exige-t-il de faire tourner un node IPFS ?
+
+Non. VaultKeepR gère l'épinglage IPFS pour vous via son service. Votre coffre chiffré est épinglé par plusieurs nodes du réseau IPFS. Pour une redondance supplémentaire, vous pouvez faire tourner votre propre node IPFS et épingler vos propres CIDs — c'est entièrement optionnel.
+
+### Comment VaultKeepR se compare-t-il à Bitwarden auto-hébergé ?
+
+Bitwarden auto-hébergé vous donne un contrôle total mais exige une maintenance significative. VaultKeepR vous donne les mêmes garanties zero-knowledge sans aucune infrastructure. Pour une comparaison détaillée, voir notre page [Bitwarden vs VaultKeepR](/fr/compare/bitwarden), le [comparatif Vaultwarden](/fr/compare/vaultwarden) et le [comparatif KeePass](/fr/compare/keepass).
+
+### Quelle option pour un utilisateur non technique ?
+
+Si vous ne voulez pas gérer de serveurs, n'utilisez ni Bitwarden auto-hébergé, ni Vaultwarden, ni Passbolt. KeePass est simple mais exige de gérer votre propre synchro — déroutant pour les non-techniciens. Pour les utilisateurs non techniques qui veulent une forte vie privée, VaultKeepR est la meilleure option : rien à installer comme serveur, aucune maintenance, et l'application web fonctionne dans n'importe quel navigateur.
+
+## En Résumé
+
+Le « meilleur » gestionnaire auto-hébergé dépend de vos priorités :
+
+- **Bitwarden (auto-hébergé)** — mature, audité, idéal pour les organisations avec des équipes ops dédiées
+- **Vaultwarden** — léger, compatible avec les clients Bitwarden, parfait pour les indépendants et petites équipes qui veulent le minimum de charge
+- **Passbolt** — conçu pour les équipes, meilleur modèle de collaboration avec chiffrement GPG
+- **KeePass / KeePassXC** — zéro infrastructure, flexibilité maximale, idéal pour les puristes à l'aise avec la synchro manuelle
+- **VaultKeepR** — le meilleur des deux mondes : chiffrement zero-knowledge sans auto-hébergement, propulsé par IPFS et l'authentification par passkey
+
+Si vous valorisez vie privée et contrôle sans devenir administrateur système à temps partiel, l'approche décentralisée de VaultKeepR est le chemin le plus pratique.
+
+---
+
+**Prêt à reprendre le contrôle de vos mots de passe ?** VaultKeepR est gratuit sans aucune configuration de serveur. Créez votre coffre sans email et commencez à stocker vos secrets — en sécurité, en privé, en indépendance.
+
+[Télécharger VaultKeepR →](/fr/download)
+
+### Pour Aller Plus Loin
+
+- [Installer un gestionnaire auto-hébergé sur Raspberry Pi](/blog/gestionnaire-auto-heberge-raspberry-pi) : pas à pas, Pi 4 et 5.
+- [Auto-hébergement](/fr/auto-heberge) : la page de référence.
+- [Gestionnaire de mots de passe open source : le vrai tableau](/blog/gestionnaire-mots-de-passe-open-source)
+- [Qu'est-ce que le chiffrement zero-knowledge ?](/blog/chiffrement-zero-knowledge)
+- [Stockage décentralisé des mots de passe expliqué](/blog/synchronisation-decentralisee-crdt-ipfs)
+- [VaultKeepR vs Bitwarden — Comparatif complet](/fr/compare/bitwarden)
+- [VaultKeepR vs Vaultwarden — Comparatif complet](/fr/compare/vaultwarden)
+- [VaultKeepR vs KeePass — Comparatif complet](/fr/compare/keepass)
+
+
+**Essayez VaultKeepR gratuitement** : sans e-mail, sans compte, sur [vaultkeepr.xyz](https://vaultkeepr.xyz).

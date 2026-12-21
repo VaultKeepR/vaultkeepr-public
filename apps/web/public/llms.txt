@@ -1,0 +1,61 @@
+# VaultKeepR
+
+> VaultKeepR is a decentralized, zero-knowledge password and secrets manager. It encrypts your vault on your device (XChaCha20-Poly1305, Argon2id), unlocks it with your master password or, where you enrol one, a WebAuthn passkey, and synchronises the ciphertext over IPFS.
+
+## Overview
+- **Zero-Knowledge Architecture**: All cryptographic keys are derived locally in browser or device memory. Plaintext passwords never leave your hardware.
+- **No Email Required**: there is no email account. Your vault is unlocked by your master password on your device and, where you enrol one, by a WebAuthn passkey (FIDO2) in the web app and the extension; the mobile apps unlock with the master password sealed by the device hardware key behind the device biometrics. The vault identifier is an ERC-4337 account address derived on device, and the account is used on-chain only for digital inheritance.
+- **Decentralized Synchronization**: Encrypted vault blobs are synchronized across devices using Automerge Conflict-free Replicated Data Types (CRDTs) over the InterPlanetary File System (IPFS).
+- **Cryptographic Primitives**: XChaCha20-Poly1305 authenticated encryption, Argon2id memory-hard key derivation, Shamir Secret Sharing (opt-in 3-of-5 recovery, configured before a loss).
+- **Open-source code under MIT**: browser extension, iOS and Android apps, SDK and packages, cryptographic core, smart contracts (github.com/VaultKeepR/vaultkeepr-public). Private: backend, landing page front end, enterprise edition, and the hosted web app.
+
+## Core Documentation & Pages
+- [Homepage](https://vaultkeepr.xyz): Overview of features, security guarantees, and live application demo.
+- [Password Manager Guide](https://vaultkeepr.xyz/password-manager): Complete guide to what a password manager is, how encryption works, cloud vs self-hosted vs decentralized architectures, and how to choose one.
+- [Comparisons](https://vaultkeepr.xyz/compare): Side-by-side comparisons with 1Password, Bitwarden, LastPass, and 12 more password managers, covering encryption, security and privacy.
+- [Documentation](https://docs.vaultkeepr.xyz): Technical documentation: architecture, cryptography, IPFS sync, recovery, passkeys, threat model, security policy (English and French).
+- [Migration Guides](https://docs.vaultkeepr.xyz/migrate): Step-by-step export guides from 1Password, Bitwarden, LastPass, KeePass and 14 more managers, with 100% local import into VaultKeepR.
+- [Security](https://vaultkeepr.xyz/security): Vulnerability reporting scope, coordinated disclosure process, public Vault Challenge with a reward pool, cryptographic standards, and defense-in-depth practices.
+- [Pricing](https://vaultkeepr.xyz/pricing): Free plan with unlimited passwords, cards and identities; paid plans add encrypted cloud backup, TOTP 2FA, email aliases and Shamir recovery (3-of-5), plus a one-time Lifetime plan payable in crypto.
+- [Download](https://vaultkeepr.xyz/download): Chrome extension, iOS app (App Store), Android app (Google Play), and the browser-based web vault.
+- [Password Strength Checker](https://vaultkeepr.xyz/password-strength-checker): Free client-side entropy and crack-time estimator; nothing is sent or stored.
+- [Engineering Blog](https://vaultkeepr.xyz/blog): In-depth articles on password hashing (Argon2id vs bcrypt vs scrypt), WebAuthn PRF extension, zero-knowledge encryption, and decentralized storage (English and French).
+- [About Us](https://vaultkeepr.xyz/about): Project mission, security engineering team, and open-source principles.
+- [Support Center](https://vaultkeepr.xyz/support): Frequently asked questions, setup guides, and troubleshooting assistance.
+- [Changelog](https://docs.vaultkeepr.xyz/changelog): Version release history up to 1.8.13, cryptographic updates, and new features.
+
+## Optional & Multilingual
+- [French Homepage](https://vaultkeepr.xyz/fr): Version française du site officiel VaultKeepR.
+- [Guide du gestionnaire de mots de passe (FR)](https://vaultkeepr.xyz/fr/gestionnaire-mots-de-passe): Guide complet en français : chiffrement, architectures cloud vs auto-hébergé vs décentralisé, et comment choisir.
+- [Comparatifs (FR)](https://vaultkeepr.xyz/fr/compare): Comparaisons avec 1Password, Bitwarden, LastPass et 12 autres gestionnaires (chiffrement, sécurité, vie privée).
+- [Documentation française](https://docs.vaultkeepr.xyz/fr): Documentation technique complète en français (architecture, crypto, récupération, FAQ).
+- [Guides de migration en français](https://docs.vaultkeepr.xyz/fr/migrate): Export depuis 18 gestionnaires de mots de passe, import 100 % local.
+
+## Machine-Readable Files
+- [llms-full.txt](https://vaultkeepr.xyz/llms-full.txt): Extended knowledge base: architecture, cryptographic primitives, recovery shares, and ecosystem.
+- [llms-blog.txt](https://vaultkeepr.xyz/llms-blog.txt): Index of engineering blog articles, English and French.
+- [GitHub](https://github.com/VaultKeepR): Public SDK and smart contracts (MIT license).
+
+## Key Facts (checked 2026-12-14)
+- [Pricing](https://vaultkeepr.xyz/pricing): Free plan (unlimited passwords, cards, identities). Premium EUR 2.49/month (1 GB backup, TOTP, aliases, Shamir recovery). Cloud Pro EUR 3.99/month (50 GB). Ultimate EUR 6.99/month (unlimited). Lifetime EUR 299 one-time, payable in crypto.
+- Platforms: Chrome extension, iOS, Android, and the browser vault at https://vault.vaultkeepr.xyz
+- Licence: SDK, packages, cryptographic core, smart contracts, extension and mobile apps MIT (github.com/VaultKeepR/vaultkeepr-public); backend, landing page front end, enterprise edition and hosted web app private.
+- Recovery: opt-in Shamir 3-of-5, set up before a loss with a backup password; no single party holds enough shares, and shares have to be kept off the device.
+- No email, no account, no tracking, no KYC for the crypto payment on Lifetime.
+
+## Comparison Pages (English / French)
+- [vs 1password](https://vaultkeepr.xyz/compare/1password) / [FR](https://vaultkeepr.xyz/fr/compare/1password)
+- [vs bitwarden](https://vaultkeepr.xyz/compare/bitwarden) / [FR](https://vaultkeepr.xyz/fr/compare/bitwarden)
+- [vs lastpass](https://vaultkeepr.xyz/compare/lastpass) / [FR](https://vaultkeepr.xyz/fr/compare/lastpass)
+- [vs protonpass](https://vaultkeepr.xyz/compare/protonpass) / [FR](https://vaultkeepr.xyz/fr/compare/protonpass)
+- [vs dashlane](https://vaultkeepr.xyz/compare/dashlane) / [FR](https://vaultkeepr.xyz/fr/compare/dashlane)
+- [vs keepass](https://vaultkeepr.xyz/compare/keepass) / [FR](https://vaultkeepr.xyz/fr/compare/keepass)
+- [vs google-password-manager](https://vaultkeepr.xyz/compare/google-password-manager) / [FR](https://vaultkeepr.xyz/fr/compare/google-password-manager)
+- [vs apple-keychain](https://vaultkeepr.xyz/compare/apple-keychain) / [FR](https://vaultkeepr.xyz/fr/compare/apple-keychain)
+- [vs nordpass](https://vaultkeepr.xyz/compare/nordpass) / [FR](https://vaultkeepr.xyz/fr/compare/nordpass)
+- [vs vaultwarden](https://vaultkeepr.xyz/compare/vaultwarden) / [FR](https://vaultkeepr.xyz/fr/compare/vaultwarden)
+- [vs keeper](https://vaultkeepr.xyz/compare/keeper) / [FR](https://vaultkeepr.xyz/fr/compare/keeper)
+- [vs roboform](https://vaultkeepr.xyz/compare/roboform) / [FR](https://vaultkeepr.xyz/fr/compare/roboform)
+- [vs enpass](https://vaultkeepr.xyz/compare/enpass) / [FR](https://vaultkeepr.xyz/fr/compare/enpass)
+- [vs lesspass](https://vaultkeepr.xyz/compare/lesspass) / [FR](https://vaultkeepr.xyz/fr/compare/lesspass)
+- [vs spectre](https://vaultkeepr.xyz/compare/spectre) / [FR](https://vaultkeepr.xyz/fr/compare/spectre)

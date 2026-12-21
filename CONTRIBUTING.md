@@ -28,11 +28,11 @@ Open an issue before large refactors so the approach can be agreed first.
 ## Repository scope
 
 This repository is the **public core** of VaultKeepR: the MIT-licensed SDK
-packages under `packages/`, the browser extension and the mobile apps under
+packages under `packages/`, the browser extension, mobile apps and web app under
 `apps/`, and the Solidity contracts under `contracts/`.
-The web app, the backend API and the enterprise server live in a private
-repository and are **out of scope** for contributions here. The clients shipped
-here reach those servers over HTTPS; their server side is not published.
+The hosted backend API and the enterprise server live in a private repository
+and are **out of scope** for contributions here. The clients shipped here reach
+those servers over HTTPS; their hosted server side is not published.
 
 ## Development setup
 

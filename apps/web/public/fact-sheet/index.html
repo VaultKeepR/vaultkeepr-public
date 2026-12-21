@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>VaultKeepR — Fiche Projet &amp; Fonctionnalités</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#080505;
+    --bg-subtle:#0f0a0a;
+    --surface:#131010;
+    --surface-hi:#1c1414;
+    --border:rgba(255,255,255,0.09);
+    --border-strong:rgba(255,255,255,0.16);
+    --text:#ffffff;
+    --muted:#b5a8a8;
+    --muted-2:#8c7d7d;
+    --accent:#e55757;
+    --accent-hi:#f06a6a;
+    --accent-soft:rgba(229,87,87,0.12);
+    --accent-glow:rgba(229,87,87,0.28);
+    --success:#34d399;
+    --warning:#fbbf24;
+    --radius:16px;
+    --radius-sm:12px;
+    --maxw:1180px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"DM Sans",ui-sans-serif,system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    background-image:
+      radial-gradient(ellipse 100% 60% at 50% -10%, rgba(229,87,87,0.14) 0%, transparent 52%),
+      radial-gradient(ellipse 40% 35% at 100% 20%, rgba(80,30,30,0.10) 0%, transparent 45%),
+      linear-gradient(168deg,#080505 0%,#0f0a0a 42%,#131010 65%,#0b0808 100%);
+    background-attachment:fixed;
+  }
+  a{color:inherit;}
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px;}
+  .mono{font-family:"DM Mono",monospace;}
+
+  /* ── nav ── */
+  header.nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(8,5,5,0.82); backdrop-filter:saturate(180%) blur(14px);
+    border-bottom:1px solid var(--border);
+  }
+  .nav-inner{display:flex; align-items:center; justify-content:space-between; height:64px;}
+  .brand-mark{display:flex; align-items:center; gap:10px;}
+  .logo{width:28px; height:28px; flex-shrink:0; display:block;}
+  .brand-name{font-weight:700; font-size:16px; letter-spacing:-0.01em;}
+  .brand-name span{color:var(--accent);}
+  nav.links{display:flex; gap:22px; font-size:13px; color:var(--muted);}
+  nav.links a{text-decoration:none; transition:color .2s;}
+  nav.links a:hover{color:var(--text);}
+  .nav-cta{
+    font-family:"DM Mono",monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--accent); border:1px solid var(--accent); border-radius:999px; padding:7px 14px;
+    text-decoration:none; white-space:nowrap;
+  }
+
+  /* ── section shell ── */
+  section{padding:72px 0;}
+  section.tight{padding:48px 0;}
+  .kicker{
+    font-family:"DM Mono",monospace; font-size:11px; font-weight:500; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--accent); display:flex; align-items:center; gap:9px; margin-bottom:14px;
+  }
+  .kicker .num{
+    display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px;
+    border:1px solid var(--accent); border-radius:6px; font-size:11px; color:var(--accent);
+  }
+  h2.sec-title{font-size:clamp(26px,3.4vw,38px); font-weight:700; letter-spacing:-0.025em; line-height:1.1; max-width:820px;}
+  p.sec-sub{font-size:15px; color:var(--muted); line-height:1.65; margin-top:12px; max-width:680px;}
+  .divider{border-top:1px solid var(--border);}
+
+  /* ── hero ── */
+  .hero{padding:88px 0 56px; text-align:center;}
+  .hero .badge-row{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:28px;}
+  .pill{
+    font-family:"DM Mono",monospace; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--muted); border:1px solid var(--border-strong); border-radius:999px; padding:6px 13px;
+  }
+  .big-logo{width:84px; height:84px; margin:0 auto 26px; display:block; filter:drop-shadow(0 12px 40px rgba(229,87,87,0.4));}
+  .hero h1{font-size:clamp(38px,6.4vw,64px); font-weight:800; letter-spacing:-0.035em; line-height:1.02;}
+  .hero h1 .accent{color:var(--accent);}
+  .hero .tagline{
+    font-size:clamp(16px,2vw,20px); color:var(--muted); line-height:1.55; margin:20px auto 0; max-width:640px;
+  }
+  .hero .sub{font-size:14px; color:var(--muted-2); margin-top:10px; max-width:600px; margin-left:auto; margin-right:auto;}
+  .stats{display:flex; justify-content:center; gap:0; margin-top:48px; flex-wrap:wrap;}
+  .stat{padding:0 28px; border-left:1px solid var(--border); text-align:left;}
+  .stat:first-child{border-left:none;}
+  .stat .n{font-size:32px; font-weight:700; letter-spacing:-.03em; color:var(--accent); line-height:1;}
+  .stat .l{font-size:11.5px; color:var(--muted); margin-top:6px; max-width:140px; line-height:1.4;}
+
+  /* ── promise ── */
+  .promise{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:32px; position:relative; overflow:hidden;
+  }
+  .promise::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--accent);}
+  .promise .q{font-size:clamp(18px,2.4vw,24px); font-weight:600; line-height:1.35; letter-spacing:-.015em;}
+  .promise .a{font-size:14px; color:var(--muted); margin-top:12px; line-height:1.6;}
+
+  /* ── grid / cards ── */
+  .grid{display:grid; gap:16px;}
+  .g2{grid-template-columns:repeat(2,1fr);}
+  .g3{grid-template-columns:repeat(3,1fr);}
+  .g4{grid-template-columns:repeat(4,1fr);}
+  @media(max-width:900px){.g3,.g4{grid-template-columns:repeat(2,1fr);} .g2{grid-template-columns:1fr;}}
+  @media(max-width:560px){.g2,.g3,.g4{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);
+    padding:22px; transition:border-color .2s, transform .2s;
+  }
+  .card:hover{border-color:var(--border-strong);}
+  .card .tag{
+    display:inline-block; font-family:"DM Mono",monospace; font-size:9px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--accent); background:var(--accent-soft); border-radius:999px; padding:3px 9px; margin-bottom:12px;
+  }
+  .card h3{font-size:15px; font-weight:600; letter-spacing:-.01em; margin-bottom:6px;}
+  .card p{font-size:12.5px; color:var(--muted); line-height:1.55;}
+  .card ul{margin-top:10px; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:5px;}
+  .card ul li{font-size:12px; color:var(--muted); line-height:1.5; padding-left:14px; position:relative;}
+  .card ul li::before{content:"—"; position:absolute; left:0; color:var(--accent);}
+
+  /* feature category block */
+  .feat-block{margin-bottom:38px;}
+  .feat-block h4{
+    font-size:13px; font-weight:600; letter-spacing:.02em; color:var(--text); margin-bottom:14px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .feat-block h4::before{content:""; width:8px; height:8px; border-radius:2px; background:var(--accent); flex-shrink:0;}
+
+  /* ── table ── */
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  table.tbl th, table.tbl td{padding:12px 14px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top;}
+  table.tbl th{font-family:"DM Mono",monospace; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted-2); font-weight:500;}
+  table.tbl td{color:var(--muted);}
+  table.tbl td.strong{color:var(--text); font-weight:600;}
+  table.tbl tr:last-child td{border-bottom:none;}
+  .tbl-wrap{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:6px 14px; overflow-x:auto;}
+
+  .check{color:var(--success);}
+  .cross{color:var(--muted-2);}
+
+  /* ── stack badges ── */
+  .stackrow{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+  .badge2{
+    font-family:"DM Mono",monospace; font-size:11.5px; color:var(--text);
+    background:var(--surface-hi); border:1px solid var(--border); border-radius:8px; padding:6px 11px;
+  }
+
+  /* pillars */
+  .pillar-num{font-family:"DM Mono",monospace; font-size:12px; color:var(--accent); margin-bottom:10px;}
+
+  /* footer */
+  footer{padding:56px 0 40px; border-top:1px solid var(--border);}
+  footer .foot-grid{display:flex; justify-content:space-between; flex-wrap:wrap; gap:24px;}
+  footer .site{color:var(--accent); font-family:"DM Mono",monospace; font-size:13px;}
+  footer p.legal{font-size:11.5px; color:var(--muted-2); margin-top:24px; line-height:1.6;}
+
+  .cta-row{display:flex; gap:12px; justify-content:center; margin-top:32px; flex-wrap:wrap;}
+  .btn{
+    display:inline-flex; align-items:center; gap:8px; font-size:13.5px; font-weight:600;
+    padding:12px 22px; border-radius:999px; text-decoration:none; transition:transform .15s, box-shadow .15s;
+  }
+  .btn-primary{background:linear-gradient(90deg,var(--accent) 0%, #ff8a8a 100%); color:#fff; box-shadow:0 4px 20px rgba(229,87,87,.35);}
+  .btn-primary:hover{transform:translateY(-1px);}
+  .btn-ghost{border:1px solid var(--border-strong); color:var(--text);}
+
+  .note{font-size:11.5px; color:var(--muted-2); margin-top:16px; line-height:1.6;}
+
+  @media print{
+    header.nav{position:static;}
+    section{padding:36px 0;}
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <div class="brand-mark">
+      <svg class="logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <defs><linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f06a6a"/><stop offset="100%" stop-color="#c63d3d"/>
+        </linearGradient></defs>
+        <rect width="64" height="64" rx="14" fill="url(#g1)"/>
+        <path d="M32 12L16 20v12c0 10 7 18 16 22 9-4 16-12 16-22V20L32 12z" stroke="white" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+        <circle cx="32" cy="30" r="5" stroke="white" stroke-width="2.5" fill="none"/>
+        <path d="M32 35v8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-name">VaultKeep<span>R</span></span>
+    </div>
+    <nav class="links">
+      <a href="#projet">Projet</a>
+      <a href="#fonctionnalites">Fonctionnalités</a>
+      <a href="#securite">Sécurité</a>
+      <a href="#stack">Stack</a>
+      <a href="#plateformes">Plateformes</a>
+      <a href="#entreprise">Entreprise</a>
+      <a href="#business">Business</a>
+      <a href="#differenciateurs">Concurrence</a>
+      <a href="#maturite">Maturité</a>
+    </nav>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <a class="nav-cta" href="en.html" style="border-color:var(--border-strong); color:var(--muted);">EN</a>
+      <a class="nav-cta" href="https://vaultkeepr.xyz" target="_blank" rel="noopener">vaultkeepr.xyz</a>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════ HERO ══════════ -->
+<section class="hero">
+  <div class="wrap">
+    <div class="badge-row">
+      <span class="pill">Zero-Knowledge</span>
+      <span class="pill">Open Source · MIT</span>
+      <span class="pill">Décentralisé · IPFS</span>
+      <span class="pill">4 plateformes</span>
+    </div>
+    <svg class="big-logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <defs><linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f06a6a"/><stop offset="100%" stop-color="#c63d3d"/>
+      </linearGradient></defs>
+      <rect width="64" height="64" rx="14" fill="url(#g2)"/>
+      <path d="M32 12L16 20v12c0 10 7 18 16 22 9-4 16-12 16-22V20L32 12z" stroke="white" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+      <circle cx="32" cy="30" r="5" stroke="white" stroke-width="2.5" fill="none"/>
+      <path d="M32 35v8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+    <h1>Vault<span class="accent">KeepR</span></h1>
+    <p class="tagline">Le gestionnaire de mots de passe qui ne vous demande pas de lui faire confiance.</p>
+    <p class="sub">Décentralisé. Privé. À vous. Gestionnaire de mots de passe zero-knowledge, sans email ni compte, avec coffre chiffré stocké sur IPFS et récupération par Secret Sharing on-chain.</p>
+
+    <div class="stats">
+      <div class="stat"><div class="n">3</div><div class="l">plateformes en parité (Chrome, iOS, Android)</div></div>
+      <div class="stat"><div class="n">17</div><div class="l">packages internes (crypto, sync, recovery, cloud, legacy, enterprise…)</div></div>
+      <div class="stat"><div class="n">2000+</div><div class="l">tests automatisés (extension, core, contrats Foundry)</div></div>
+      <div class="stat"><div class="n">0€</div><div class="l">donnée en clair sur un serveur, jamais</div></div>
+    </div>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://vaultkeepr.xyz" target="_blank" rel="noopener">Découvrir vaultkeepr.xyz</a>
+      <a class="btn btn-ghost" href="#fonctionnalites">Voir toutes les fonctionnalités</a>
+    </div>
+  </div>
+</section>
+
+<div class="wrap divider"></div>
+
+<!-- ══════════ PROJET / PROBLEME / SOLUTION ══════════ -->
+<section id="projet">
+  <div class="wrap">
+    <div class="kicker"><span class="num">1</span>LE PROJET</div>
+    <h2 class="sec-title">Le seul gestionnaire de mots de passe qui n'a rien à voler.</h2>
+    <p class="sec-sub">Les gestionnaires de mots de passe classiques (LastPass, 1Password, Bitwarden, Dashlane) chiffrent côté client mais stockent tout sur leurs serveurs. Résultat : un point de défaillance unique, une cible pour les attaquants. La fuite LastPass de 2022–2023 (33 millions de coffres exposés) illustre le problème structurel. VaultKeepR supprime la cible : aucun serveur central de coffres, aucune inscription, identité dérivée localement.</p>
+
+    <div class="grid g3" style="margin-top:32px;">
+      <div class="promise">
+        <div class="pillar-num">01 · Zero-Knowledge réel</div>
+        <div class="q">Pas seulement du chiffrement. Une architecture sans email, sans compte, sans stockage centralisé.</div>
+        <div class="a">Même un dump complet du serveur ne livre que du chiffré. Métadonnées minimales : uniquement une correspondance adresse de compte → CID IPFS.</div>
+      </div>
+      <div class="promise">
+        <div class="pillar-num">02 · Souveraineté totale</div>
+        <div class="q">Vous contrôlez les clés, l'emplacement du coffre (IPFS) et la récupération (Shamir Secret Sharing).</div>
+        <div class="a">Export possible à tout moment, aucun verrouillage propriétaire (« no lock-in »). Vous pouvez partir avec vos données quand vous le souhaitez.</div>
+      </div>
+      <div class="promise">
+        <div class="pillar-num">03 · Confiance cryptographique</div>
+        <div class="q">On ne vous demande pas de faire confiance à une entreprise, seulement aux mathématiques.</div>
+        <div class="a">XChaCha20-Poly1305, Argon2id, IPFS, signatures de compte (EIP-191) : des primitives ouvertes et auditables, pas une politique interne.</div>
+      </div>
+    </div>
+
+    <div class="note">Cible : utilisateurs crypto-natifs, développeurs, journalistes, défenseurs de la vie privée, et organisations soucieuses de souveraineté (offre Enterprise en développement actif, voir section 6).</div>
+  </div>
+</section>
+
+<div class="wrap divider"></div>
+
+<!-- ══════════ FONCTIONNALITES ══════════ -->
+<section id="fonctionnalites">
+  <div class="wrap">
+    <div class="kicker"><span class="num">2</span>FONCTIONNALITÉS</div>
+    <h2 class="sec-title">Un coffre-fort numérique complet, pas seulement des mots de passe.</h2>
+    <p class="sec-sub">Mots de passe, cartes, identités, notes, seed phrases, passkeys, TOTP, documents chiffrés, cloud décentralisé et héritage numérique (encore en développement). Tout dans un seul coffre chiffré de bout en bout.</p>
+
+    <div style="margin-top:40px;">
+
+      <div class="feat-block">
+        <h4>Sécurité &amp; gestion des identifiants</h4>
+        <div class="grid g4">
+          <div class="card"><h3>Coffre zero-knowledge</h3><p>Mots de passe, notes, favoris, dossiers, tags, historique (10 versions), âge maximal, compteur d'usage, chiffrés côté client uniquement.</p></div>
+          <div class="card"><h3>Cartes &amp; identités</h3><p>Détection automatique de la marque de carte, masquage du CVV, fiches d'identité (nom, email, téléphone, adresse) avec auto-remplissage.</p></div>
+          <div class="card"><h3>Seed phrases (BIP-39)</h3><p>Gestionnaire de phrases de récupération crypto (12–24 mots), validation en temps réel sur les 2048 mots, autocomplétion.</p></div>
+          <div class="card"><h3>Passkeys (WebAuthn/FIDO2)</h3><p>Génération ES256/P-256, compteur anti-replay, stockage chiffré, injection au niveau page pour connexion sans mot de passe.</p></div>
+          <div class="card"><h3>Déverrouillage biométrique sans mot de passe</h3><p>Vaults « PRF-only » : Face ID / Touch ID déverrouille le coffre via l'extension WebAuthn PRF (dérivation secp256k1 + HKDF-SHA256), sans mot de passe maître à retenir.</p></div>
+          <div class="card"><h3>Mot de passe de secours</h3><p>Filet de sécurité si l'authenticator biométrique est perdu : envelope Argon2id + XChaCha20-Poly1305 dédiée, déverrouille sans dépendre du PRF.</p></div>
+          <div class="card"><h3>Authentification TOTP</h3><p>Authentificateur intégré (SHA-1/256/512), anneau de compte à rebours animé, copie en un clic avec auto-effacement.</p></div>
+          <div class="card"><h3>Password Health</h3><p>Score zxcvbn, détection de réutilisation, visualisation en anneau, recommandations d'action concrètes.</p></div>
+          <div class="card"><h3>Surveillance de fuites (HIBP)</h3><p>Vérification par k-anonymat (seuls les 5 premiers caractères du hash SHA-1 sont transmis), jamais le mot de passe complet.</p></div>
+          <div class="card"><h3>Générateurs sécurisés</h3><p>Mots de passe (crypto.getRandomValues + rejection sampling, Fisher-Yates) et passphrases Diceware EFF (7776 mots, ~12,9 bits/mot).</p></div>
+        </div>
+      </div>
+
+      <div class="feat-block">
+        <h4>Synchronisation &amp; récupération</h4>
+        <div class="grid g3">
+          <div class="card"><h3>Sync CRDT (Automerge)</h3><p>Fusion sans conflit champ par champ, convergence déterministe, tombstones purgés après 30 jours, migration automatique des anciens formats.</p></div>
+          <div class="card"><h3>Récupération Shamir 3-sur-5</h3><p>5 fragments chiffrés répartis (appareil, IPFS, contact de confiance, smart contract, API) : 3 suffisent pour récupérer le coffre, sans email de « mot de passe oublié ».</p></div>
+          <div class="card"><h3>Appairage par QR Code</h3><p>Transfert inter-appareils via ECDH P-256 + XChaCha20 (URI <span class="mono">vk-pair://</span>), inclut coffre, licence premium et Secret Key.</p></div>
+        </div>
+      </div>
+
+      <div class="feat-block">
+        <h4>Partage sécurisé</h4>
+        <div class="grid g2">
+          <div class="card"><h3>Secure Share v2 (zero-knowledge)</h3><p>HKDF(PIN) + XChaCha20, code PIN à 6 chiffres transmis hors bande, clé privée éphémère uniquement dans le fragment d'URL (jamais envoyée au serveur). TTL 1h / 24h / 7j, 5 Mo max, domaine dédié <span class="mono">secret.vaultkeepr.xyz</span>.</p></div>
+          <div class="card"><h3>Quick Share</h3><p>Module autonome disponible sur web, extension, iOS et Android : liens, notes et fichiers jusqu'à 50 Mo (fichiers en Premium).</p></div>
+        </div>
+      </div>
+
+      <div class="feat-block">
+        <h4>Cloud décentralisé &amp; documents</h4>
+        <div class="grid g3">
+          <div class="card"><h3>Cloud VaultKeepR</h3><p>Photos et documents chiffrés E2EE (XChaCha20), fragmentés sur IPFS, dossiers avec tombstones, partage de fichiers, vignettes chiffrées, quotas et allowlist MIME.</p></div>
+          <div class="card"><h3>Documents sécurisés (Premium)</h3><p>CNI, passeport, permis, RIB, assurance… fragmentés sur IPFS, aperçu flouté avec révélation minutée (15s), vérification OCR + NFC biométrique (PACE).</p></div>
+          <div class="card"><h3>Registre CID on-chain</h3><p>Correspondance adresse ↔ CID enregistrée sur smart contract (Base L2), remplaçant toute API centralisée. Chaque adresse ne gère que son propre CID.</p></div>
+        </div>
+      </div>
+
+      <div class="feat-block">
+        <h4>Héritage numérique : différenciateur unique (en développement)</h4>
+        <div class="grid g2">
+          <div class="card"><h3>Digital Legacy (Dead Man's Switch)</h3><p>Heartbeat automatique (réinitialisé à chaque sync IPFS, anti-rebond 24h) et manuel. Inactivité configurable (30 jours – 2 ans), période de grâce 3–30 jours.</p></div>
+          <div class="card"><h3>Bénéficiaires &amp; transmission</h3><p>Jusqu'à 5 bénéficiaires, chacun identifié par un identifiant de compte, une enveloppe ECIES par bénéficiaire (ECDH secp256k1 + HKDF + XChaCha20), révocation silencieuse, notifications bilingues FR/EN. L'héritage numérique reste en développement et n'est pas encore utilisable de bout en bout.</p></div>
+        </div>
+        <p class="note">Aucun concurrent du marché ne propose actuellement d'héritage numérique auto-souverain intégré au gestionnaire de mots de passe.</p>
+      </div>
+
+      <div class="feat-block">
+        <h4>Sécurité dApp &amp; anti-phishing</h4>
+        <div class="grid g2">
+          <div class="card"><h3>Détection anti-phishing</h3><p>Alerte sur les faux domaines de dApps connues, recoupement avec MetaMask / ChainPatrol / Scam Sniffer, base de données embarquée (16 Ko) sans appel réseau au runtime, zéro fuite d'IP utilisateur.</p></div>
+          <div class="card"><h3>Détection contextuelle</h3><p>Scripts de contenu pour détection de connexion, carte, identité et TOTP, compatibles SPA, tableau de bord des connexions dApp.</p></div>
+        </div>
+      </div>
+
+      <div class="feat-block">
+        <h4>Intelligence &amp; automatisation (100% on-device)</h4>
+        <div class="grid g2">
+          <div class="card"><h3>Auto-tagging on-device</h3><p>Classement automatique des identifiants par URL/nom d'utilisateur sur 16 catégories (banque, réseaux sociaux, crypto, travail…). Depuis la v1.8.3, le classifieur tourne entièrement sur l'appareil (extension + iOS + Android). Le proxy serveur a été supprimé : aucune donnée du vault ne quitte plus l'appareil.</p></div>
+          <div class="card"><h3>Résumé de fuites on-device</h3><p>Synthèse de sévérité, risque, données exposées et actions recommandées via un moteur déterministe local (<span class="mono">slm-engine.ts</span>), sans appel réseau ni dépendance à un serveur tiers.</p></div>
+        </div>
+      </div>
+
+      <div class="feat-block">
+        <h4>Import / export / migration</h4>
+        <div class="grid g3">
+          <div class="card"><h3>Import universel</h3><p>Bitwarden (JSON/CSV), 1Password (1PUX/PIF/CSV), KeePass (XML/CSV), Dashlane (CSV/JSON), LastPass (CSV), Keeper (CSV/JSON), Enpass (CSV/JSON), RoboForm (CSV), Proton Pass (JSON), CSV/TSV générique (Chrome, Google Password Manager et autres exports CSV). Un export Bitwarden chiffré est refusé : utilisez le JSON non chiffré.</p></div>
+          <div class="card"><h3>Export chiffré</h3><p>Export du coffre protégé par mot de passe. Le fichier est une enveloppe VaultKeepR (dérivation Argon2id, XChaCha20-Poly1305), pas du PGP : réimportez-le dans VaultKeepR avec la phrase de passe choisie.</p></div>
+          <div class="card"><h3>Outils de migration dédiés</h3><p>Page <span class="mono">/migrate</span> et pages de comparaison par concurrent sur le site web.</p></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="wrap divider"></div>
+
+<!-- ══════════ SECURITE ══════════ -->
+<section id="securite">
+  <div class="wrap">
+    <div class="kicker"><span class="num">3</span>MODÈLE DE SÉCURITÉ</div>
+    <h2 class="sec-title">Zero-knowledge par construction, pas par promesse.</h2>
+    <p class="sec-sub">Chaque brique cryptographique repose sur des primitives ouvertes et auditées (<span class="mono">@noble/*</span>), jamais sur une implémentation propriétaire fermée.</p>
+
+    <div class="grid g2" style="margin-top:32px; align-items:start;">
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <tr><th>Fonction</th><th>Primitive</th></tr>
+          <tr><td class="strong">Dérivation de clé</td><td>Argon2id (t=3, m=64 MiB, p=4)</td></tr>
+          <tr><td class="strong">Chiffrement symétrique</td><td>XChaCha20-Poly1305 (AEAD, nonce 24 octets)</td></tr>
+          <tr><td class="strong">Anti-substitution</td><td>HMAC-SHA256 (commitment)</td></tr>
+          <tr><td class="strong">Chiffrement asymétrique</td><td>ECIES secp256k1 (enveloppes de partage/héritage)</td></tr>
+          <tr><td class="strong">Appairage d'appareils</td><td>ECDH P-256 + HKDF-SHA256</td></tr>
+          <tr><td class="strong">Déverrouillage biométrique</td><td>WebAuthn PRF extension → secp256k1 + HKDF-SHA256 (sans mot de passe)</td></tr>
+          <tr><td class="strong">Codes TOTP</td><td>HMAC-SHA1 / 256 / 512 (RFC 6238)</td></tr>
+          <tr><td class="strong">Sync multi-appareils</td><td>Automerge CRDT (fusion 3-way sans conflit)</td></tr>
+          <tr><td class="strong">Récupération de coffre</td><td>Shamir Secret Sharing 3-sur-5</td></tr>
+        </table>
+      </div>
+      <div class="card" style="padding:26px;">
+        <h3 style="margin-bottom:14px;">Pratiques de sécurité applicatives</h3>
+        <ul>
+          <li>Aucune donnée en clair au repos ; clé maître en mémoire uniquement (SessionKeyStore, éphémère)</li>
+          <li>Compression avant chiffrement, effacement mémoire sécurisé (constant-time wipe)</li>
+          <li>CSP stricte (pas de unsafe-eval ; wasm-unsafe-eval limité à Argon2/Automerge)</li>
+          <li>Rate limiting (contact, redeem, alias), clés de licence signées HMAC</li>
+          <li>Vérification JWS des achats Apple IAP, validation JWT RS256 côté Google Play</li>
+          <li>Rejet des signatures WebAuthn legacy, proxy bundler ERC-4337 sécurisé</li>
+          <li>Certificate Pinning iOS/Android (leaf + ISRG Root X1) contre l'interception réseau</li>
+          <li>Durcissement serveur : SSH par clé uniquement, UFW, Fail2Ban, sandboxing systemd, HSTS</li>
+          <li>Package <span class="mono">@vaultkeepr/logger</span> dédié : rédaction automatique des CIDs, adresses, tx hashes et mnemonics sur 884 sites de logs (138 fichiers)</li>
+          <li>Moteur IA/SLM 100% on-device depuis la v1.8.3, zéro appel réseau pour l'auto-tagging et le résumé de fuites</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:24px;">
+      <div class="card">
+        <span class="tag">Threat model</span>
+        <h3>Hypothèse « client propre »</h3>
+        <p>Modélisation STRIDE documentée (docs/THREAT_MODEL.md) : même un dump serveur complet ne livre que du chiffré. Roadmap post-quantique identifiée comme jalon futur.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Smart contracts</span>
+        <h3>3 contrats Solidity (Base L2)</h3>
+        <p><span class="mono">VaultKeeperFragments</span> (fragments Shamir), <span class="mono">VaultKeeperCidRegistry</span> (registre CID), <span class="mono">VaultKeeperLegacy</span> (héritage numérique). ReentrancyGuard, Pausable, Ownable, EIP-712 gasless.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Conformité</span>
+        <h3>Déclarations réglementaires</h3>
+        <p>Déclaration chiffrement ANSSI (3 documents) et export control BIS (US) déposées. Classification ECCN 5D992.c, licence d'exception ENC.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap divider"></div>
+
+<!-- ══════════ STACK ══════════ -->
+<section id="stack">
+  <div class="wrap">
+    <div class="kicker"><span class="num">4</span>STACK TECHNIQUE</div>
+    <h2 class="sec-title">17 packages internes, une architecture monorepo stricte.</h2>
+    <p class="sec-sub">npm workspaces + Turborepo, TypeScript strict de bout en bout, chaîne de dépendances contrôlée : logger → core → i18n → ipfs → wallet-messages → premium → alias → cloud → ui → web → extension.</p>
+
+    <div class="grid g2" style="margin-top:28px;">
+      <div class="card">
+        <h3>Web &amp; Extension</h3>
+        <div class="stackrow">
+          <span class="badge2">Next.js 15</span><span class="badge2">React 19.2</span><span class="badge2">Tailwind 3.4</span>
+          <span class="badge2">Framer Motion</span><span class="badge2">Manifest V3</span><span class="badge2">Vite</span>
+          <span class="badge2">shadcn/ui</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Mobile</h3>
+        <div class="stackrow">
+          <span class="badge2">React Native 0.83</span><span class="badge2">Expo 55</span><span class="badge2">react-native-keychain</span>
+          <span class="badge2">Face ID / Touch ID</span><span class="badge2">NFC PACE</span><span class="badge2">ML Kit / VisionKit OCR</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Cryptographie</h3>
+        <div class="stackrow">
+          <span class="badge2">@noble/ciphers</span><span class="badge2">@noble/hashes</span><span class="badge2">@noble/curves</span>
+          <span class="badge2">ethers v6</span><span class="badge2">viem v2</span><span class="badge2">openpgp v6</span>
+          <span class="badge2">zxcvbn-ts</span><span class="badge2">shamir-secret-sharing</span><span class="badge2">hash-wasm (Argon2)</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Blockchain &amp; stockage</h3>
+        <div class="stackrow">
+          <span class="badge2">ERC-4337 (Kernel)</span><span class="badge2">Pimlico Paymaster</span><span class="badge2">Base L2 (8453)</span>
+          <span class="badge2">Solidity 0.8.20 / Foundry</span><span class="badge2">OpenZeppelin</span><span class="badge2">IPFS (local node, Pinata pinning)</span>
+          <span class="badge2">Automerge CRDT</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Paiements &amp; infra</h3>
+        <div class="stackrow">
+          <span class="badge2">Stripe</span><span class="badge2">Apple IAP (StoreKit 2)</span><span class="badge2">Google Play Billing</span>
+          <span class="badge2">BTC / ETH / SOL / USDC</span><span class="badge2">Resend</span><span class="badge2">Sentry (scrubbing)</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Qualité &amp; outillage</h3>
+        <div class="stackrow">
+          <span class="badge2">TypeScript strict</span><span class="badge2">Vitest</span><span class="badge2">Playwright</span>
+          <span class="badge2">Turborepo 2.3</span><span class="badge2">GitHub Actions</span><span class="badge2">Dependabot</span>
+          <span class="badge2">axe-core (a11y)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap divider"></div>
+
+<!-- ══════════ PLATEFORMES ══════════ -->
+<section id="plateformes">
+  <div class="wrap">
+    <div class="kicker"><span class="num">5</span>PLATEFORMES &amp; DISTRIBUTION</div>
+    <h2 class="sec-title">Parité complète sur 4 plateformes, déjà approuvées en store.</h2>
+
+    <div class="tbl-wrap" style="margin-top:28px;">
+      <table class="tbl">
+        <tr><th>Plateforme</th><th>Version</th><th>Technologie</th><th>Distribution</th></tr>
+        <tr><td class="strong">Extension Chrome</td><td>1.8.2</td><td>Manifest V3, React 19 + Vite</td><td><span class="check">✓</span> Chrome Web Store, approuvé</td></tr>
+        <tr><td class="strong">iOS</td><td>1.8.0</td><td>React Native 0.83 / Expo 55, Swift natif</td><td><span class="check">✓</span> App Store, approuvé</td></tr>
+        <tr><td class="strong">Android</td><td>1.8.1</td><td>React Native 0.83 / Expo 55, Kotlin natif</td><td><span class="check">✓</span> Google Play, approuvé</td></tr>
+        <tr><td class="strong">Web</td><td>continu</td><td>Next.js 15 (App Router)</td><td>vaultkeepr.xyz : site, API, blog</td></tr>
+      </table>
+    </div>
+
+    <div class="grid g3" style="margin-top:24px;">
+      <div class="card"><h3>Intégrations iOS</h3><p>Face ID / Touch ID, achats in-app StoreKit 2 avec vérification JWS, scan NFC PACE (CoreNFC), OCR natif (Vision), extension Credential Provider AutoFill.</p></div>
+      <div class="card"><h3>Intégrations Android</h3><p>Service d'autofill dédié, Play Billing avec validation JWT RS256 côté serveur, OCR ML Kit, NFC, écrans de coffre protégés par <span class="mono">FLAG_SECURE</span>.</p></div>
+      <div class="card"><h3>Extension navigateur</h3><p>22 content scripts pour détection de connexion, carte, identité, TOTP, compatibles avec les applications SPA modernes.</p></div>
+    </div>
+    <div class="note">Versions vérifiées via le changelog officiel (v1.8.3, 13 août 2026) : Chrome 1.8.2, iOS 1.8.0, Android 1.8.1.</div>
+  </div>
+</section>
+
+<div class="wrap divider"></div>
+
+<!-- ══════════ ENTREPRISE ══════════ -->
+<section id="entreprise">
+  <div class="wrap">
+    <div class="kicker"><span class="num">6</span>OFFRE ENTREPRISE · EN DÉVELOPPEMENT ACTIF</div>
+    <h2 class="sec-title">Un vrai produit Enterprise en construction, pas juste une slide.</h2>
+    <p class="sec-sub">Développé sur une branche dédiée (<span class="mono">enterprise</span>, non encore déployée en production), le produit Enterprise possède déjà un admin console fonctionnel, des coffres partagés chiffrés et une tarification étudiée face à la concurrence.</p>
+
+    <div class="grid g3" style="margin-top:28px;">
+      <div class="card">
+        <span class="tag">Console admin IT</span>
+        <h3>console.vaultkeepr.xyz</h3>
+        <p>Authentification par Magic Link (email, via Resend) pour les administrateurs IT. Un choix délibéré côté organisation, qui n'affecte pas le zero-knowledge du coffre personnel de chaque salarié. Gestion des membres (invite/révoque/rôle), journal d'activité, export CSV.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Super-admin</span>
+        <h3>admin.vaultkeepr.xyz (L0)</h3>
+        <p>Dashboard opérateur de plateforme : CRUD organisations, suspension/activation, activation du plan PRO. Isolé sur un sous-domaine dédié avec sa propre authentification Magic Link.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Coffres partagés</span>
+        <h3>Shared Vault : crypto par enveloppe</h3>
+        <p>Chaque membre reçoit une enveloppe de clé individuelle (<span class="mono">packages/enterprise</span>), sync par deltas chiffrés signés EIP-712 sur IPFS. Aucun affaiblissement de la crypto zero-knowledge pour passer en mode équipe.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Extension</span>
+        <h3>Espace Personnel / Organisation</h3>
+        <p>Une seule extension, deux espaces isolés. <span class="mono">TeamPanel</span> exécute les opérations cryptographiques (invite, rotation de clé, re-signature) ; auto-remplissage des identifiants pro filtré par whitelist de domaines.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Tarification (RFC-03)</span>
+        <h3>3 paliers, prix fixe + par siège</h3>
+        <p>Startup 299 €/an + 7 €/siège/mois · Business 1 499 €/an + 10 €/siège/mois · Enterprise sur devis + 12 €/siège/mois. Positionnement volontairement au-dessus de Bitwarden, entre 1Password Business et Enterprise, justifié par l'Account Abstraction unique par personne, la sync décentralisée et l'héritage numérique.</p>
+      </div>
+      <div class="card">
+        <span class="tag">API</span>
+        <h3>26+ routes dédiées</h3>
+        <p>Vault, delta, members, tasks, join, console auth, admin auth, admin orgs : infrastructure serveur déjà fonctionnelle et testée sur la branche de développement.</p>
+      </div>
+    </div>
+    <div class="note">Statut honnête : fonctionnalités implémentées et testées sur la branche <span class="mono">enterprise</span> (33 commits dédiés), pas encore fusionnées en production. Roadmap complémentaire (non encore développée) : SSO OIDC/SAML, SCIM, intégration AD/LDAP, self-host Docker.</div>
+  </div>
+</section>
+
+<div class="wrap divider"></div>
+
+<!-- ══════════ BUSINESS / TARIFS ══════════ -->
+<section id="business">
+  <div class="wrap">
+    <div class="kicker"><span class="num">7</span>MODÈLE ÉCONOMIQUE</div>
+    <h2 class="sec-title">Un positionnement premium accessible, plus une offre Enterprise.</h2>
+
+    <div class="tbl-wrap" style="margin-top:28px;">
+      <table class="tbl">
+        <tr><th>Offre</th><th>Documents sécurisés</th><th>Taille max fichier</th><th>Quota cloud</th></tr>
+        <tr><td class="strong">Free</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td class="strong">Premium</td><td>1</td><td>5 Mo</td><td>10 Mo</td></tr>
+        <tr><td class="strong">Cloud Pro</td><td>2</td><td>25 Mo</td><td>1 Go</td></tr>
+        <tr><td class="strong">Ultimate</td><td>5</td><td>25 Mo</td><td>50 Go</td></tr>
+        <tr><td class="strong">Lifetime</td><td>Illimité</td><td>50 Mo</td><td>500 Go</td></tr>
+      </table>
+    </div>
+
+    <div class="grid g3" style="margin-top:24px;">
+      <div class="card"><h3>Gratuit sans compromis</h3><p>Mots de passe illimités, chiffrement complet, synchronisation sur 2 appareils dès l'offre gratuite.</p></div>
+      <div class="card"><h3>Paiements multiples</h3><p>Stripe (web), Apple IAP, Google Play Billing, et paiement crypto anonyme (BTC, ETH, SOL, USDC), y compris pour l'offre Lifetime (299 €).</p></div>
+      <div class="card"><h3>Tarif Premium le plus bas du marché</h3><p>2,49 €/mois ou 17,99 €/an, positionné délibérément sous les leaders historiques.</p></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:24px;">
+      <div class="card">
+        <h3>Marché adressable</h3>
+        <p>~200M d'utilisateurs de gestionnaires de mots de passe (2025), ~4% de pénétration. TAM ≈ toute personne avec plus de 10 mots de passe (~2 milliards). SAM ciblé : utilisateurs privacy/crypto-natifs/UE (~50M). Objectif 3 ans : 50 000 utilisateurs, ~4 500 payants.</p>
+      </div>
+      <div class="card">
+        <h3>Offre Enterprise (détails section 6)</h3>
+        <p>Startup / Business / Enterprise : prix fixe annuel + prix par siège, positionné au-dessus de Bitwarden grâce aux différenciateurs uniques (voir section « Offre Entreprise »).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap divider"></div>
+
+<!-- ══════════ DIFFERENCIATEURS ══════════ -->
+<section id="differenciateurs">
+  <div class="wrap">
+    <div class="kicker"><span class="num">8</span>POSITIONNEMENT CONCURRENTIEL</div>
+    <h2 class="sec-title">Ce qu'aucun concurrent historique ne propose.</h2>
+
+    <div class="tbl-wrap" style="margin-top:28px;">
+      <table class="tbl">
+        <tr><th>Critère</th><th>LastPass / 1Password / Bitwarden / Dashlane</th><th class="strong">VaultKeepR</th></tr>
+        <tr><td>Compte requis (email)</td><td><span class="cross">Oui</span></td><td class="strong"><span class="check">Non</span></td></tr>
+        <tr><td>Stockage du coffre</td><td><span class="cross">Serveurs centralisés propriétaires</span></td><td class="strong"><span class="check">IPFS décentralisé</span></td></tr>
+        <tr><td>Récupération de compte</td><td><span class="cross">Email / support client</span></td><td class="strong"><span class="check">Shamir 3-sur-5, on-chain, sans tiers</span></td></tr>
+        <tr><td>Héritage numérique auto-souverain</td><td><span class="cross">Absent</span></td><td class="strong"><span class="check">Oui, Dead Man's Switch on-chain</span></td></tr>
+        <tr><td>Cœur cryptographique open-source</td><td><span class="cross">Fermé ou partiel</span></td><td class="strong"><span class="check">MIT, package public @vaultkeepr/core</span></td></tr>
+        <tr><td>Seed phrases + passkeys + comptes crypto dans le même coffre</td><td><span class="cross">Non</span></td><td class="strong"><span class="check">Oui</span></td></tr>
+        <tr><td>Paiement anonyme (crypto)</td><td><span class="cross">Non</span></td><td class="strong"><span class="check">Oui (BTC/ETH/SOL/USDC)</span></td></tr>
+        <tr><td>Traceurs / cookies analytics</td><td><span class="cross">Souvent présents</span></td><td class="strong"><span class="check">Aucun tracker tiers, analytics auto-hébergées, marketing uniquement</span></td></tr>
+      </table>
+    </div>
+
+    <h3 style="margin-top:36px; font-size:17px;">Failles documentées chez les acteurs historiques (sources externes, 2024–2026)</h3>
+    <p class="sec-sub" style="margin-top:8px;">VaultKeepR n'invente pas un problème marketing : la recherche académique et la presse spécialisée documentent chaque année des angles morts chez les leaders du marché. Voici ce que ces travaux montrent, et comment l'architecture de VaultKeepR y répond structurellement.</p>
+
+    <div class="grid g3" style="margin-top:20px;">
+      <div class="card">
+        <span class="tag">Étude ETH Zurich · fév. 2026</span>
+        <h3>Le « zero-knowledge » ne résiste pas à un serveur hostile</h3>
+        <p>L'étude « Zero Knowledge (About) Encryption » (Scarlata, Torrisi, Backendal, Paterson, USENIX Security 2026) documente <strong>25 attaques</strong> contre Bitwarden, LastPass et Dashlane (+ des failles chez 1Password) dans un modèle où le serveur est malveillant : récupération de compte, coffres partagés, clés non authentifiées, formats de chiffrement obsolètes encore supportés.</p>
+        <p class="note" style="margin-top:8px;">VaultKeepR : il n'existe pas de serveur central de coffres capable de jouer ce rôle malveillant. Le stockage vit sur IPFS, et le threat model documenté part déjà de l'hypothèse d'un stockage non fiable.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Historique de breaches · 2011–2026</span>
+        <h3>Les breaches centralisés se répètent</h3>
+        <p>LastPass : incidents en 2011, 2015, 2021, puis la fuite de 2022 (33M coffres, sanction ICO en nov. 2025, class action réglée pour 24,5M$), et une attaque de supply chain en juin 2026 (fuite Klue). 1Password a aussi été touché par la brèche du support client Okta en 2023.</p>
+        <p class="note" style="margin-top:8px;">VaultKeepR : sans base de données centrale de coffres, il n'y a pas de « gros lot » à exfiltrer en un seul piratage. Chaque coffre vit sur IPFS, adressé uniquement par une correspondance compte → CID.</p>
+      </div>
+      <div class="card">
+        <span class="tag">DEF CON 33 · août 2025</span>
+        <h3>Clickjacking d'extensions en un clic</h3>
+        <p>Le chercheur Marek Tóth a démontré une technique de « DOM-based extension clickjacking » touchant 1Password, Bitwarden, LastPass, Dashlane, NordPass et Enpass, permettant l'exfiltration de données en un seul clic. Des correctifs restaient incomplets plusieurs mois après la divulgation (LastPass, nov. 2025).</p>
+        <p class="note" style="margin-top:8px;">VaultKeepR : CSP durcie (<span class="mono">frame-src 'none'</span>, <span class="mono">object-src 'none'</span>), surface d'auto-remplissage réduite, et déverrouillage biométrique PRF qui élimine la saisie répétée du mot de passe maître dans l'UI de l'extension.</p>
+      </div>
+      <div class="card">
+        <span class="tag">USENIX Security 2025</span>
+        <h3>Le phishing du mot de passe maître fonctionne</h3>
+        <p>Une simulation de phishing sur 29 809 participants (Anliker, Lain, Čapkun) a montré que <strong>31,25 %</strong> des utilisateurs testés de 4 gestionnaires tiers ont saisi leur mot de passe maître dans une fausse interface d'extension.</p>
+        <p class="note" style="margin-top:8px;">VaultKeepR : le déverrouillage biométrique PRF (Face ID / Touch ID) supprime l'habitude de taper un mot de passe maître au quotidien, avec moins d'occasions de se faire piéger par une fausse invite.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Fast Company / The Register · 2024–2026</span>
+        <h3>Hausses de prix opaques et recul sur l'open-source</h3>
+        <p>Bitwarden a doublé le prix de son abonnement Premium (10$ → 20$/an, fév. 2026), annoncé dans un article de blog sur les fonctionnalités plutôt que clairement communiqué ; a retiré puis restauré la mention « Always free » sous pression médiatique (mai 2026) ; et a introduit une dépendance SDK propriétaire en oct. 2024, perçue comme un recul sur ses principes open-source. LastPass avait doublé son prix Premium en 2017 sans nouvelle fonctionnalité. 1Password a supprimé le stockage local seul dans sa version 8, forçant la dépendance au cloud.</p>
+        <p class="note" style="margin-top:8px;">VaultKeepR : cœur cryptographique MIT public et vérifiable (mirroir GitHub sans fuite), export du coffre possible à tout moment sans verrouillage propriétaire, changelog public bilingue à chaque version, tarif Premium délibérément positionné sous les leaders historiques.</p>
+      </div>
+      <div class="card">
+        <span class="tag">CHI 2024 (Hutchinson et al.)</span>
+        <h3>Les contrôles de fuites sont incohérents</h3>
+        <p>Une étude sur 14 gestionnaires de mots de passe (dont LastPass, Bitwarden, 1Password) a montré qu'aucun ne détectait la totalité des mots de passe compromis connus, avec des rapports parfois incomplets donnant un faux sentiment de sécurité.</p>
+        <p class="note" style="margin-top:8px;">VaultKeepR : vérification HIBP par k-anonymat + Password Health, exécutée entièrement on-device depuis la v1.8.3, sans dépendance à un serveur tiers pour ce contrôle.</p>
+      </div>
+    </div>
+    <p class="note" style="margin-top:16px;">Sources : Scarlata et al., « Zero Knowledge (About) Encryption », USENIX Security 2026 · Fábrega et al., USENIX Security 2024 · Anliker, Lain, Čapkun, USENIX Security 2025 · Hutchinson et al., CHI EA 2024 · Marek Tóth, DEF CON 33 (août 2025) · ETH Zurich News (16 fév. 2026) · TechRadar (22 août 2025) · Fast Company (1 fév. et 15 mai 2026) · The Register (24 oct. 2024) · Wikipedia (« LastPass », « Bitwarden », « 1Password », « Password manager », consultés le 19 août 2026).</p>
+  </div>
+</section>
+
+<div class="wrap divider"></div>
+
+<!-- ══════════ MATURITE / QUALITE ══════════ -->
+<section id="maturite">
+  <div class="wrap">
+    <div class="kicker"><span class="num">9</span>MATURITÉ &amp; QUALITÉ D'INGÉNIERIE</div>
+    <h2 class="sec-title">Une base de code testée, outillée et déjà en production.</h2>
+
+    <div class="grid g4" style="margin-top:28px;">
+      <div class="card"><h3>2000+ tests</h3><p>Extension : 1529/1529 (105 fichiers) · Core : 496 · Contrats : 52 tests Foundry, plus premium/recovery/sync/ipfs/i18n/logger. 0 échec, 0 erreur TypeScript.</p></div>
+      <div class="card"><h3>CI/CD complet</h3><p>GitHub Actions : build web + extension, tests unitaires, E2E Playwright (Chromium), Dependabot automatisé.</p></div>
+      <div class="card"><h3>SBOM à chaque release</h3><p>Génération CycloneDX (bom-android.json, bom-extension.json, bom-ios.json) pour la transparence de la chaîne d'approvisionnement logicielle.</p></div>
+      <div class="card"><h3>Accessibilité &amp; performance</h3><p>Audit a11y automatisé (axe-core) et budget de performance vérifié à chaque build (npm run perf:check).</p></div>
+      <div class="card"><h3>Bug bounty formel</h3><p>Programme de divulgation responsable avec safe harbor, page dédiée et API de soumission.</p></div>
+      <div class="card"><h3>Threat model documenté</h3><p>Analyse STRIDE complète, hypothèses explicites, limites connues (post-quantique en roadmap).</p></div>
+      <div class="card"><h3>Audit externe</h3><p>Audit tiers planifié (cure53 / Trail of Bits / NCC Group envisagés). Durcissement interne déjà réalisé et documenté (23+ tickets résolus).</p></div>
+      <div class="card"><h3>Croissance rapide</h3><p>Lancement mars 2026, stabilité production atteinte en 4 mois, sorties simultanées CWS / AMO / App Store / Google Play.</p></div>
+      <div class="card"><h3>Mirroir open-source public</h3><p><span class="mono">github.com/VaultKeepR/vaultkeepr-public</span> : 16 packages (Enterprise exclu) + 3 contrats Solidity + README bilingue EN/FR + SECURITY.md, 0 commentaire interne, 0 artefact interne, 0 fuite.</p></div>
+      <div class="card"><h3>Nettoyage &amp; hygiène de code</h3><p>1271 fichiers nettoyés de leurs commentaires (AST Babel), analyse de code mort automatisée (<span class="mono">knip.json</span>) calibrée pour le monorepo.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap divider"></div>
+
+<!-- ══════════ LEGAL ══════════ -->
+<section id="legal">
+  <div class="wrap">
+    <div class="kicker"><span class="num">10</span>LÉGAL &amp; CONFORMITÉ</div>
+    <h2 class="sec-title">Une posture réglementaire proactive.</h2>
+    <div class="grid g3" style="margin-top:28px;">
+      <div class="card"><h3>Licence MIT</h3><p>Cœur cryptographique et packages applicatifs sous licence MIT, auditable par quiconque. Le package Enterprise reste privé (UNLICENSED).</p></div>
+      <div class="card"><h3>Déclarations déposées</h3><p>Déclaration chiffrement ANSSI (3 documents) et export control BIS (US) déposées ; classification ECCN 5D992.c, licence d'exception ENC.</p></div>
+      <div class="card"><h3>Analytics respectueux de la vie privée</h3><p>Umami auto-hébergé et sans cookies utilisé uniquement sur le site marketing (statistiques de fréquentation agrégées), jamais dans l'application ou l'extension. Aucun tracker tiers, aucune bannière cookies nécessaire.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ FOOTER / CTA ══════════ -->
+<footer>
+  <div class="wrap">
+    <div class="cta-row" style="margin-top:0;">
+      <a class="btn btn-primary" href="https://vaultkeepr.xyz" target="_blank" rel="noopener">Visiter vaultkeepr.xyz</a>
+      <a class="btn btn-ghost" href="https://vaultkeepr.xyz/security" target="_blank" rel="noopener">Documentation sécurité</a>
+    </div>
+    <div class="foot-grid" style="margin-top:36px;">
+      <div class="brand-mark">
+        <svg class="logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect width="64" height="64" rx="14" fill="url(#g1)"/>
+          <path d="M32 12L16 20v12c0 10 7 18 16 22 9-4 16-12 16-22V20L32 12z" stroke="white" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+          <circle cx="32" cy="30" r="5" stroke="white" stroke-width="2.5" fill="none"/>
+          <path d="M32 35v8" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name">VaultKeep<span>R</span></span>
+      </div>
+      <div class="site">vaultkeepr.xyz</div>
+    </div>
+    <p class="legal">Document de présentation généré à partir d'un scan technique complet du dépôt VaultKeepR (packages, apps, contrats, changelog officiel, documentation interne). Versions plateformes vérifiées contre CHANGELOG.md v1.8.3 (13 août 2026). La section Enterprise reflète l'état de la branche de développement <span class="mono">enterprise</span>, non encore fusionnée en production, à valider avant toute diffusion officielle. © VaultKeepR · Licence MIT (cœur cryptographique).</p>
+  </div>
+</footer>
+
+</body>
+</html>

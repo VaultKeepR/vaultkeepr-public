@@ -1,0 +1,160 @@
+---
+cover: gestionnaire-mots-de-passe-open-source-cover.png
+coverAlt: "VaultKeepR cover: Gestionnaire de mots de passe open source : lequel choisir en 2026 ?"
+slug: gestionnaire-mots-de-passe-open-source
+title: "Gestionnaire de mots de passe open source : le vrai tableau"
+description: "Que couvre réellement l'open source d'un gestionnaire de mots de passe ? Comparatif honnête : SDK public, auto-hébergement, chiffrement local, sans compte."
+date: 2026-11-11
+author: Justin Lacroix
+lang: fr
+modified: 2026-12-01
+tags: [open-source, sdk-open-source, password-manager, auto-hebergement, ipfs, securite]
+faq:
+  - question: Quel est le meilleur gestionnaire de mots de passe open source ?
+    answer: "Il n'y a pas de réponse unique : Bitwarden convient si vous voulez une solution complète avec sync intégrée, KeePassXC si vous préférez un fichier local que vous contrôlez, VaultKeepR si vous voulez du chiffrement local vérifiable et un stockage décentralisé sans serveur à opérer. Comparez selon vos besoins réels."
+  - question: KeePassXC permet-il de synchroniser entre appareils ?
+    answer: Non, pas nativement. KeePassXC gère un fichier .kdbx local et vous laisse choisir le mode de synchronisation vous-même : dossier partagé, cloud chiffré, clé USB. C'est de la liberté, mais aussi de la charge de travail.
+  - question: Bitwarden est-il open source ?
+    answer: Oui. Le code des clients et du serveur est publié sur GitHub. L'offre cloud officielle est en revanche hébergée sur l'infrastructure de l'entreprise, et c'est la version que la plupart des gens utilisent.
+  - question: Peut-on auto-héberger Bitwarden ?
+    answer: "Oui, le serveur Bitwarden est auto-hébergeable ; il existe aussi Vaultwarden, une implémentation communautaire légère. Mais vous restez avec un serveur à maintenir : mises à jour, sauvegardes, disponibilité."
+  - question: VaultKeepR est-il open source ?
+    answer: "En partie. Le SDK et les contrats Solidity sont publiés sous licence MIT sur github.com/VaultKeepR/vaultkeepr-public. Les applications ne le sont pas, et il n'y a pas encore d'audit indépendant."
+  - question: Quelle différence entre « open source » et « auditable » ?
+    answer: Open source signifie que le code est lisible. Auditable signifie qu'une personne indépendante l'a effectivement relu. Un projet peut être l'un sans l'autre.
+  - question: Comment migrer vers un nouveau gestionnaire de mots de passe ?
+    answer: Par export CSV depuis votre gestionnaire actuel, puis import dans le nouveau. Le CSV est un format standard que presque tous les gestionnaires savent lire et écrire. Pensez à supprimer le fichier CSV en clair après l'import.
+---
+
+<!-- Cible SEO : gestionnaire de mots de passe open source — 170/mois, KD 0 (DataForSEO 11/11/2026) -->
+
+Un gestionnaire de mot de passe open source publie son code : vous pouvez vérifier comment vos clés sont dérivées et vos données chiffrées avant de lui confier votre vie numérique. Mais le terme « open source » recouvre des réalités très différentes, du fichier strictement hors ligne à l'infrastructure cloud hébergée chez un géant américain.
+
+« Open source » ne veut pas dire la même chose d'un gestionnaire de mots de passe à l'autre. Pour KeePassXC, c'est l'application entière. Pour Bitwarden, ce sont les clients et le serveur. Pour Proton Pass, ce sont les applications, pas l'infrastructure. Pour VaultKeepR, ce sont le SDK et les contrats de smart accounts : l'application elle-même n'est pas publiée. Cet article place les cinq produits côte à côte, avec ce que chaque licence garantit et ce qu'elle laisse de côté.
+
+Si vous cherchez d'abord une vue d'ensemble du produit, notre page [gestionnaire de mots de passe](/fr/gestionnaire-mots-de-passe) détaille le fonctionnement.
+
+## Ce que l'open source garantit, et ce qu'il ne garantit pas
+
+L'open source garantit une chose précise : le code que vous utilisez est auditable. Un chercheur, ou vous, peut lire comment les mots de passe sont chiffrés, stockés et synchronisés.
+
+Il ne garantit pas :
+
+1. Que la version que vous téléchargez correspond au code publié (sauf si les builds sont reproductibles et vérifiés).
+2. Que l'infrastructure qui héberge votre coffre est libre : un client open source peut très bien envoyer vos données vers un cloud propriétaire.
+3. Que le projet est audité : publié ne veut pas dire relu.
+
+L'open source est une condition nécessaire pour vérifier des promesses de confidentialité, pas un gage de sécurité en soi. Gardez ce cadre en tête pendant le panorama.
+
+## Tableau comparatif des gestionnaires open source en 2026
+
+| Gestionnaire | Licence du code | Hébergement des données | Multi-appareils natif | Compte email requis | Chiffrement |
+|---|---|---|---|---|---|
+| Bitwarden | GPL-3.0 (clients), AGPL-3.0 (serveur) | Cloud Microsoft Azure, ou auto-hébergé | Oui | Oui | AES-256, dérivation PBKDF2-SHA256 ou Argon2id |
+| Vaultwarden | AGPL-3.0 (serveur) | Auto-hébergé uniquement | Oui, avec les applications Bitwarden | Oui, sur votre serveur | Celui des clients Bitwarden |
+| KeePassXC | GPL | Fichier local `.kdbx` | Non, synchronisation manuelle | Non | AES-256 ou ChaCha20, dérivation Argon2 |
+| Proton Pass | GPL-3.0 (applications), serveurs fermés | Cloud Proton, en Suisse | Oui | Oui, compte Proton | AES-256-GCM, de bout en bout |
+| VaultKeepR | MIT (SDK et contrats) ; applications non publiques | IPFS, ou node sur votre réseau local | Oui, via IPFS | Non | Argon2id et XChaCha20-Poly1305 |
+
+Les licences, algorithmes et hébergements sont ceux publiés par chaque projet à la date du 23 novembre 2026. La ligne la plus lourde de conséquences au quotidien est « Compte email requis » : elle décide de ce que le fournisseur sait de vous.
+
+## Ce que VaultKeepR publie, et ce qu'il ne publie pas
+
+VaultKeepR n'est pas un gestionnaire « open source » au sens de KeePassXC ou de Vaultwarden. Ce qui est public, sous licence MIT, est le dépôt [`VaultKeepR/vaultkeepr-public`](https://github.com/VaultKeepR/vaultkeepr-public) : le SDK et les contrats Solidity. Vous pouvez y lire le code de la couche cryptographique et des smart accounts. Les applications (extension Chrome, iOS, Android) ne sont pas dans ce dépôt, et il n'existe pas d'audit indépendant à ce jour.
+
+Ce que cela vous permet : vérifier comment la clé est dérivée et comment le chiffrement est appliqué. Ce que cela ne vous permet pas : vérifier que l'application que vous installez correspond au code que vous avez lu.
+
+## Panorama honnête des options open source
+
+### Bitwarden
+
+Le code des clients et du serveur est sur GitHub ([github.com/bitwarden](https://github.com/bitwarden)). Chiffrement côté client, synchronisation intégrée, extensions navigateur et applications mobiles complètes. C'est l'option la plus aboutie si vous voulez tout inclus.
+
+Les limites, d'après leur propre documentation ([bitwarden.com/help](https://bitwarden.com/help/)) : l'offre cloud officielle tourne sur une infrastructure centralisée (Microsoft Azure), et la plupart des utilisateurs choisissent cette version hébergée plutôt que l'auto-hébergement. Vos coffres chiffrés sont donc regroupés chez un hébergeur unique, avec un compte email requis.
+
+### Vaultwarden
+
+Vaultwarden est une implémentation alternative du serveur Bitwarden, écrite en Rust et publiée sous licence AGPL-3.0 ([github.com/dani-garcia/vaultwarden](https://github.com/dani-garcia/vaultwarden)). Elle reste compatible avec les applications Bitwarden officielles, et le projet la destine aux installations auto-hébergées où le service officiel, plus gourmand en ressources, ne convient pas.
+
+La limite : c'est un projet communautaire non officiel, et vous devenez l'exploitant. Certificat TLS, mises à jour, sauvegardes de la base et disponibilité sont à votre charge, et le coffre web exige HTTPS, donc un reverse proxy. Le comparatif complet est dans [Bitwarden vs Vaultwarden](/blog/bitwarden-vs-vaultwarden-comparatif).
+
+### KeePass / KeePassXC
+
+KeePassXC ([keepassxc.org](https://keepassxc.org)) est un gestionnaire de bureau libre sous licence GPL. Vos mots de passe vivent dans un fichier `.kdbx` local, chiffré avec AES ou ChaCha20. C'est le maximum de contrôle : pas de compte, pas de serveur, pas de fuite possible vers un cloud.
+
+La limite est la contrepartie directe : pas de synchronisation native entre appareils. Vous choisissez et maintenez vous-même le mode de sync (dossier partagé, cloud, clé USB), et pas d'application mobile officielle (il faut se tourner vers les clients communautaires comme KeePassDX).
+
+### Proton Pass
+
+Proton publie les applications Pass sous licence libre ([github.com/ProtonPass](https://github.com/ProtonPass)), et l'audit de leur apps est documenté sur [proton.me](https://proton.me/pass). Chiffrement de bout en bout, remplissage web solide, alias intégrés.
+
+La limite, assumée chez Proton : les applications sont ouvertes, pas l'infrastructure serveur. Vous pouvez lire le client, pas ce qui tourne côté stockage. Et un compte email est nécessaire.
+
+### VaultKeepR
+
+Notre pari : garder l'auditabilité sur ce qui compte le plus, le chiffrement, et supprimer le serveur de confiance. Le SDK et les contrats sont MIT et publics ([github.com/VaultKeepR/vaultkeepr-public](https://github.com/VaultKeepR/vaultkeepr-public)) : Argon2id (t=3, m=64 MiB, p=4), XChaCha20-Poly1305, commitment HMAC-SHA256 contre la substitution de coffre.
+
+Ce que ce choix ne fait pas : pas de coffre partagé ni de gestion d'équipe à ce jour, et un écosystème d'extensions plus jeune que celui de Bitwarden. Extension Chrome, iOS et Android sont disponibles.
+
+## Critères de choix pour trancher
+
+Posez-vous ces questions dans l'ordre :
+
+| Critère | Question |
+|---|---|
+| Code vérifiable | Le chiffrement est-il lisible ? (Oui pour tout le code chez KeePassXC ; en partie pour Bitwarden, Proton Pass et VaultKeepR, voir ci-dessus) |
+| Lieu du stockage | Cloud centralisé, serveur à vous, fichier local, ou réseau pair à pair ? |
+| Compte email | Obligatoire (Bitwarden, Vaultwarden, Proton) ou non (KeePassXC, VaultKeepR) |
+| Charge d'exploitation | Qui gère mises à jour et disponibilité : l'éditeur, vous, ou personne ? |
+| Sortie de secours | Pouvez-vous exporter et partir quand vous voulez ? |
+
+La ligne « charge d'exploitation » est celle qu'on sous-estime le plus. Un serveur auto-hébergé, c'est des mises à jour de sécurité, des sauvegardes et des indisponibilités à gérer. C'est là que la suite de cet article devient pertinente.
+
+## Quand choisir un SDK ouvert plutôt qu'un client 100 % open source
+
+Choisissez un client entièrement ouvert (KeePassXC, ou Bitwarden avec Vaultwarden) si vous voulez pouvoir compiler vous-même ce que vous exécutez. C'est la position la plus vérifiable.
+
+Un SDK et des contrats ouverts conviennent si votre exigence porte sur la cryptographie et sur l'absence de serveur de confiance : vous lisez comment la clé est dérivée, et le stockage ne reçoit que du texte chiffré. En échange, vous faites confiance à l'éditeur pour l'application elle-même.
+
+Aucun des deux choix n'est faux. Le second suppose simplement de le savoir.
+
+## L'option node perso : auto-héberger sans serveur à opérer
+
+VaultKeepR propose trois modes de synchronisation multi-appareils :
+
+1. **Sync managée** (le défaut) : votre coffre chiffré est publié sur IPFS, le pointeur suit automatiquement.
+2. **Node IPFS perso** : vous exécutez votre propre node de stockage.
+3. **Export `.vkvault` chiffré** : transfert manuel de fichier, sans aucun réseau.
+
+Le mode node perso mérite une explication, car il change le sens du mot auto-hébergement. Vous exécutez le node open source ([github.com/VaultKeepR/vaultkeepr-node](https://github.com/VaultKeepR/vaultkeepr-node), v0.1.0) configuré via `vaultkeepr-node.json` :
+
+```json
+{
+  "rpcUrl": "http://192.168.1.20:5001",
+  "token": "votre-token-rpc",
+  "gatewayUrl": "http://192.168.1.20:8080"
+}
+```
+
+Ce que ce node fait :
+
+- Il stocke vos coffres chiffrés et sert la sync P2P IPFS/IPNS entre vos appareils.
+- Il se bind sur votre LAN, accessible uniquement chez vous.
+- Le token RPC est obligatoire, donc personne ne pilote le node à distance sans lui.
+- Si votre node est indisponible, un fallback via passerelle publique relance la sync : vous ne perdez pas l'accès.
+
+La différence avec l'auto-hébergement classique : vous hébergez le stockage ET le pointeur de vos données, mais il n'y a pas de service applicatif à opérer. Pas de base de données, pas de gestion de comptes, pas de mises à jour de sécurité applicatives à suivre : le node expose des blocs chiffrés que vous seul pouvez déchiffrer. Pour un pas à pas concret, suivez le [guide Raspberry Pi](/blog/gestionnaire-auto-heberge-raspberry-pi) et le [comparatif des gestionnaires auto-hébergés](/blog/meilleur-gestionnaire-auto-heberge) ; pour la théorie du choix de licence, notre [analyse open source vs closed source](/blog/open-source-vs-closed-source-security). Notre page [auto-hébergement](/fr/auto-heberge) détaille l'installation.
+
+## Migrer depuis votre gestionnaire actuel
+
+La migration entre gestionnaires repose sur un format commun : le CSV. Presque tous les gestionnaires, y compris les propriétaires, proposent un export CSV de vos identifiants (URL, utilisateur, mot de passe, notes).
+
+La marche à suivre :
+
+1. Exportez depuis votre gestionnaire actuel (dans ses réglages, section export/import).
+2. Importez le CSV dans votre nouveau gestionnaire.
+3. **Supprimez immédiatement le fichier CSV** : il contient vos mots de passe en clair sur le disque.
+
+Le CSV a des limites connues : il n'emporte en général ni pièces jointes ni dossiers hiérarchiques complexes. Pour les documents, un transfert manuel reste nécessaire. C'est le prix du format standard, et c'est un prix raisonnable pour ne pas être enfermé chez un éditeur.
+
+Le fond du sujet : choisissez selon ce que vous voulez faire vérifier. Bitwarden si vous voulez l'intégralité clé en main sur un cloud géré. KeePassXC si le fichier local vous suffit. VaultKeepR si vous voulez un chiffrement lisible et un stockage qui ne dépend d'aucune infrastructure à maintenir. Les trois sont des choix cohérents ; le vôtre dépend de qui, de quoi et où vous acceptez de dépendre.

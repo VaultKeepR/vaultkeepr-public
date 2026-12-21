@@ -26,6 +26,7 @@ import {
 "./contract";
 import { computeHeartbeatStatus } from "./heartbeat";
 import { validateBeneficiaryList } from "./beneficiary";
+import { isValidEnvelopeCid } from "./arm";
 
 import { logger } from "@vaultkeepr/logger";
 
@@ -94,13 +95,17 @@ ipfs: IpfsAdapter)
     params.beneficiaries,
     params.masterKey,
     params.vaultCid,
-    smartAccount.address
+    smartAccount.address,
+    params.vaultSecretKey
   );
   const envelopeHash = hashEnvelopeBundle(bundle);
 
 
   const bundleJson = JSON.stringify(bundle);
   const envelopeCid = await ipfs.upload(bundleJson);
+  if (!isValidEnvelopeCid(envelopeCid)) {
+    throw new Error("Envelope upload did not return a usable CID");
+  }
   logger.debug(`[Legacy] Enveloppe uploadee sur IPFS : ${envelopeCid}`);
 
 
@@ -110,7 +115,8 @@ ipfs: IpfsAdapter)
     envelopeCid,
     delaySeconds,
     gracePeriodSeconds,
-    beneficiaryAddresses
+    beneficiaryAddresses,
+    { strict: true },
   );
 
   if (!txHash) {
@@ -128,6 +134,8 @@ export interface ClaimLegacyResult {
   masterKey: string;
 
   vaultCid: string;
+
+  vaultSecretKey?: string;
 
   txHash: string;
 }
@@ -184,6 +192,7 @@ ipfs: IpfsAdapter)
   return {
     masterKey: payload.masterKey,
     vaultCid: payload.vaultCid,
+    ...(payload.vaultSecretKey ? { vaultSecretKey: payload.vaultSecretKey } : {}),
     txHash
   };
 }

@@ -126,7 +126,7 @@ async function resolveIpnsFromGateway(base: string, name: string): Promise<strin
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timeoutId = controller ? setTimeout(() => controller.abort(), IPNS_GATEWAY_TIMEOUT_MS) : null;
   try {
-    const res = await fetch(`${base}/${name}`, { signal: controller?.signal });
+    const res = await fetch(`${base.replace(/\/$/, "")}/${encodeURIComponent(name)}`, { signal: controller?.signal });
     if (!res.ok) throw new Error(`ipns-resolve-failed`);
     // gateway followed a redirect to /ipfs/<cid> (res.url can be empty on some runtimes)
     const fromUrl = res.url ? cidFromIpfsPath(new URL(res.url).pathname) : null;

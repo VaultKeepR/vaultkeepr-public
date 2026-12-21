@@ -20,11 +20,11 @@ This policy covers the open-source packages and Solidity contracts in this repos
 `packages/wallet-messages`, `packages/smart-account`, `packages/cloud`,
 `packages/alias`, `packages/logger`, `packages/i18n`, `packages/ui`, `packages/sentry`,
 `packages/legacy`, `packages/ocr-native`, `packages/cli`, `packages/agent-cli`,
-`packages/agent-http`, `packages/mcp-agent`, the browser extension and the mobile apps
-under `apps/`, and `contracts/`.
+`packages/agent-http`, `packages/mcp-agent`, the browser extension, the mobile apps and
+the web app under `apps/`, and `contracts/`.
 
-The web app, the backend API and the enterprise server are in a private repository and
-are **out of scope** for this public policy.
+The hosted backend API and the enterprise server are in a private repository and are
+**out of scope** for this public policy.
 
 ## Response
 
@@ -131,8 +131,8 @@ repository. The browser extension and the iOS and Android app sources also live
 in this repository under `apps/`, and they are covered by the Scope section
 above. Their binaries (APK, IPA and extension archives) are not attached to
 releases here: clients are distributed through the stores and their own release
-channels. The hosted web app, the backend API and the enterprise server are in a
-private repository.
+channels. The web app source is in `apps/web`; the hosted deployment, backend API and
+enterprise server are in a private repository.
 
 ### Verify the SDK build provenance
 

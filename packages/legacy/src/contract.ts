@@ -163,42 +163,73 @@ interface SmartAccountClient {
     }) => Promise<`0x${string}`>;
     waitForUserOperationReceipt: (params: {
       hash: `0x${string}`;
-    }) => Promise<{receipt: {transactionHash: `0x${string}`;};}>;
+    }) => Promise<{success?: boolean; receipt: {transactionHash: `0x${string}`;};}>;
   };
   address: Address;
 }
 
 
 
+export interface LegacySendOptions {
+  /** Throw instead of returning null when the contract is not configured or the call is refused. */
+  strict?: boolean;
+  /** Keep the submitted hash when the receipt wait fails, because the transaction may still be included. */
+  keepSubmittedHashOnReceiptError?: boolean;
+}
+
 async function sendGaslessCall(
 smartAccount: SmartAccountClient,
-calldata: `0x${string}`)
+calldata: `0x${string}`,
+options: LegacySendOptions = {})
 : Promise<`0x${string}` | null> {
   if (!isLegacyContractConfigured()) {
     logger.warn("[Legacy] Contrat non configure, skip");
+    if (options.strict) throw new Error("legacyErrorContractNotConfigured");
     return null;
   }
   try {
     const userOpHash = await smartAccount.client.sendUserOperation({
       calls: [{ to: getLegacyContractAddress(), data: calldata, value: 0n }]
     });
-    const receipt = await smartAccount.client.waitForUserOperationReceipt({
-      hash: userOpHash
-    });
-    return receipt.receipt.transactionHash;
+    let receipt;
+    try {
+      receipt = await smartAccount.client.waitForUserOperationReceipt({
+        hash: userOpHash
+      });
+    } catch (error) {
+      if (options.keepSubmittedHashOnReceiptError) {
+        logger.warn("[Legacy] Receipt wait failed; keeping the submitted UserOperation hash");
+        return userOpHash;
+      }
+      throw error;
+    }
+    // viem still resolves when the outer transaction succeeded but the inner call reverted: success is false.
+    if (receipt.success === false) {
+      logger.error("[Legacy] UserOperation reverted on-chain");
+      if (options.strict) throw new Error("legacyErrorActivation");
+      return null;
+    }
+    const txHash = receipt.receipt?.transactionHash;
+    if (!txHash) {
+      logger.error("[Legacy] UserOperation receipt has no transaction hash");
+      if (options.strict) throw new Error("legacyErrorActivation");
+      return null;
+    }
+    return txHash;
   } catch (error: any) {
     const msg: string = error?.message || String(error);
 
-    if (
+    if (!options.strict && (
     msg.includes("0xb6da93a7") ||
     msg.includes("0x80cb55e2") ||
     msg.toLowerCase().includes("heartbeatcooldown") ||
-    msg.toLowerCase().includes("notactive"))
+    msg.toLowerCase().includes("notactive")))
     {
       logger.warn("[Legacy] HeartbeatCooldown/NotActive: skip silencieux.");
       return null;
     }
     logger.error("[Legacy] Erreur gasless call:", msg);
+    if (options.strict) throw new Error("legacyErrorActivation");
     return null;
   }
 }
@@ -210,7 +241,8 @@ smartAccount: SmartAccountClient,
 envelopeCid: string,
 delaySeconds: number,
 gracePeriodSeconds: number,
-beneficiaries: Address[])
+beneficiaries: Address[],
+options: LegacySendOptions = {})
 : Promise<`0x${string}` | null> {
   const data = encodeFunctionData({
     abi: LEGACY_ABI,
@@ -218,7 +250,7 @@ beneficiaries: Address[])
     args: [envelopeCid, BigInt(delaySeconds), BigInt(gracePeriodSeconds), beneficiaries]
   });
   logger.debug(`[Legacy] Register on-chain — ${beneficiaries.length} beneficiaires, delai ${delaySeconds}s`);
-  return sendGaslessCall(smartAccount, data);
+  return sendGaslessCall(smartAccount, data, options);
 }
 
 
@@ -236,7 +268,8 @@ smartAccount: SmartAccountClient)
 
 export async function claimLegacyOnChain(
 smartAccount: SmartAccountClient,
-ownerAddress: Address)
+ownerAddress: Address,
+options: LegacySendOptions = {})
 : Promise<`0x${string}` | null> {
   const data = encodeFunctionData({
     abi: LEGACY_ABI,
@@ -244,7 +277,7 @@ ownerAddress: Address)
     args: [ownerAddress]
   });
   logger.debug(`[Legacy] Claim heritage de ${ownerAddress}`);
-  return sendGaslessCall(smartAccount, data);
+  return sendGaslessCall(smartAccount, data, options);
 }
 
 

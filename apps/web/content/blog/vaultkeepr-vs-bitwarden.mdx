@@ -1,0 +1,166 @@
+---
+cover: vaultkeepr-vs-bitwarden-cover.png
+title: VaultKeepR vs Bitwarden — Architecture, Privacy and Pricing Compared
+description: "VaultKeepR vs Bitwarden compared on encryption, storage architecture, authentication, pricing and privacy. Which password manager puts you in control?"
+date: 2026-03-29
+author: Justin Lacroix
+tags: [comparison, bitwarden, privacy, password-manager]
+modified: 2026-12-14
+faq:
+  - question: Is VaultKeepR better than Bitwarden?
+    answer: VaultKeepR and Bitwarden take different approaches. Bitwarden is a mature open-source password manager with centralized cloud storage on Microsoft Azure. VaultKeepR uses decentralized IPFS storage, XChaCha20-Poly1305 encryption, and passkey unlock in the web app and extension (device biometrics on mobile) without requiring an email account. For users who want no central server and no email-based account, VaultKeepR may be a better fit.
+  - question: Can I migrate from Bitwarden to VaultKeepR?
+    answer: Yes. Export your Bitwarden vault as a CSV or JSON file from the web vault (Tools > Export Vault), then import it locally in VaultKeepR's Settings. The import is done entirely in your browser — no server ever sees your credentials.
+  - question: Does VaultKeepR use the same encryption as Bitwarden?
+    answer: No. Bitwarden uses AES-256-CBC with PBKDF2 or Argon2id. VaultKeepR uses XChaCha20-Poly1305 with Argon2id. XChaCha20 offers 192-bit nonces (vs AES-GCM's 96-bit), constant-time execution, and consistent performance without hardware acceleration.
+  - question: Is VaultKeepR open source like Bitwarden?
+    answer: Partly. VaultKeepR's core cryptography package (@vaultkeepr/core) is open source and auditable on GitHub; the server-side API is not open source.
+  - question: What is the difference between Bitwarden and Vaultwarden?
+    answer: Bitwarden is the official commercial product with cloud hosting. Vaultwarden is a lightweight self-hosted Rust implementation of the Bitwarden API. VaultKeepR is a separate project that eliminates centralized servers entirely using IPFS and a locally derived account identity.
+---
+
+# VaultKeepR vs Bitwarden — The Zero-Knowledge Alternative
+
+Bitwarden is one of the most popular open-source password managers — and for good reason. It's well-built, affordable, and transparent. But if privacy and true data ownership are your top priorities, the comparison with VaultKeepR reveals some fundamental architectural differences.
+
+This isn't about which product is "better." It's about understanding which **trust model** fits your needs.
+
+## Architecture: Where Does Your Vault Live?
+
+If you are considering hosting your own backend, read our in-depth [Bitwarden vs Vaultwarden architectural comparison](/blog/bitwarden-vs-vaultwarden) covering resource usage and Rust vs C# performance.
+
+This is the most fundamental difference between the two:
+
+| Aspect | Bitwarden | VaultKeepR |
+|--------|-----------|------------|
+| **Vault storage** | Bitwarden's cloud servers (Azure) | IPFS (decentralized network) |
+| **Server infrastructure** | Centralized (Microsoft Azure) | No central vault server |
+| **Self-hosting** | Available (complex setup) | No (Decentralized IPFS network) |
+| **Data persistence** | Depends on Bitwarden's uptime | Persists on IPFS as long as the vault is pinned, regardless of VaultKeepR's status |
+| **Single point of failure** | Yes (Bitwarden servers) | No |
+
+**Bitwarden** encrypts your vault client-side and stores the encrypted blob on their servers. This is a solid approach, but your data's availability depends on Bitwarden staying online and operational.
+
+**VaultKeepR** pushes your encrypted vault to IPFS — a peer-to-peer network where data is content-addressed and can be pinned by anyone. Even if VaultKeepR shut down, your vault would remain accessible on the network as long as at least one node keeps it pinned.
+
+When [evaluating alternatives to Bitwarden](/blog/bitwarden-alternative), the key architectural choice comes down to trust: centralized cloud, a server you host yourself, or local-first decentralized storage.
+
+## Encryption: How Are Your Passwords Protected?
+
+Both products use strong cryptography, but the approaches differ:
+
+| Feature | Bitwarden | VaultKeepR |
+|---------|-----------|------------|
+| **Cipher** | AES-256-CBC | XChaCha20-Poly1305 |
+| **KDF** | PBKDF2 (default) or Argon2id | Argon2id (always) |
+| **Authentication** | HMAC-SHA256 | Poly1305 (built into AEAD) |
+| **Nonce size** | 128-bit IV | 192-bit (XChaCha20) |
+| **Key binding** | Email + master password | Master password (Argon2id); on-device signature on mobile sync only |
+
+### Why XChaCha20-Poly1305?
+
+AES-256 is battle-tested and remains secure, but XChaCha20-Poly1305 offers advantages:
+
+- **Authenticated encryption by default** — Poly1305 provides authentication as part of the cipher, eliminating the need for a separate HMAC step
+- **192-bit nonces** — Virtually eliminates nonce collision risk, critical for long-lived keys
+- **Constant-time on all platforms** — No need for hardware AES-NI; performs consistently across devices
+- **ChaCha20-Poly1305 family** — used by WireGuard and Cloudflare, among others
+
+## Authentication: How Do You Prove It's You?
+
+To see how biometric passkeys replace vulnerable master secrets, read our [guide to passwordless password managers](/blog/passwordless-password-manager-guide).
+
+| Feature | Bitwarden | VaultKeepR |
+|---------|-----------|------------|
+| **Account type** | Email + master password | Locally derived account address (no email required) |
+| **2FA for login** | TOTP, FIDO2, email | Optional passkey on web and extension; device biometrics on mobile |
+| **Password reset** | Not possible for the master password (Bitwarden cannot recover it) | Not possible (by design) |
+| **Account recovery** | Emergency access (trusted contact) | Shamir Secret Sharing (3-of-5 threshold) |
+
+VaultKeepR's no-email design eliminates an entire class of attacks:
+
+- **No email to phish** - your identity is a key derived on your device
+- **No password database on the server** — There's no "master password hash" stored anywhere
+- **Cryptographic proof** - unlock and sync proofs are produced on your device without a shared secret
+
+## Privacy: What Does the Provider Know About You?
+
+This is where the philosophical difference becomes concrete:
+
+| Data point | Bitwarden | VaultKeepR |
+|------------|-----------|------------|
+| **Email address** | Required | Not required |
+| **IP address** | Logged by servers | Logged by IPFS gateways (same as any web request) |
+| **Vault structure** | Encrypted (not visible) | Encrypted (not visible) |
+| **Number of entries** | Potentially inferrable from blob size | Same (blob size) |
+| **When you sync** | Server timestamps | IPFS CID updates (pseudonymous) |
+| **Payment info** | If premium (Stripe) | If premium (Stripe) — identical |
+| **Account existence** | Known to Bitwarden | Only an account address → CID mapping |
+
+Bitwarden is transparent and privacy-respecting. But the fundamental difference is that VaultKeepR never needs your real identity. An account address is pseudonymous: it doesn't link to your name, email, or any personal information unless you choose to reveal it.
+
+## Pricing: Cost of Ownership
+
+| Plan | Bitwarden | VaultKeepR |
+|------|-----------|------------|
+| **Free** | Unlimited passwords and devices | Unlimited passwords |
+| **Premium** | $19.80/year | Premium — TOTP, email aliases, Shamir recovery, 1 GB cloud |
+| **Pro / Families** | Families: $47.88/year (up to 6 users) | Cloud Pro — 50 GB cloud, all Premium features |
+| **Ultimate** | — | Ultimate — unlimited* cloud, all features |
+| **Lifetime** | — | 299€ one-time, Ultimate for life, crypto-only |
+
+Bitwarden's free plan has no device or password limit. VaultKeepR's Premium, Cloud Pro, and Ultimate tiers add progressively more cloud storage and advanced features like Shamir recovery and email aliases.
+
+## Open Source: Transparency Comparison
+
+| Aspect | Bitwarden | VaultKeepR |
+|--------|-----------|------------|
+| **Client code** | Open source (GPL-3.0) | Core crypto open source (MIT) |
+| **Server code** | Open source (bitwarden/server) | API is proprietary |
+| **Crypto library** | Uses platform WebCrypto + libs | Dedicated `@vaultkeepr/core` package |
+| **Audit history** | Multiple third-party audits | Planned (not yet completed) |
+
+Bitwarden has a significant advantage in audit history. VaultKeepR's `@vaultkeepr/core` is fully auditable on GitHub, but formal third-party audits are on the roadmap.
+
+## When to Choose Each
+
+If you are actively seeking an [open-source Bitwarden alternative](/blog/bitwarden-alternative) that eliminates server hosting altogether, see our full comparison.
+
+### Choose Bitwarden if:
+- You need **team/family sharing** today
+- You prefer a product with **multiple completed audits**
+- You want **email-based account recovery**
+- You're not in the crypto/Web3 ecosystem
+
+### Choose VaultKeepR if:
+- You want **no central server** holding your vault
+- You prefer **passkey or master-password unlock** over email/password
+- You value **data persistence** independent of any company
+- You want **Shamir-based recovery** instead of trusting a contact with full access
+- You're comfortable with the **responsibility of true self-custody**
+
+## The Bottom Line
+
+Ready to test a decentralized vault? Follow our checklist on [how to export your Bitwarden vault safely](/blog/export-bitwarden-vault-before-switching) without leaving plaintext exposure.
+
+Bitwarden is an excellent, well-audited password manager. If you're happy trusting their infrastructure and want a mature ecosystem with team features, it's a great choice.
+
+VaultKeepR offers a **fundamentally different trust model**. Your vault lives on a decentralized network, your identity is a cryptographic key pair, and no company — including us — can access your data. It's a trade-off: more control means more responsibility.
+
+The question isn't "which is more secure?" Both use strong cryptography. The question is: **who do you want to trust with your vault's availability and your identity?**
+
+## Keep Reading
+
+- [What Is a Zero-Knowledge Password Manager?](/blog/what-is-zero-knowledge-encryption)
+- [Decentralized Sync with CRDT and IPFS](/blog/decentralized-sync-crdt-ipfs)
+- [VaultKeepR vs 1Password — Which Privacy Model Fits You?](/blog/vaultkeepr-vs-1password)
+- [VaultKeepR vs LastPass — Why Bitwarden Users Switch](/compare/lastpass)
+- [VaultKeepR vs Dashlane — Compared](/compare/dashlane)
+- [VaultKeepR vs NordPass — Compared](/compare/nordpass)
+- [Migrate from Bitwarden to VaultKeepR](/migrate/bitwarden)
+
+---
+
+**Want to try decentralized password management?** VaultKeepR is free to start, with no email and no account: create a vault and take control.
+
+[Get started →](https://vaultkeepr.xyz)

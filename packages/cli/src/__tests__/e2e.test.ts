@@ -25,6 +25,14 @@ import { captureIO, entry, fakeVault } from "./helpers";
  * command surface. It does NOT prove the real server accepts these requests
  * (no paired phone / account available on this box) — see README limits.
  */
+const CID_PREFIX = "bafybeieoqcf2kw4txmkjum5itiwmtv6h4vsi7gw7nefgav5joua4lxaf";
+const CID_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
+const CID_ZERO_TAIL = "aeimquy4";
+
+function syntheticCid(n: number): string {
+  return CID_PREFIX + CID_ALPHABET[n % 32] + CID_ZERO_TAIL[Math.floor(n / 32) % 8];
+}
+
 interface MockState {
   pairSession: { sessionId: string; expiresAt: number } | null;
   payload: PairPayload | null;
@@ -171,7 +179,7 @@ async function startMock(): Promise<{ server: Server; state: MockState; url: str
         }
         if (!body.signature) state.problems.push("upload: signature missing");
         state.uploads++;
-        const cid = `bafyE2E${state.uploads}`;
+        const cid = syntheticCid(state.uploads);
         state.blobs.set(cid, body.encryptedPayload);
         return json(res, 200, { cid });
       }
@@ -277,7 +285,7 @@ describe("CLI e2e against a local mock of the existing services", () => {
 
     // 4. The published blob is a normal vault payload: another client opens it.
     const identityLoaded = await loadIdentity(paths.identityPath);
-    const published = mock.state.blobs.get(`bafyE2E1`) ?? "";
+    const published = mock.state.blobs.get(syntheticCid(1)) ?? "";
     const opened = await openVaultPayload(published, identityLoaded!);
     const apiEntry = opened.vault.entries.find((item) => item.id !== "remote-1");
     expect(apiEntry?.title).toBe("OpenRouter");
@@ -288,7 +296,8 @@ describe("CLI e2e against a local mock of the existing services", () => {
     const statusIo = captureIO();
     expect(await runStatus({ configDir, io: statusIo, colors: false })).toBe(0);
     const statusText = statusIo.outText.join("");
-    expect(statusText).toContain("bafyE2E1");
+    const cid1 = syntheticCid(1);
+    expect(statusText).toContain(`${cid1.slice(0, 8)}…${cid1.slice(-6)}`);
     expect(statusText).toContain("up to date");
 
     // 6. A sync pass keeps everything consistent and publishes nothing new when clean.

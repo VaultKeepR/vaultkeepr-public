@@ -1,0 +1,78 @@
+---
+cover: synchronisation-decentralisee-crdt-ipfs-cover.png
+title: "Synchronisation Décentralisée : CRDT Automerge et IPFS"
+description: "Synchronisation décentralisée de VaultKeepR : identifiants chiffrés sur tous vos appareils sans serveur central, grâce aux CRDT Automerge et à IPFS."
+date: 2026-06-10
+modified: 2026-12-14
+author: Justin Lacroix
+lang: fr
+translationOf: decentralized-sync-crdt-ipfs
+tags: [crdt, automerge, ipfs, synchronisation, decentralise, account-abstraction]
+---
+
+# Synchronisation Décentralisée : Comment les CRDT Automerge et IPFS Propulsent VaultKeepR
+
+La plupart des gestionnaires de mots de passe synchronisent vos appareils en envoyant votre coffre-fort chiffré vers leurs serveurs cloud centralisés. Lorsque vous ajoutez un mot de passe sur votre téléphone, il transite par leur serveur, qui le pousse ensuite vers votre ordinateur.
+
+Bien que simple, ce modèle comporte des failles majeures :
+
+1. **Cibles Centralisées** : la base de données du fournisseur regroupe des millions de coffres chiffrés au même endroit, ce qui en fait une cible privilégiée pour les pirates.
+2. **Point de Défaillance Unique** : si les serveurs de l'entreprise tombent en panne, vous ne pouvez plus synchroniser vos appareils ni accéder à vos nouveaux identifiants.
+3. **Pertes de Données lors de Conflits** : si vous modifiez un mot de passe hors ligne sur votre téléphone et que vous éditez le même identifiant sur votre ordinateur, le serveur écrase généralement l'une des modifications, entraînant une perte de données.
+
+VaultKeepR remplace ce modèle par un moteur de synchronisation décentralisé et sans conflit. En combinant les **CRDT Automerge** avec **IPFS** et l'**Account Abstraction**, nous assurons la synchronisation de vos appareils sans aucun serveur centralisé, et sans exiger d'installer ou de gérer un signataire externe.
+
+## Les CRDT (Conflict-Free Replicated Data Types)
+
+Pour permettre la modification hors ligne et la synchronisation multi-appareils sans perte de données, VaultKeepR utilise **Automerge**, une bibliothèque implémentant les types de données répliquées sans conflit (CRDT).
+
+Plutôt que de traiter votre coffre-fort comme un simple fichier statique écrasé lors de chaque mise à jour, les CRDT considèrent votre coffre comme un historique chronologique de modifications (un document collaboratif).
+
+### Comment Automerge résout les conflits
+
+Lorsque vous modifiez votre coffre-fort sur deux appareils en même temps :
+
+- **Fusion au niveau des champs** : si vous modifiez un mot de passe sur votre téléphone et mettez à jour les notes de ce même compte sur votre ordinateur, Automerge fusionne automatiquement les deux modifications. Les systèmes traditionnels écraseraient l'intégralité de la fiche ; VaultKeepR conserve les deux éditions.
+- **Résolution déterministe** : si vous modifiez exactement le même champ (par exemple, le mot de passe avec deux valeurs différentes), Automerge résout le conflit de manière déterministe sur tous les appareils. Aucune donnée n'est supprimée : l'historique des modifications est préservé, vous permettant de consulter ou de restaurer des versions antérieures.
+- **Conçu pour le hors-ligne** : vous pouvez modifier vos identifiants dans l'avion, le métro ou en zone blanche. Dès que vous retrouvez une connexion, vos modifications locales fusionnent harmonieusement avec le réseau.
+
+## Stockage Décentralisé sur IPFS
+
+Une fois qu'Automerge a généré le journal binaire des modifications, celui-ci est compressé et chiffré localement avec l'algorithme **XChaCha20-Poly1305**. Ce fichier binaire chiffré est ensuite publié sur le réseau **IPFS** (InterPlanetary File System).
+
+IPFS est un réseau de stockage décentralisé en peer-to-peer où les fichiers sont récupérés grâce à leur identifiant de contenu unique (CID) et non par l'adresse d'un serveur physique.
+
+1. **Aucune Base de Données Centrale** : votre coffre-fort est fragmenté et distribué sur plusieurs nodes du réseau IPFS.
+2. **Adressage par le Contenu** : le CID de votre coffre chiffré change à chaque mise à jour. Cet adressage par le contenu empêche toute altération ou substitution malveillante de vos données.
+3. **Haute Disponibilité** : VaultKeepR utilise un système de secours multi-passerelles (`ipfs.vaultkeepr.xyz` et passerelles publiques) pour garantir que vos données soient toujours accessibles, même si certaines passerelles sont hors ligne.
+
+Contrairement aux [gestionnaires open source traditionnels](/blog/gestionnaire-mots-de-passe-open-source), qui synchronisent via un serveur centralisé et sa base de données, notre architecture repose sur IPFS et des CRDT.
+
+## La Chaîne de Sync : IPFS et un Pointeur Signé
+
+Comment votre téléphone obtient-il le CID du coffre-fort que votre ordinateur vient de mettre en ligne ?
+
+Les applications Web3 classiques exigent de connecter un signataire tiers, de signer une transaction et de payer des frais de réseau (gas) pour inscrire des données sur la blockchain. VaultKeepR évite cela pour la synchro quotidienne : le coffre chiffré vit sur IPFS et votre appareil authentifie la recherche du pointeur avec une signature de sa clé dérivée localement :
+
+- **Recherche de pointeur signée** : votre appareil signe un message avec la clé dérivée de votre mot de passe maître ou de votre clé secrète, et le service de synchronisation ne renvoie le CID courant de votre adresse de compte qu'après vérification de cette signature.
+- **Aucune transaction par modification** : la synchro ne demande ni transaction on-chain ni jeton. L'adresse de compte ERC-4337 est votre identifiant ; le compte on-chain n'est utilisé que pour l'héritage numérique, encore en développement.
+- **Fusion côté client** : les CRDT Automerge fusionnent localement les modifications concurrentes avant de republier le coffre chiffré.
+- **Confidentialité** : le service de synchronisation stocke le pointeur chiffré et des métadonnées de chiffrement, jamais les mots de passe en clair.
+
+## Comparatif des Modèles de Synchronisation
+
+| Fonctionnalité | Synchronisation Centralisée (1Password, Bitwarden) | Synchronisation Décentralisée (VaultKeepR) |
+|---|---|---|
+| **Lieu de stockage** | Serveurs Cloud d'Entreprise | Réseau P2P IPFS |
+| **Résolution des conflits** | Écrasement côté serveur (le dernier arrivé l'emporte) | Fusion locale par CRDT Automerge (au niveau du champ) |
+| **Modifications hors ligne** | Peuvent créer des conflits ou bloquer la synchronisation | Fusionnent sans conflit dès le retour en ligne |
+| **Garantie d'intégrité** | Dépendante de l'état de la base de données serveur | CID vérifié cryptographiquement et pointeur de synchro signé |
+| **Signataire externe requis** | Non | Non |
+
+## Conclusion
+
+En associant les CRDT Automerge, le stockage décentralisé IPFS et la recherche de pointeur signée, VaultKeepR propose un moteur de synchronisation avec la commodité du cloud, la confidentialité du stockage local et une immunité totale contre les conflits de données.
+
+---
+
+Faites l'expérience d'une synchronisation décentralisée et sans serveur dès aujourd'hui. [Téléchargez VaultKeepR](https://vaultkeepr.xyz) sur tous vos appareils.

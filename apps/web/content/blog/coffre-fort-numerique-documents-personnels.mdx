@@ -1,0 +1,103 @@
+---
+cover: coffre-fort-numerique-documents-personnels-cover.png
+coverAlt: "VaultKeepR cover: Un coffre-fort numérique pour vos documents personnels"
+slug: coffre-fort-numerique-documents-personnels
+title: "Un coffre-fort numérique pour vos documents personnels"
+description: "CNI, passeport, RIB, contrats, bulletins de paie : un coffre-fort numérique qui chiffre vos documents sur votre appareil avant tout envoi, avec scan NFC des pièces d'identité et accès depuis tous vos appareils."
+date: 2026-11-11
+author: Justin Lacroix
+lang: fr
+tags: [coffre-fort, documents, chiffrement, nfc, freelance]
+faq:
+  - question: Où stocker ses documents personnels en toute sécurité ?
+    answer: Dans un coffre-fort qui chiffre sur votre appareil avant tout envoi. Un drive cloud classique peut lire vos documents si la loi l'exige ; un coffre-fort local avec chiffrement sur l'appareil ne le permet pas, car seul le texte chiffré part sur le réseau.
+  - question: Quels documents mettre dans un coffre-fort numérique ?
+    answer: Les pièces d'identité (CNI, passeport, permis), le RIB, les contrats de travail, les bulletins de paie, les baux, les factures importantes et les justificatifs de domicile. Ce sont les documents qu'on vous demande souvent et dont la fuite fait le plus de dégâts.
+  - question: Quelle est la différence avec Google Drive ou iCloud ?
+    answer: Le chiffrement. Un drive grand public chiffre côté serveur et peut déchiffrer vos documents si la loi l'exige. VaultKeepR chiffre sur votre appareil avec XChaCha20-Poly1305 et ne stocke que le texte chiffré : personne ne peut lire vos documents sans votre clé, pas même l'éditeur.
+  - question: Combien de documents peut-on stocker gratuitement dans VaultKeepR ?
+    answer: L'offre gratuite inclut un document chiffré jusqu'à 5 Mo. Au-delà, les documents sécurisés et le stockage cloud chiffré font partie de l'offre Premium à 2,49 €/mois.
+  - question: Peut-on récupérer ses documents si on arrête le service ?
+    answer: Oui. VaultKeepR propose un export .vkvault : un fichier chiffré que vous gardez et déchiffrez indépendamment du service. Vous pouvez aussi ressortir les documents depuis l'app à tout moment.
+---
+
+<!-- Cible SEO : coffre fort numerique — 22200/mois, KD 8 (DataForSEO 11/11/2026) -->
+
+# Un coffre-fort numérique pour vos documents personnels
+
+Un coffre-fort numérique pour vos documents personnels, c'est un endroit où votre CNI, votre passeport, votre RIB, vos contrats et vos bulletins de paie sont chiffrés sur votre appareil avant tout envoi, puis accessibles depuis tous vos appareils. La différence avec un drive cloud : ici, personne ne peut lire vos documents, pas même l'éditeur du service. Ce guide détaille ce qu'on y range, comment ça marche, et comment en sortir quand on veut.
+
+VaultKeepR est un gestionnaire sans email ni compte : le coffre-fort pour vos documents est le même que celui de vos [mots de passe](/fr), sur toutes vos appareils.
+
+## Pourquoi vos documents personnels ont besoin d'un vrai coffre
+
+Vos documents administratifs sont le pire type de données à perdre. Une fuite de CNI ouvre des comptes à votre nom, une fuite de RIB des prélèvements frauduleux. Or ces documents vivent souvent en clair :
+
+- dans un dossier « Administratif » sur votre drive cloud, lisible par l'hébergeur si la loi l'exige ;
+- dans des emails envoyés en pièce jointe à un bailleur, une banque, un employeur ;
+- dans les photos de votre pellicule si vous avez photographié votre passeport.
+
+Un coffre-fort numérique règle le stockage de tous ces documents à un seul endroit, chiffré, avec un niveau de sécurité unique. Le principe : ne jamais laisser un document administratif en clair sur un appareil ou un service que vous ne contrôlez pas.
+
+## La différence avec un drive cloud classique
+
+C'est la question qu'il faut poser à tout service qui réclame vos documents : qui peut les lire ?
+
+| | Drive cloud classique | Coffre-fort VaultKeepR |
+|---|---|---|
+| Chiffrement | Géré côté serveur, l'opérateur détient les clés | Sur l'appareil, clé dérivée de votre mot de passe maître |
+| L'opérateur peut lire ? | Oui, s'il est contraint par la loi ou piraté | Non, le texte chiffré seul part sur le réseau |
+| Fuite du stockage | Documents lisibles | Bytes indéchiffrables |
+| Compte email | Obligatoire | Aucun compte, aucun email |
+
+Concrètement : quand un drive chiffre « côté serveur », il détient les clés de chiffrement. Si le service reçoit une réquisition, ou si son infrastructure est compromise, vos documents sortent en clair. Quand le chiffrement se produit sur votre appareil avec XChaCha20-Poly1305, la clé n'existe nulle part ailleurs et le stockage ne contient que du texte chiffré. C'est la définition même du zero-knowledge.
+
+## Le chiffrement sur l'appareil : CNI, RIB, contrats, bulletins de paie
+
+Le parcours est le même pour tous les documents :
+
+1. Vous glissez le document dans l'app (PDF, scan, photo).
+2. Il est chiffré sur l'appareil avec XChaCha20-Poly1305, la clé venant d'Argon2id (t=3, m=64 MiB, p=4) appliqué à votre mot de passe maître.
+3. Seul le texte chiffré part sur le réseau de stockage IPFS.
+
+Un engagement HMAC-SHA256 accompagne le coffre : si le stockage renvoyait une version altérée ou ancienne de vos documents, votre appareil détecterait la substitution avant même de déchiffrer. Et l'ensemble sans base centrale : chaque appareil détient le coffre, le réseau ne sert qu'à transporter des bytes chiffrés.
+
+Quelques limites honnêtes : l'offre gratuite inclut un document jusqu'à 5 Mo ; les documents sécurisés et le stockage cloud chiffré au-delà font partie du [Premium](/fr/pricing) à 2,49 €/mois. Ce n'est pas un espace de sauvegarde de plusieurs gigaoctets, c'est un coffre pour l'essentiel.
+
+Un [gestionnaire de mot de passe open source](/blog/gestionnaire-mots-de-passe-open-source) obéit aux mêmes exigences de transparence que le stockage de pièces sensibles : dérivation de clé locale et chiffrement de bout en bout que l'on peut auditer.
+
+## Scanner vos pièces d'identité avec le NFC
+
+La partie fastidieuse d'un coffre-fort à documents, c'est la numérisation. Pour les pièces d'identité récentes, VaultKeepR la fait à votre place : un scan NFC via le protocole PACE (Password Authenticated Connection Establishment), le protocole standard des cartes d'identité et passeports biométriques.
+
+En pratique : vous posez la carte sur le dos de votre téléphone, la puce authentifie la lecture, et les données d'identité (noms, dates, photo) atterrissent dans le coffre. Deux avantages :
+
+- pas de photo de mauvaise qualité ni de recadrage manuel ;
+- la lecture est authentifiée : vous savez que la carte est celle qu'elle prétend être.
+
+C'est utile pour vous (votre CNI toujours à portée de main), et c'est ce qui rend le coffre utilisable en tant que pièce d'identité vérifiable, pas juste un dossier de scans.
+
+## Retrouver vos documents sur tous vos appareils
+
+Un coffre-fort à documents utile doit être là quand on vous demande le document : en agence, chez le notaire, depuis un autre ordinateur. VaultKeepR propose trois modes de synchronisation multi-appareils, tous sans serveur central :
+
+1. **Sync managée** (le défaut) : le coffre chiffré se suit automatiquement entre vos appareils via IPFS.
+2. **Node IPFS perso** : votre propre node de stockage ([github.com/VaultKeepR/vaultkeepr-node](https://github.com/VaultKeepR/vaultkeepr-node)) sur votre réseau local, avec sync P2P IPFS/IPNS et fallback passerelle publique.
+3. **Export `.vkvault`** : un fichier chiffré que vous transférez vous-même, d'un appareil à l'autre, sans aucun réseau.
+
+Les trois modes transportent la même chose : du texte chiffré. Aucun n'expose jamais un document en clair sur le réseau. Le mode export est aussi votre sortie de secours permanente : pas de lock-in, vous repartez avec un fichier que vous contrôlez.
+
+## Sortir du service quand vous voulez
+
+Un coffre-fort personnel doit être une porte ouverte dans les deux sens. En sortir est simple :
+
+- vous exportez le coffre entier en `.vkvault`, fichier chiffré transportable et déchiffrable indépendamment du service ;
+- ou vous ressortez les documents un par un depuis l'app, en clair, vers votre disque.
+
+L'export chiffré est l'assurance-vie : si VaultKeepR fermait demain, votre fichier `.vkvault` reste votre propriété et votre clé de chiffrement reste votre mot de passe maître. C'est la même promesse qui couvre les mots de passe : pas de compte, donc pas de désinscription compliquée, et rien à fermer.
+
+## Ce qu'il faut retenir
+
+Un coffre-fort numérique pour vos documents personnels remplace une poignée de mauvaises habitudes : documents en clair dans un drive, photos de CNI dans la pellicule, RIB dans des emails. En échange : chiffrement sur l'appareil avant tout envoi, scan NFC des pièces d'identité, accès depuis tous vos appareils, et export `.vkvault` pour rester libre.
+
+L'essentiel des frais est sur le Premium : documents sécurisés et stockage cloud chiffré à 2,49 €/mois, l'offre gratuite couvrant un document jusqu'à 5 Mo. Voir le détail sur la [page tarifs](/fr/pricing).

@@ -1,0 +1,3 @@
+# ai.txt — AI crawler guidance for vaultkeepr.xyz
+# Structured index for AI agents and LLMs:
+https://vaultkeepr.xyz/llms.txt
