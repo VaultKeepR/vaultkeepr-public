@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <!-- Luminous Vibrant Crimson Gradient -->
+    <linearGradient id="vkg-sh-luminous" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff3b53"/>
+      <stop offset="50%" stop-color="#e61935"/>
+      <stop offset="100%" stop-color="#b80c20"/>
+    </linearGradient>
+    <linearGradient id="vkg-sh-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#ff4d63" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer squircle with subtle highlight border -->
+  <rect width="64" height="64" rx="14" fill="url(#vkg-sh-luminous)"/>
+  <rect x="0.5" y="0.5" width="63" height="63" rx="13.5" stroke="url(#vkg-sh-border)" stroke-width="1" fill="none"/>
+
+  <!-- Crisp white emblem -->
+  <path d="M32 12L16 20v12c0 10 7 18 16 22 9-4 16-12 16-22V20L32 12z" stroke="white" stroke-width="2.6" stroke-linejoin="round" fill="none"/>
+  <circle cx="32" cy="30" r="5" stroke="white" stroke-width="2.6" fill="none"/>
+  <path d="M32 35v8" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

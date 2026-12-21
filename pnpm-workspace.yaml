@@ -4,3 +4,4 @@ packages:
   - "apps/extension/popup-src"
   - "apps/ios"
   - "apps/android"
+  - "apps/web"

@@ -15,6 +15,12 @@
   --vk-text-soft: rgba(255, 255, 255, 0.55);
   --vk-accent: #e55757;
   --vk-accent-hover: #f06a6a;
+  /* Solid fills carrying white text (buttons). Darker than --vk-accent so white text reaches AA (4.75:1);
+     --vk-accent stays for accent-coloured text, which needs the brighter red on the dark background. */
+  --vk-accent-solid: #c94545;
+  /* Text laid on a full coral fill (bg-vk-accent). Warm near-black reaches 5.07:1 on #e55757
+     and 6.06:1 on the #f06a6a hover fill, where white only reaches 3.60:1. */
+  --vk-accent-foreground: #2b0a0a;
   --vk-accent-glow: rgba(229, 87, 87, 0.25);
   --vk-accent-soft: rgba(229, 87, 87, 0.12);
   --vk-destructive: #ef4444;

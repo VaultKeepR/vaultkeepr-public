@@ -1,0 +1,81 @@
+---
+cover: vaultkeepr-cli-agent-mcp-cover.png
+title: "VaultKeepR in the Terminal: CLI, Agent CLI and MCP Server"
+description: "Use VaultKeepR from your terminal, let scripts run commands with a limited scope, and let an AI assistant use that scope through MCP. The secret never has to appear in the chat."
+date: 2026-12-14
+author: Justin Lacroix
+tags: [cli, developers, agents, mcp]
+---
+
+**In short:** VaultKeepR has three terminal tools. The `vaultkeepr` client is for you. The `vaultkeepr-agent` CLI gives a script or an agent a limited scope. The `vaultkeepr-mcp` server lets an AI assistant use that scope. None of them prints a value on its own, but a program you allow can still print its own secret, so the scope matters.
+
+## Three tools, three jobs
+
+| Tool | Who it is for | npm package | Binary |
+|---|---|---|---|
+| Terminal client | You, at a shell | `@vaultkeepr/cli` 0.3.0 | `vaultkeepr` |
+| Agent CLI | Scripts and agents, within a mandate | `@vaultkeepr/agent-cli` 0.3.0 | `vaultkeepr-agent` |
+| MCP server | An AI assistant that speaks MCP | `@vaultkeepr/mcp-agent` 0.1.0 | `vaultkeepr-mcp` |
+
+A mandate is a signed permission. It lists the entries, the commands and the domains an agent may use, and it expires.
+
+## Pair the terminal with your phone
+
+Run `vaultkeepr pair`. The terminal shows a QR code, and also prints the `vk-pair://` link for a phone that cannot scan. In the VaultKeepR app, open Settings and choose Pair a terminal, then scan the code and confirm the vault transfer. The terminal then stores the identity and the vault, and the pairing session expires on its own if the phone does not finish in time.
+
+Identity and vault stay in `~/.config/vaultkeepr/`, with permissions 700 for the folder and 600 for the files.
+
+## Copy a value without showing it
+
+```bash
+vaultkeepr list
+vaultkeepr get <ID>
+```
+
+`list` shows types, labels and IDs, never values. `get` copies the value to the clipboard. On Linux it uses `wl-copy`, `xclip` or `xsel`. On macOS it uses `pbcopy`.
+
+To write a secret to a file instead, use `--write`:
+
+```bash
+vaultkeepr get <ID> --write ~/.npmrc-line
+```
+
+The file gets mode 600, and the command confirms without printing the value. Avoid `--reveal` in a shared terminal: it prints the value.
+
+## Give an agent a mandate, not your vault
+
+The agent CLI never reads your vault. You pair it once, and the phone signs a mandate for specific entries.
+
+```bash
+vaultkeepr-agent init
+vaultkeepr-agent list
+vaultkeepr-agent run --entry <short-ID> -- gh api user
+```
+
+`init` creates a key pair for this machine and shows a QR code. The phone signs the mandate. `list` shows the entries in scope, their expiry and the allowed commands and domains. `run` starts your command with one environment variable per authorised entry, for example `VK_AGENT_ENTRY_GITHUB`. The value never goes on the command line.
+
+## Let an MCP client use the same scope
+
+The MCP server exposes two tools:
+
+- `vaultkeepr_mandate_list` reads the mandate on this machine. It returns entries, allowed commands and domains, and warnings.
+- `vaultkeepr_command_run` runs one allowed command through `vaultkeepr-agent run`.
+
+There is no tool that returns a value. To register the server in Claude Code:
+
+```bash
+claude mcp add vaultkeepr -- vaultkeepr-mcp
+```
+
+The `vaultkeepr-agent` binary must be on `PATH`, or `VK_AGENT_CLI_BIN` must point to it. The snippets for other MCP clients are in the [MCP server documentation](https://docs.vaultkeepr.xyz/docs/mcp-agent).
+
+## What to keep in mind
+
+- **A printed value can leak.** An allowed program receives the value in its environment. If it prints it, the text returns to the MCP client. Allow only programs you trust with the value, and prefer a mandate for one entry.
+- **No approval per run.** A valid mandate stays usable until it expires or is replaced.
+- **The terminal client is not the agent.** Use `vaultkeepr` for your own work and `vaultkeepr-agent` for scoped automation.
+- **Post-quantum:** the CLI 0.3.0 does not write the post-quantum format.
+
+## Still to come
+
+- The MCP server 0.1.1 and its registry entry are not yet published. The install line and the version numbers in this article will change at that point.

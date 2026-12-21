@@ -1,0 +1,70 @@
+---
+cover: comment-nous-evitons-les-attaques-de-phishing-cover.png
+title: "Vaincre le Phishing : Comment VaultKeepR Protège Vos Identifiants"
+description: "Défense anti-phishing de VaultKeepR : inscription sans e-mail, passkeys biométriques et liste locale de domaines malveillants."
+date: 2026-06-10
+author: Justin Lacroix
+lang: fr
+translationOf: how-we-prevent-phishing-attacks
+tags: [securite, phishing, dapps, anti-phishing, extension, passkeys, account-abstraction]
+---
+
+# Vaincre le Phishing : Comment VaultKeepR Sécurise Vos Identifiants et Vos Actifs
+
+Le hameçonnage (phishing) demeure le vecteur d'attaque le plus fréquent et le plus dangereux en sécurité informatique. Qu'il s'agisse d'un email imitant votre banque, d'une fausse page de connexion ou d'une application décentralisée (dApp) malveillante cherchant à vider vos comptes, les attaquants misent sur l'erreur humaine pour vous dérober vos secrets.
+
+Les gestionnaires de mots de passe traditionnels offrent une protection partielle en limitant le remplissage automatique aux domaines reconnus. Cependant, ils conservent des faiblesses : ils restent liés à des adresses email piratables et ne vous protègent pas contre les attaques spécifiques du Web3 (wallet drainers).
+
+VaultKeepR adopte une approche radicalement différente. En éliminant les mots de passe, les adresses email et les connexions à un signataire externe, et en intégrant une base locale de domaines malveillants à notre extension, nous créons un bouclier multi-niveaux contre le phishing.
+
+## 1. Éliminer le Phishing par Email à la Source
+
+Selon les rapports de cybersécurité, plus de 90 % des cyberattaques débutent par un email de phishing ciblé. Si un attaquant connaît l'adresse email associée à votre gestionnaire de mots de passe :
+
+- Il peut vous envoyer de fausses demandes de support ou des liens vers de prétendues alertes de sécurité.
+- Il peut tenter de pirater votre boîte de réception pour intercepter les flux de réinitialisation de votre compte.
+
+VaultKeepR neutralise cette menace en étant **totalement sans email**.
+
+Lors de votre inscription, votre identité est vérifiée de manière biométrique (passkey sur le web et l'extension, biométrie de l'appareil dans les applications mobiles) et associée directement à un Smart Account sur la blockchain. La création de compte n'exige aucune adresse email : **il n'y a aucun identifiant à cibler, aucune boîte de réception à pirater et aucun lien de réinitialisation à intercepter.**
+
+## 2. Protection cryptographique des passkeys WebAuthn
+
+Même si vous naviguez par mégarde sur une fausse page copiant parfaitement l'interface d'un service (ou de VaultKeepR lui-même), la cryptographie asymétrique vous protège :
+
+- **Liaison à l'Origine (Origin Binding)** : les passkeys WebAuthn sont cryptographiquement liés au domaine précis (URL) sur lequel ils ont été créés.
+- **Aucun Secret Partagé** : contrairement à un mot de passe classique (qui est une chaîne de texte que vous pouvez copier ou saisir par erreur sur un site frauduleux), un passkey ne révèle jamais sa clé privée.
+- **Échec des Requêtes Frauduleuses** : si un site de phishing demande à votre navigateur de signer un défi d'authentification, le navigateur détecte immédiatement l'écart de domaine et refuse de générer la signature.
+
+Un passkey ne se saisit dans aucun formulaire : il n'y a donc rien à copier sur une fausse page.
+
+## 3. Liste Locale de Domaines Malveillants
+
+Pour les utilisateurs d'applications décentralisées et de finance décentralisée (DeFi), la menace ne réside plus seulement dans le vol d'identifiants, mais dans les **wallet drainers** : des scripts malveillants conçus pour vous amener à valider des autorisations de retrait de tokens (allowances) ou à signer des transactions abusives.
+
+Puisque VaultKeepR gère les transactions via votre Smart Account, nous avons intégré un module de protection directement dans nos extensions de navigateur :
+
+- **Liste locale de domaines** : l'extension embarque une liste de domaines malveillants connus, consultée localement avant tout remplissage ; aucune donnée utilisateur n'est envoyée.
+- **Interception de Domaine** : lorsque vous naviguez sur une application Web3, l'extension analyse automatiquement l'URL. Si le domaine figure dans la liste des menaces, une page d'avertissement bloque l'accès à la page pour vous empêcher d'interagir.
+- **Aucun Signataire Externe Exposé** : les transactions étant exécutées en arrière-plan et de manière transparente par l'Account Abstraction, vous n'avez pas besoin de connecter une extension de navigateur tierce (souvent exposée aux attaques par injection ou détournement de clic).
+
+Un [gestionnaire open source auditable](/blog/gestionnaire-mots-de-passe-open-source) a un avantage sur ce terrain : sa promesse de protection se vérifie dans le code publié plutôt que sur parole.
+
+## 4. Comparatif de Protection contre le Phishing
+
+| Type de Menace | Gestionnaire Traditionnel | VaultKeepR |
+|---|---|---|
+| **Phishing par Email** | Vulnérable (utilise l'email comme identifiant) | **Immunisé** (totalement sans email) |
+| **Phishing d'Identifiants** | Vulnérable aux saisies manuelles sur faux sites | **Immunisé** (les passkeys ne peuvent pas être saisis) |
+| **Interception de Récupération** | Vulnérable (liens de réinitialisation détournés) | **Protégé** (récupération par fragments Shamir, sans email) |
+| **Wallet Drainers (Web3)** | Aucune protection | **Protégé** (base locale de domaines malveillants) |
+
+## En Résumé
+
+La sécurité ne doit pas dépendre de la capacité des utilisateurs à repérer des fautes d'orthographe dans une URL ou à décrypter des adresses email suspectes. La méthode la plus fiable consiste à rendre l'erreur humainement impossible par le biais de la cryptographie.
+
+En unissant l'étanchéité des passkeys WebAuthn au niveau des domaines, en supprimant l'usage d'adresses email et en avertissant avant tout remplissage sur un domaine malveillant, VaultKeepR garantit la sécurité de vos identifiants, documents et actifs.
+
+---
+
+Protégez-vous contre les cybermenaces modernes. [Installez l'Extension VaultKeepR](https://vaultkeepr.xyz) et naviguez l'esprit tranquille.

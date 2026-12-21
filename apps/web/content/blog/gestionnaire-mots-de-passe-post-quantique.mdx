@@ -1,0 +1,45 @@
+---
+cover: gestionnaire-mots-de-passe-post-quantique-cover.png
+title: "Gestionnaire de mots de passe post-quantique : où en est VaultKeepR"
+description: "Ce que signifie le post-quantique pour un gestionnaire de mots de passe, ce que VaultKeepR fait déjà, et ce qui manque avant qu'un coffre post-quantique soit utilisable dans les applications des stores."
+date: 2026-12-14
+author: Justin Lacroix
+draft: true
+lang: fr
+translationOf: post-quantum-password-manager
+tags: [post-quantique, cryptographie, gestionnaire-de-mots-de-passe, securite]
+---
+
+Un ordinateur quantique pourrait un jour casser les mathématiques à clé publique qu'utilisent aujourd'hui de nombreuses applications. La cryptographie post-quantique regroupe les méthodes conçues pour résister à ce type d'ordinateur. Cet article explique, simplement, où en est VaultKeepR.
+
+## La réponse courte
+
+Votre coffre est chiffré sur votre appareil avec une clé dérivée de votre mot de passe maître, en Argon2id et XChaCha20-Poly1305. Cette protection ne repose pas sur de la cryptographie à clé publique : un ordinateur quantique ne change donc rien à la façon dont on attaque votre coffre au repos.
+
+Le support post-quantique est expérimental et en lecture seule aujourd'hui : aucun client livré n'écrit de coffre post-quantique (v5), et les builds de release refusent l'écriture hybride.
+
+## Ce que signifie « récolter maintenant, déchiffrer plus tard »
+
+Un attaquant peut copier des données chiffrées aujourd'hui et tenter de les ouvrir des années plus tard, quand un ordinateur quantique existera. Les données qui doivent rester secrètes longtemps sont les plus exposées. Certaines parties de VaultKeepR qui utilisent des enveloppes à clé publique, comme certains partages et l'appairage, font partie de ce groupe. Elles ne sont pas encore post-quantiques.
+
+## Ce que nous construisons
+
+Notre migration post-quantique utilise un accord de clé hybride X25519 + ML-KEM-768 (FIPS 203), combiné par HKDF-SHA256. « Hybride » veut dire que le nouveau schéma est combiné au schéma classique : le résultat reste protégé si l'un des deux est cassé.
+
+Les lecteurs du format hybride existent dans notre bibliothèque core et dans le code de l'application web, derrière un kill switch distant (`VK_PQ_HYBRID_READ=0`).
+
+## Ce qui n'est pas encore là
+
+- **L'outil en ligne de commande publié** (`@vaultkeepr/cli` 0.3.0) refuse les coffres post-quantiques. Il ne lit que le format classique.
+- **Les applications mobiles** gardent le lecteur hybride désactivé tant qu'il n'a pas été mesuré sur du matériel iOS et Android réel.
+- **La synchronisation de l'extension navigateur** n'ouvre pas encore le format hybride pendant la synchronisation.
+- **Le partage, l'appairage et les accès d'agent** utilisent encore de la cryptographie classique à clé publique. Ils n'ont pas encore de chemin post-quantique.
+
+Si vous lisez quelque part que « VaultKeepR est post-quantique », c'est une exagération. La phrase exacte est celle ci-dessus : le code de lecture existe, et aucun client n'écrit encore de coffre post-quantique.
+
+## Ce que vous pouvez vérifier
+
+- Le chiffrement de votre coffre ne dépend pas de la cryptographie à clé publique, comme le décrit [notre documentation sur la cryptographie](https://docs.vaultkeepr.xyz/fr/docs/cryptography).
+- La règle d'écriture post-quantique est fermée dans les builds de release. C'est une règle du code, pas une promesse.
+
+Aucune date de sortie n'est annoncée pour l'écriture de coffres post-quantiques.

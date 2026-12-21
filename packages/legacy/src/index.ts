@@ -47,11 +47,50 @@ export {
 
 
 export {
+  armLegacy,
+  registerEnvelopeStrictly,
+  isValidEnvelopeCid,
+  isPlaceholderEnvelopeCid,
+  type ArmBeneficiaryInput,
+  type ArmLegacyInput,
+  type ArmLegacyClaim,
+  type ArmLegacyResult,
+  type LegacyRegistrationOptions,
+  type LegacyRegistrationOutcome,
+  type SmartAccountLike } from
+"./arm";
+
+
+export {
+  deriveLegacyLatestKey,
+  hashLegacyLatestKey,
+  isLegacyLatestKey } from
+"./latestKey";
+
+
+export {
+  generateClaimSecret,
+  deriveClaimPrivateKey,
+  claimPublicKey,
+  generateClaimLink,
+  parseClaimLink,
+  isValidClaimSecret,
+  CLAIM_SECRET_VERSION,
+  type LegacyClaimLink } from
+"./claimSecret";
+
+
+export {
   createEnvelope,
   decryptEnvelope,
   createEnvelopeBundle,
   decryptFromBundle,
   hashEnvelopeBundle,
+  envelopeCidFor,
+  isEnvelopeCid,
+  parseEnvelopeBundleJson,
+  ENVELOPE_CID_PREFIX,
+  MAX_ENVELOPE_BYTES,
   getPublicKeyFromPrivate,
   isValidPublicKey } from
 "./envelope";
@@ -93,7 +132,8 @@ export {
   readHeartbeatFromChain,
   isClaimableOnChain,
   readBeneficiariesFromChain,
-  readDeadlineFromChain } from
+  readDeadlineFromChain,
+  type LegacySendOptions } from
 "./contract";
 
 

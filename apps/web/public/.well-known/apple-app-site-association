@@ -1,0 +1,16 @@
+{
+  "webcredentials": {
+    "apps": [
+      "6GAF4G43F8.com.vaultkeeper.app"
+    ]
+  },
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "6GAF4G43F8.com.vaultkeeper.app",
+        "paths": ["*"]
+      }
+    ]
+  }
+}

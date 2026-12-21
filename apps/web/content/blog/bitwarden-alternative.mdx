@@ -1,0 +1,106 @@
+---
+title: "Best Bitwarden Alternatives in 2026"
+date: 2026-10-24T15:37:51.134Z
+description: "Looking for a Bitwarden alternative? Compare Vaultwarden, KeePassXC, Proton Pass, 1Password and VaultKeepR on security, self-hosting and pricing."
+cover: bitwarden-alternative-cover.png
+tags: [password-manager, security, bitwarden]
+faq:
+  - question: What is the best alternative to Bitwarden?
+    answer: It depends on what you want to change. Vaultwarden keeps the Bitwarden apps and moves the server to your hardware. KeePassXC removes the cloud and the account. Proton Pass and 1Password are hosted services with their own apps. VaultKeepR removes both the email address and the vault server, and has no team vault sharing yet.
+  - question: Is there a free open-source alternative to Bitwarden?
+    answer: Yes. KeePassXC and Vaultwarden are free open-source software, and Vaultwarden is AGPL-3.0. Proton Pass publishes its apps under GPL-3.0 and has a free plan, but its servers are not open source. With Vaultwarden you still pay for hosting and your own time.
+  - question: Is Vaultwarden the same as Bitwarden?
+    answer: No. Vaultwarden is an unofficial server written in Rust by a community project. It is compatible with the official Bitwarden clients, but Bitwarden, the company, does not make or support it.
+  - question: Can I use a password manager without giving an email address?
+    answer: KeePassXC needs no account at all, since your vault is a local file. VaultKeepR has no email step at sign-up either. Bitwarden, Proton Pass and 1Password all tie the vault to an account that uses an email address.
+  - question: Can I move my vault out of Bitwarden without losing data?
+    answer: Mostly. Export from the Bitwarden web vault, import into the new manager, then compare a sample of entries on two devices. Check attachments by hand, because export formats do not always carry them. Delete the unencrypted export as soon as the import is done.
+---
+
+Bitwarden is the default recommendation for open-source password management. It is transparent, audited and cheap. Yet many users look for a Bitwarden alternative. Its official cloud runs on Microsoft Azure, an account needs an email address, and the official self-hosted stack takes real work to operate. If you want an offline database, a lightweight server of your own, or a vault with no email and no server to maintain, another tool may fit better. This guide compares five of them as of November 2026.
+
+## Why look for a Bitwarden alternative?
+
+Four reasons come up again and again.
+
+The first is where the vault lives. The official cloud is hosted on Microsoft Azure, so your encrypted vault sits with a single provider. The second is sign-up: you need an email address, which ties the vault to an identity and a recovery channel.
+
+The third is the cost of self-hosting. Bitwarden's [standard Linux deployment](https://bitwarden.com/help/install-on-premise-linux/) runs as a set of Docker containers. It ships with an MSSQL Express database by default, expects a domain name with ports 80 and 443 open, and needs an SMTP server to verify new users. That is a project, not an afternoon.
+
+The fourth is plain preference. Some people want a file on their disk and nothing else.
+
+## Top 5 Bitwarden alternatives at a glance
+
+| | Licence | Where the vault lives | Encryption | Email required | Price |
+|---|---|---|---|---|---|
+| Vaultwarden | AGPL-3.0 (server) | Your own server | Same as the Bitwarden clients: AES-256, PBKDF2-SHA256 or Argon2id | Yes, on your server | Free software, you pay for hosting |
+| KeePassXC | Open source (GPL) | A local `.kdbx` file | AES-256 or ChaCha20, Argon2 key derivation | No | Free |
+| Proton Pass | GPL-3.0 apps, closed servers | Proton cloud | AES-256-GCM, end to end | Yes, a Proton account | Free plan, paid Pass Plus |
+| 1Password | Proprietary | 1Password cloud | AES-256-GCM, master password plus Secret Key | Yes | No free plan, from $3.99 per month billed yearly |
+| VaultKeepR | MIT (cryptographic core) | IPFS, or a node on your LAN | Argon2id plus XChaCha20-Poly1305 | No | Free core security features, Premium is paid |
+
+For reference, Bitwarden has a free plan and Premium at $19.80 per year, according to its pricing page. It derives keys with PBKDF2-SHA256 at 600,000 iterations by default, with Argon2id as an option, and encrypts the vault with AES-256. Its clients are GPL-3.0 and its server is AGPL-3.0.
+
+Prices were checked on the vendors' pages on 23 November 2026. 1Password shows $2.99 per month for the first year as a promotion.
+
+## 1. Vaultwarden: the lightweight self-hosted alternative
+
+Vaultwarden is an alternative server for the Bitwarden client API, written in Rust. Its project page says it targets self-hosted setups where the official, resource-heavy service is a poor fit. You keep the official Bitwarden apps and extensions and point them at your own server.
+
+The upside is a small footprint, so a modest VPS or a home server is enough, and the same apps you already use. Migration is the shortest of the five, since the clients do not change.
+
+The cost is everything the cloud did for you. TLS, updates, database backups and uptime become yours. The project requires HTTPS for its web vault, so plan a reverse proxy first. It is also unofficial, so Bitwarden does not support it. Our [Bitwarden vs Vaultwarden comparison](/blog/bitwarden-vs-vaultwarden) goes through the differences in detail.
+
+## 2. KeePassXC: offline and local-first
+
+KeePassXC is a desktop application. Your passwords live in a `.kdbx` file on your disk, with no cloud and no account. The file is encrypted with AES-256 or ChaCha20, and key derivation uses Argon2.
+
+The upside: nothing to breach remotely, no email, no subscription, and a file format that other KeePass-compatible tools can read.
+
+The cost is synchronization. KeePassXC has no built-in sync between devices, so you copy the file yourself or put it in Syncthing, Nextcloud or a similar tool. There is no official mobile app. Phone users rely on community clients such as KeePassDX.
+
+## 3. Proton Pass: privacy-focused cloud
+
+Proton Pass is an end-to-end encrypted password manager from the Swiss company behind Proton Mail. Each item is encrypted with its own key using AES-256-GCM. The apps are published on GitHub under GPL-3.0, and the free plan has unlimited logins and unlimited devices.
+
+The upside is a modern interface, hide-my-email aliases (10 on the free plan, unlimited on Pass Plus) and autofill in all major browsers.
+
+The cost is a closed server side: you can read the client but not what runs on the storage side. A Proton account is required, and features such as the built-in authenticator, vault sharing and file attachments sit behind the paid Pass Plus plan.
+
+## 4. 1Password: the polished commercial option
+
+1Password is proprietary software with a long track record. Its Individual plan starts at $3.99 per month billed yearly, with a promotional $2.99 for the first year. Its pricing page lists no free plan.
+
+The upside is apps for every platform, a Secret Key combined with your account password so that a stolen vault is harder to crack, Travel mode to hide vaults when crossing borders, and 24/7 support.
+
+The cost is closed source code, a centralized cloud and a subscription. If your reason for leaving Bitwarden is trust in a single provider, 1Password does not change that.
+
+## 5. VaultKeepR: no email, no vault server to run
+
+VaultKeepR removes the central server that holds your vault. It encrypts everything on your device (Argon2id with t=3, m=64 MiB, p=4, then XChaCha20-Poly1305, with an HMAC-SHA256 commitment against vault substitution) and stores the encrypted vault on IPFS. You sign in with your master password, or with a biometric passkey in the web app and the extension, so no email is involved. The cryptographic core is MIT licensed and public on [GitHub](https://github.com/VaultKeepR/vaultkeepr-public), so you can read the code that encrypts your vault.
+
+The upside is sync across devices without running a server. If you prefer to keep storage at home, you can run your own node (`vaultkeepr-node`) on your LAN, as described in our guide to [self-hosting without running a server](/blog/self-hosted-password-manager-without-running-a-server). Recovery uses Shamir Secret Sharing, 3 shares out of 5 by default, explained in [the Shamir article](/blog/shamir-secret-sharing-password-manager).
+
+The cost is a younger ecosystem than Bitwarden or 1Password, and no team vault sharing today. VaultKeepR has not had a third-party security audit, so verify the open-source core yourself. For a point-by-point view against Bitwarden, read [VaultKeepR vs Bitwarden](/blog/vaultkeepr-vs-bitwarden).
+
+## 4 criteria to choose the right alternative
+
+Answer these in order. They narrow the five options faster than a feature list.
+
+1. Infrastructure and trust. Do you want a managed cloud (Proton Pass, 1Password), a server at home (Vaultwarden), a file (KeePassXC) or decentralized storage (VaultKeepR)? Whoever runs the storage is the party you depend on.
+2. Identity and privacy. Does the provider require your email address? Does it need a payment method before the free tier works?
+3. Recovery. What happens if you lose your master password? Some providers recover through email or support, which gives them a path to your data. Others use a secret only you hold, or a threshold scheme. Ask for the procedure in writing and test it on a dummy vault.
+4. Portability. Can you export everything, with notes and attachments, in a format another tool imports? A full export is your exit, whichever product you pick.
+
+## How to migrate from Bitwarden safely
+
+The steps are the same whatever you choose. The one people skip is the last.
+
+1. In the Bitwarden web vault, go to Tools, then Export vault, and pick JSON, which keeps more item types than CSV. An encrypted export protects the file, but not every importer reads it. VaultKeepR cannot, so check your target first.
+2. Create the new account or vault and test recovery with a dummy entry before you import anything real.
+3. Import the file into the new manager. For VaultKeepR, the [Bitwarden migration guide](https://docs.vaultkeepr.xyz/migrate/bitwarden) gives the exact menu path, and the import runs locally.
+4. Compare a sample of entries on two devices.
+5. Delete the unencrypted export from your disk and from any sync folder.
+6. Keep the old Bitwarden account open for a few days, until the new setup has worked in daily use.
+
+Pick one alternative from the table and run steps 1 to 5 on a dummy vault today. Decide once you have seen the import work. If VaultKeepR is on your shortlist, you can test it free at [vaultkeepr.xyz](https://vaultkeepr.xyz), with no email and no account.

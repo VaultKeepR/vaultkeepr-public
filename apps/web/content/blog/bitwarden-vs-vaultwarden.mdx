@@ -1,0 +1,142 @@
+---
+title: "Bitwarden vs Vaultwarden: Which Self-Hosted Manager to Run?"
+date: 2026-10-24T15:37:50.082Z
+lang: en
+description: "Bitwarden (a company with cloud and official self-hosting) and Vaultwarden (a community Rust server) differ in support, licence and operations."
+cover: bitwarden-vs-vaultwarden-cover.png
+coverAlt: "VaultKeepR cover: Bitwarden vs Vaultwarden: Which Self-Hosted Manager to Run?"
+tags: [password-manager, self-hosting, bitwarden]
+---
+
+## The short answer
+
+Bitwarden is a company. It runs a cloud service, sells Premium, and offers self-hosting on its Enterprise plan. Vaultwarden is a community project: an unofficial server, written in Rust, that implements the Bitwarden client API so the official Bitwarden apps can talk to it. If you want vendor support and no server to run, pick Bitwarden. If you want a server you control and accept the operations work, pick Vaultwarden. If you want neither a vendor relationship nor a server, a decentralized manager is a third option with its own trade-offs, covered below.
+
+If you want other options beyond Vaultwarden, see our breakdown of the [best Bitwarden alternatives](/blog/bitwarden-alternative) across cloud, offline and decentralized architectures.
+
+## The facts
+
+| | Bitwarden | Vaultwarden |
+|---|---|---|
+| Who maintains it | Bitwarden, Inc. | A community project |
+| How you run it | Cloud service, or self-hosting on the Enterprise plan | Self-hosted only |
+| Clients | Official Bitwarden apps and extensions | Official Bitwarden apps and extensions |
+| Cost | Free basic plan. Premium at $1.65 per month, billed annually at $19.80 ([pricing page](https://bitwarden.com/pricing/), checked 2026-11-14) | Software is free. You pay for the host and your time |
+| Support | Vendor support, depending on plan | Community channels |
+| Licence | Source is public on GitHub | AGPL-3.0 (GitHub repository, checked 2026-11-14) |
+
+Bitwarden's pricing and plan contents come from its pricing page, checked on the date above. Vaultwarden's licence and description come from its repository. Neither page is a source for how the other product's server behaves.
+
+## Architecture: where the vault lives
+
+Both products store the same kind of thing: an encrypted vault that your clients sync. The difference is who runs the server that holds it.
+
+With Bitwarden's cloud service, Bitwarden operates the server. With Vaultwarden, you operate it. Every choice that follows from that one fact: who patches the server, who backs it up, who answers when sync breaks.
+
+Vaultwarden describes itself as an alternative server implementation of the Bitwarden Client API. Its README says it is compatible with the official Bitwarden clients, and that the official server "might not be ideal" for some deployments. It is not the official product, and the README carries a disclaimer on that point.
+
+## Encryption: what both share
+
+The Bitwarden security whitepaper describes end-to-end encryption with AES-CBC 256-bit and HMAC authentication, and key derivation with PBKDF2 SHA-256 or Argon2id. The whitepaper says that keys are generated and managed on your devices, and that Bitwarden staff cannot read your vault.
+
+Vaultwarden does not change the client-side encryption. The clients encrypt before anything reaches the server, so the server, whichever one you run, stores ciphertext. Your master password and the client's key derivation are what protect the vault. Running your own server changes who can see the ciphertext and who can take it offline. It does not change what the ciphertext is.
+
+Do not read this as a reason to skip the master password. A weak master password defeats both products equally.
+
+## Self-hosting: what you actually operate
+
+Vaultwarden asks for a host, a container or binary, a TLS setup, updates, and backups. Each of these has a failure mode:
+
+- **The host** goes down or gets reassigned. Sync stops on every device.
+- **TLS** expires. Clients refuse to connect, often with an error that does not name the certificate.
+- **Updates** lag. A server that is behind a security release is still running that release.
+- **Backups** are the one item most people skip. A backup you have never restored is a guess.
+
+Bitwarden's self-hosting path sits on the Enterprise plan, with vendor support. That is the trade: you pay for the vendor to share the operations load.
+
+## Features
+
+Bitwarden's Premium plan adds an integrated authenticator for TOTP codes, file attachments, emergency access, and security reports, according to its pricing page. Vaultwarden's feature set follows the Bitwarden client API. Check the release notes of the server version you run before you assume a given feature is present.
+
+## Pricing: the numbers that exist
+
+- **Bitwarden Premium:** $1.65 per month, billed annually at $19.80 ([Bitwarden pricing page](https://bitwarden.com/pricing/), checked 2026-11-14).
+- **Bitwarden Enterprise:** listed at $6 per user per month, billed annually, on the same page, with "Flexibility to self-host" among its features.
+- **Vaultwarden:** the software is free under AGPL-3.0. Hosting is your cost, and the size of that cost depends on your provider. Compare the provider's own pricing page before you decide.
+- **VaultKeepR:** free to start. Premium is 2.49 euros per month or 17.99 euros per year, and covers cloud backup, TOTP, Shamir recovery and premium support.
+
+Currencies differ: Bitwarden lists dollars, VaultKeepR lists euros. Convert on the day you buy, not from this article.
+
+## Migration: moving data out
+
+### From Bitwarden
+
+1. Open the Bitwarden web vault or desktop app and select **Tools**.
+2. Select **Export**. Choose the format.
+3. Use the encrypted `.json` export if the destination accepts it. Bitwarden's help page says the encrypted format is the recommended option for security and completeness.
+4. Note the difference between the two encrypted export types. An account-restricted export can only be imported into the same account that created it. A password-protected export can be imported into any account, using the password you set.
+5. Save the file to an encrypted location you control. Do not send it by email, and do not attach it to a chat.
+6. Import into the destination and check ten to twenty critical entries by hand.
+7. Delete the export file, then empty the trash on your system.
+
+Bitwarden's help page says that unencrypted exports should not be sent over insecure channels and should be deleted immediately after use. Source: [Bitwarden, Export Vault Data](https://bitwarden.com/help/export-your-data/).
+
+### From Vaultwarden
+
+Vaultwarden serves the official Bitwarden clients, so the export option in your client is the first place to look. The exact menu depends on your client version and on your Vaultwarden version. Confirm the path in the Vaultwarden documentation for your release before you follow it. The same rules apply: keep the file off email and off shared storage, and delete it after the import.
+
+## Which one to choose: a decision rule
+
+Answer these three questions in order.
+
+1. **Do you want to operate a server?** If no, Bitwarden's cloud service is the simplest choice. Stop here.
+2. **Do you need vendor support or a contract?** If yes, Bitwarden Enterprise is the path. Stop here.
+3. **Do you accept patching, TLS and backups yourself?** If yes, Vaultwarden. If no, a hosted manager that removes the server from your life is the better fit.
+
+If you land on the third option and want no server and no vendor relationship, a decentralized manager is a third path. In that case, read how its recovery works before you move any data. [What a zero-knowledge password manager is](/blog/zero-knowledge-password-manager) explains the recovery trade-off in general terms.
+
+## Who should not follow this advice
+
+- **Anyone who cannot keep a backup running.** Vaultwarden without tested backups is a risk, not a saving.
+- **Anyone who cannot patch within days of a release.** An unpatched server is a longer-lived target.
+- **Anyone who needs a service-level agreement.** Community software has no SLA. Bitwarden's Enterprise plan is the path for that.
+- **Anyone who will export a vault and leave the file in a shared folder.** The export is plaintext unless you choose the encrypted format, and even encrypted files need a safe place.
+
+## What this comparison does not protect against
+
+- **A weak master password.** Both products rely on it.
+- **A compromised device.** Malware on the device can read what you type or what the client displays.
+- **A mistake in your own server setup.** Vaultwarden does not protect you from an exposed admin page or a backup stored next to the live data.
+- **Vendor-side decisions.** A company can change its pricing or plans. A community project can slow down. Neither is in this table's control.
+
+## What to test before you move
+
+Whichever you pick, test on a dummy vault first. Create an entry, sync it to a second device, export, import into a new account, and check that the entries match. Delete the unencrypted export as soon as the import is done.
+
+## Frequently asked questions
+
+### Is Vaultwarden legal to run?
+
+Vaultwarden is free software under AGPL-3.0, published on GitHub. Its own README says it is an unofficial server and not the official Bitwarden product. Check the licence text and the project's own notes before you deploy it for other people.
+
+### Can I use Vaultwarden with the official Bitwarden apps?
+
+Yes. The project says it is compatible with the official Bitwarden clients, which is the reason the project exists. Compatibility is not a guarantee for every feature in every version, so test after each server update.
+
+### Which is more secure, Bitwarden or Vaultwarden?
+
+The client-side encryption is the same design in both cases. The difference is operations. Bitwarden describes its own security program in its whitepaper. Vaultwarden is as secure as the server you run, and no more.
+
+### Does VaultKeepR need a blockchain account?
+
+No. VaultKeepR does not ask for an email address, and it creates its account identity in the background. There is nothing to install or fund.
+
+### What happens if the Vaultwarden project stops?
+
+The software is licensed under AGPL-3.0. The licence does not promise that the project continues. Plan a move before development stops, because security fixes stop with it.
+
+## Keep reading
+
+- [What a zero-knowledge password manager is](/blog/zero-knowledge-password-manager)
+
+**Try VaultKeepR free**: no email, no account, at [vaultkeepr.xyz](https://vaultkeepr.xyz).

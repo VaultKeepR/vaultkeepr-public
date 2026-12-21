@@ -1,0 +1,10 @@
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Vault CID store — persistent data, must NOT be deleted on deploy
+/data/
+.vercel
+!content/blog/images/*.png

@@ -1,0 +1,252 @@
+---
+cover: meilleur-gestionnaire-sans-email-cover.png
+coverAlt: "VaultKeepR cover: Meilleur gestionnaire sans email en 2026"
+title: "Gestionnaire de mots de passe sans email ni compte (2026)"
+description: "Comparez les gestionnaires qui n'exigent ni email ni compte : critères, options auto-hébergées et migration sans révéler votre identité."
+date: 2026-06-10
+author: Justin Lacroix
+lang: fr
+modified: 2026-12-01
+translationOf: password-manager-without-email-or-phone
+tags: [gestionnaire-mots-de-passe, sans-email, vie-privee, argon2id, passkey, securite]
+---
+
+## Réponse courte
+
+Un gestionnaire de mots de passe sans email ne vous demande aucune adresse à l'inscription, ni pour récupérer le coffre. Le choix porte alors sur trois points : comment le coffre est chiffré, où il est stocké, et qui peut le récupérer si vous perdez l'accès. Ce guide compare ces trois points, décrit une procédure de sortie d'un gestionnaire lié à un email, et dit ce que la méthode ne protège pas.
+
+## Pourquoi la plupart des gestionnaires demandent un email
+
+Le modèle par email s'est imposé pour quatre raisons, toutes liées au fournisseur :
+
+- **Récupération de compte** : un lien de réinitialisation part vers l'adresse enregistrée.
+- **Vérification** : l'adresse sert à distinguer une personne d'un robot.
+- **Support** : le fournisseur a besoin d'un moyen de vous joindre.
+- **Marketing** : l'adresse alimente aussi les listes d'envoi.
+
+Ce modèle fonctionne pour le fournisseur. Pour vous, il fait de votre adresse email le point d'entrée de tous vos comptes. Un email compromis ouvre alors la porte de la récupération de votre gestionnaire, et donc de tous les mots de passe qu'il contient.
+
+Justin Lacroix, fondateur de VaultKeepR, pose la question dans les mêmes termes : « Pourquoi demander le mail à ses utilisateurs, dans quel but ? Si ce n'est pour envoyer du spam de newsletter ou revendre ces informations. »
+
+## Le problème de l'authentification par email
+
+### Le risque se déplace vers la boîte mail
+
+Un gestionnaire lié à un email hérite des risques de cette boîte. L'adresse elle-même expose le compte de plusieurs façons :
+
+| Risque | Ce qui se passe |
+|---|---|
+| Hameçonnage | Un faux message de « réinitialisation » imite le vrai. |
+| Credential stuffing | Un mot de passe maître réutilisé ailleurs et fuité ouvre le coffre sur un autre service. |
+| Abus de récupération | Une boîte mail compromise donne la main sur la réinitialisation, donc sur le coffre. |
+| Métadonnées | Le fournisseur sait qui vous êtes, quand et depuis quels appareils vous vous connectez, même s'il ne lit pas le coffre. |
+| Fuites de données | Les adresses email circulent dans les fuites et les bases de prospects. |
+
+Si l'attaquant contrôle la boîte mail, il reçoit aussi le code du second facteur envoyé à cette adresse.
+
+### Le paradoxe d'architecture
+
+Un gestionnaire devrait être la partie la plus solide de votre vie numérique. Le lier à une adresse exposée dans des fuites revient à fixer votre coffre sur le maillon le plus faible de votre identité.
+
+## Ce que signifie « sans email » concrètement
+
+Sans email, quatre choses changent :
+
+1. **Pas d'inscription par adresse.** Le coffre n'est rattaché à aucune boîte mail.
+2. **Pas de réinitialisation par email.** La récupération passe par un mécanisme que vous configurez à l'avance.
+3. **Pas de lien entre identité et coffre.** Le fournisseur n'a pas de raison de connaître votre adresse.
+4. **Une responsabilité directe.** Si vous perdez le mot de passe maître et que rien n'est configuré pour la récupération, le coffre est perdu.
+
+Ce dernier point n'est pas un détail. Il est la contrepartie directe de l'absence de tiers de confiance.
+
+## L'architecture zero-knowledge
+
+Le zero-knowledge signifie que le fournisseur ne peut pas lire vos données en clair. C'est une propriété de l'architecture, pas une promesse : le chiffrement se fait sur votre appareil, avant que les données ne partent.
+
+VaultKeepR fonctionne ainsi :
+
+```
+Mot de passe maître + Secret Key
+        │
+        ▼  dérivation locale (Argon2id)
+   Clé maîtresse (jamais persistée)
+        │
+        ▼  XChaCha20-Poly1305
+   Coffre chiffré
+        │
+        ▼  stockage
+   IPFS (blob chiffré uniquement)
+```
+
+Ce que cela implique, en pratique :
+
+- Le chiffrement a lieu sur l'appareil, avant tout envoi.
+- Le stockage ne reçoit que du texte chiffré. Un blob sans votre clé ne donne rien.
+- La clé maîtresse n'est pas conservée. Elle est recalculée à chaque déverrouillage.
+- Le fournisseur ne peut pas réinitialiser votre mot de passe, car il ne l'a jamais eu.
+
+Le Secret Key joue le rôle de sel d'identité : il rend la dérivation propre à chaque compte. Le mot de passe maître seul ne suffit donc pas à reconstituer le coffre.
+
+Le chiffrement utilise [XChaCha20-Poly1305](/blog/xchacha20-poly1305-encryption) et la dérivation utilise Argon2id. Le SDK et les contrats de smart accounts sont publiés sous licence MIT dans le [dépôt public du projet sur GitHub](https://github.com/VaultKeepR/vaultkeepr-public), ce qui permet de vérifier ces affirmations plutôt que de les croire sur parole. L'application et l'infrastructure ne sont pas publiées.
+
+## Critères de choix
+
+Un gestionnaire « sans email » ne se juge pas à cette seule case. Cinq questions permettent de trier :
+
+1. **Où le coffre est-il chiffré ?** Sur votre appareil, avant tout envoi, ou chez le fournisseur ?
+2. **Que sait le fournisseur de vous ?** Une adresse, un compte, des métadonnées de connexion ?
+3. **Comment récupère-t-on l'accès ?** Un mécanisme que vous configurez, ou une réinitialisation par email, qui ramène la boîte mail dans la chaîne de confiance ?
+4. **Où vit le coffre ?** Serveur de l'éditeur, fichier local, serveur à vous, réseau décentralisé ?
+5. **Qu'est-ce qui est vérifiable ?** Quelle part du code est publiée, et y a-t-il un audit indépendant ?
+
+## Comment un gestionnaire peut fonctionner sans email
+
+Trois approches existent aujourd'hui. Elles ne se valent pas.
+
+### Approche 1 : identité locale et Smart Account en arrière-plan
+
+VaultKeepR dérive l'identité du coffre à partir de votre mot de passe maître et de votre Secret Key, localement. En parallèle, un Smart Account ERC-4337 est créé sur Base L2 pour vous, sans aucune configuration de votre part. Les frais d'opérations on-chain sont pris en charge par un paymaster (Pimlico).
+
+Avantages :
+
+- Aucune adresse email demandée.
+- Rien à installer, à financer ni à sauvegarder séparément.
+- Pas de frais de gas à payer.
+
+Inconvénients :
+
+- La récupération repose sur la configuration que vous faites à l'avance. Sans elle, la perte du mot de passe maître et du Secret Key signifie la perte du coffre.
+- Le Smart Account est une couche technique de plus. Elle n'est pas nécessaire à la lecture de votre coffre.
+
+### Approche 2 : passkeys comme élément du coffre
+
+Les passkeys WebAuthn sont un type d'élément que le coffre peut stocker, au même titre qu'un mot de passe. Elles ne remplacent pas le mot de passe maître comme clé d'entrée. Si un service vous demande une passkey, vous pouvez la conserver dans votre coffre, et l'utiliser pour vous connecter là où le service le permet.
+
+Ce point est souvent mal compris. Une passkey est un identifiant de connexion que vous rangez dans le coffre, et le coffre reste le lieu où vous les gardez.
+
+### Approche 3 : fichier local chiffré
+
+KeePassXC stocke le coffre dans un fichier chiffré hors ligne. Le projet indique que ses données ne sont stockées sur aucun serveur distant, qu'il n'utilise pas de cloud, et que le fichier peut être placé à n'importe quel endroit, y compris sur un cloud de votre choix ([keepassxc.org](https://keepassxc.org/)). La contrepartie, selon notre lecture : vous gérez vous-même le fichier, sa synchronisation entre appareils et ses sauvegardes.
+
+Le choix entre ces approches dépend de votre contexte. Une personne qui vit dans un terminal et sait gérer des sauvegardes peut préférer le fichier local. Une personne qui veut un gestionnaire sur téléphone et ordinateur, sans compte, peut préférer une approche décentralisée.
+
+## Auto-héberger plutôt que dépendre d'un service
+
+Une autre façon d'éviter un compte chez un tiers est d'exploiter soi-même le serveur. Vous gardez la main sur les données, mais vous prenez en charge mises à jour, sauvegardes et disponibilité. Notre page [auto-hébergement](/fr/auto-heberge) décrit l'option VaultKeepR ; le [comparatif des gestionnaires auto-hébergés](/blog/meilleur-gestionnaire-auto-heberge) passe en revue les autres.
+
+## Comparatif des approches
+
+| Critère | Fichier local (KeePassXC) | Gestionnaire décentralisé (VaultKeepR) |
+|---|---|---|
+| Stockage | Fichier chiffré hors ligne, placé où vous voulez | Blob chiffré sur IPFS |
+| Données sur serveur distant | Aucune, selon le projet | Blob chiffré uniquement |
+| Licence | GPL (v2 ou v3), open source | SDK et contrats MIT ; application non publique |
+| Récupération | Votre mot de passe maître et vos sauvegardes | Mot de passe maître, Secret Key, et Shamir 3-of-5 en Premium |
+| Audit tiers | Audits publics du projet, à vérifier selon la version | Aucun à ce jour |
+
+Sources KeePassXC : [site du projet](https://keepassxc.org/) et [documentation](https://keepassxc.org/docs/), consultés le 14/11/2026. Pour VaultKeepR, l'absence d'audit tiers est un fait à retenir : le projet n'en a pas encore fait réaliser.
+
+Pour comparer les garanties de transparence et les modèles de licence, consultez notre comparatif complet des [gestionnaires de mots de passe open source](/blog/gestionnaire-mots-de-passe-open-source) en 2026.
+
+## Quitter un gestionnaire lié à un email
+
+La sortie se fait en quatre temps. Chaque étape a une règle de sécurité associée.
+
+### Étape 1 : exporter le coffre actuel
+
+Dans Bitwarden, ouvrez **Outils**, puis **Exporter**, puis choisissez le format. Bitwarden propose des exports en JSON et CSV en clair, ainsi qu'un export JSON chiffré. Sa documentation indique que les exports en clair doivent être supprimés dès que vous les avez utilisés, et ne doivent pas être envoyés par un canal non sécurisé comme l'email. Sources : [Bitwarden, Export Vault Data](https://bitwarden.com/help/export-your-data/).
+
+Pour les étapes d'import côté VaultKeepR, voir les guides de migration : [depuis Bitwarden](https://docs.vaultkeepr.xyz/fr/migrate/bitwarden), [depuis 1Password](https://docs.vaultkeepr.xyz/fr/migrate/1password), [depuis KeePass](https://docs.vaultkeepr.xyz/fr/migrate/keepass).
+
+Pour les autres gestionnaires, suivez la procédure d'export publiée par l'éditeur, car les menus changent selon les versions.
+
+### Étape 2 : importer dans le nouveau coffre
+
+Créez le nouveau coffre sans email, puis importez le fichier. Si le nouveau gestionnaire accepte un export chiffré, préférez-le au CSV.
+
+### Étape 3 : vérifier et nettoyer
+
+1. Ouvrez quelques entrées critiques (banque, messagerie, identifiants professionnels) et vérifiez que le mot de passe est bien présent.
+2. Changez les mots de passe faibles ou réutilisés, en commençant par la messagerie.
+3. Supprimez le fichier d'export. Vérifiez aussi la corbeille du système, car une suppression simple laisse le fichier récupérable.
+4. Ne conservez jamais l'export dans une note, un document partagé, ou une pièce jointe d'email.
+
+### Étape 4 : configurer la récupération avant de supprimer l'ancien compte
+
+C'est l'étape que la plupart des guides sautent. Supprimer l'ancien compte avant d'avoir configuré la récupération du nouveau revient à se couper de ses propres secrets.
+
+## Récupération sans email : le vrai défi
+
+Supprimer l'email crée un problème nouveau : comment récupérer l'accès si vous perdez votre appareil ? Il n'existe pas de solution parfaite. Il existe trois méthodes, qui se combinent.
+
+### Shamir Secret Sharing, seuil 3 sur 5
+
+VaultKeepR propose une récupération par Shamir Secret Sharing, seuil 3 sur 5, dans son offre Premium. La clé de récupération est découpée en cinq fragments. Trois fragments suffisent à la reconstituer (voir [le fonctionnement du partage de secret de Shamir](/blog/shamir-secret-sharing-password-manager)). Le projet indique que les fragments se répartissent sur cinq canaux distincts, sans tiers de confiance.
+
+Répartissez les fragments entre des lieux qui ne tombent pas tous en même temps. Un fragment dans le même tiroir qu'un autre, ou dans le même cloud qu'un autre, ne compte que pour un.
+
+### Carte NFC de sauvegarde
+
+VaultKeepR mentionne des clés de sauvegarde physiques NFC. Une carte rangée dans un lieu sûr sert de copie de secours. Elle ne doit pas être photographiée, ni envoyée, ni stockée dans une application de notes.
+
+### Support papier
+
+Un support papier peut contenir un élément de récupération, à condition de le ranger hors ligne, à l'abri de l'humidité et du feu, et de ne jamais le numériser. Une photo sur un téléphone revient à une copie numérique, avec tous les risques qui vont avec.
+
+Dans tous les cas, n'utilisez jamais votre boîte mail, un message, une note synchronisée ou un cloud grand public pour conserver un élément de récupération.
+
+## Qui ne devrait pas suivre ce guide
+
+Ce type de configuration ne convient pas à tout le monde :
+
+- **Si vous ne pouvez pas gérer une récupération physique**, un gestionnaire lié à un support humain, avec une procédure d'identité, sera plus simple, même s'il vous lie à une adresse.
+- **Si vous partagez régulièrement un coffre avec une équipe**, vérifiez d'abord les fonctions de partage du produit. Le partage de coffres d'équipe ne fait pas partie de cette comparaison.
+- **Si vous n'avez pas de plan pour vos appareils**, commencez par créer des sauvegardes de votre coffre et de vos fragments avant de migrer.
+
+## Ce que ce guide ne protège pas
+
+- **La perte du mot de passe maître sans récupération configurée.** Le coffre est alors perdu. Le produit l'indique clairement.
+- **Un appareil compromis.** Un logiciel malveillant sur l'appareil peut lire ce que vous saisissez, quel que soit le gestionnaire.
+- **Un mot de passe maître faible.** Le chiffrement ne compense pas un secret facile à deviner.
+- **Un hameçonnage réussi sur votre récupération.** Un fragment ou une carte obtenus par un tiers peuvent servir, combinés à d'autres éléments.
+- **Une garantie d'audit.** VaultKeepR n'a pas encore d'audit tiers. Un audit ne se déduit pas de la licence ou des tests publics.
+
+## Questions fréquentes
+
+### Un gestionnaire de mots de passe peut-il fonctionner sans email ?
+
+Oui, si son inscription et sa récupération ne reposent pas sur une adresse. VaultKeepR ne demande pas d'adresse. Le coffre est dérivé localement à partir de votre mot de passe maître et de votre Secret Key.
+
+### Faut-il un compte blockchain pour utiliser VaultKeepR ?
+
+Non. Un Smart Account ERC-4337 est créé automatiquement en arrière-plan, et les frais de gas sont pris en charge. Vous n'avez rien à installer ni à financer.
+
+### Que se passe-t-il si je perds mon téléphone ?
+
+Le coffre reste chiffré sur le stockage décentralisé. Pour y accéder depuis un autre appareil, il faut votre mot de passe maître et votre Secret Key. Si vous avez configuré la récupération Shamir, trois fragments sur cinq suffisent. Sans cette configuration, la perte des deux éléments signifie la perte du coffre.
+
+### Un gestionnaire sans email est-il plus sûr ?
+
+Il supprime une catégorie d'attaques qui passent par la boîte mail : hameçonnage de réinitialisation et abus de récupération par email. Il ne protège ni contre un appareil compromis, ni contre un mot de passe maître faible.
+
+### Un gestionnaire sans compte peut-il se synchroniser entre appareils ?
+
+Oui, avec VaultKeepR, via un stockage chiffré sur IPFS ; il faut alors votre mot de passe maître et votre Secret Key sur chaque appareil.
+
+## En résumé
+
+Un gestionnaire sans email supprime un point de défaillance, à condition d'accepter la responsabilité de la récupération. Avant de migrer, décidez comment vous récupérerez le coffre, exportez proprement, vérifiez, puis supprimez les fichiers temporaires.
+
+Ne migrez pas un coffre sans avoir d'abord configuré la récupération. Un gestionnaire qui ne vous demande pas d'email ne doit pas vous faire perdre l'accès à vos propres comptes.
+
+## À lire aussi
+
+- [Qu'est-ce qu'un gestionnaire zero-knowledge ?](/blog/what-is-zero-knowledge-encryption)
+- [Choisir un gestionnaire de mots de passe](/fr/gestionnaire-mots-de-passe)
+- [Gestionnaire de mots de passe open source : le vrai tableau](/blog/gestionnaire-mots-de-passe-open-source)
+- [Gestionnaires auto-hébergés comparés](/blog/meilleur-gestionnaire-auto-heberge)
+- [Bitwarden vs Vaultwarden : quel gestionnaire auto-hébergé choisir](/blog/bitwarden-vs-vaultwarden-comparatif)
+
+---
+
+**Essayer VaultKeepR** : pas d'email, pas de compte, à l'adresse [vaultkeepr.xyz](https://vaultkeepr.xyz). Les fonctions de sécurité sont gratuites. Premium ajoute la sauvegarde cloud, le TOTP, la récupération Shamir et le support prioritaire, à 2,49 € par mois ou 17,99 € par an (voir les [tarifs](/fr/pricing)).

@@ -72,6 +72,8 @@ export interface LegacyPayload {
   masterKey: string;
 
   vaultCid: string;
+
+  vaultSecretKey?: string;
 }
 
 
@@ -104,6 +106,8 @@ export interface LegacySetupParams {
   masterKey: string;
 
   vaultCid: string;
+
+  vaultSecretKey?: string;
 }
 
 

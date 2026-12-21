@@ -24,7 +24,7 @@
 
 VaultKeepR is a password manager. This repository contains its reusable building blocks: the cryptographic SDK packages shared by every VaultKeepR client, and the Solidity contracts that anchor vault locations, recovery fragments, and digital legacy on Base.
 
-It also carries the clients that are developed in the open: the browser extension, the iOS app and the Android app under `apps/`, and the command line and agent clients under `packages/`. The web app, the backend API and the enterprise server stay in a private repository. Everything here is MIT and safe to reuse in your own projects.
+It also carries the clients that are developed in the open: the browser extension, the iOS app, the Android app and the Next.js web app under `apps/`, and the command line and agent clients under `packages/`. The hosted backend API and the enterprise server stay in a private repository. Everything here is MIT and safe to reuse in your own projects.
 
 ## Get the apps
 
@@ -63,6 +63,7 @@ npm install @vaultkeepr/core
 | [`logger`](./packages/logger) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/logger)](https://www.npmjs.com/package/@vaultkeepr/logger) | Structured logging that redacts keys, CIDs, and addresses |
 | [`i18n`](./packages/i18n) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/i18n)](https://www.npmjs.com/package/@vaultkeepr/i18n) | Internationalization (English, French) |
 | [`ui`](./packages/ui) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/ui)](https://www.npmjs.com/package/@vaultkeepr/ui) | Shared React components (Tailwind + shadcn) |
+| [`site-icons`](./packages/site-icons) | — | Bundled site icons with third-party attribution ([NOTICE](./packages/site-icons/NOTICE.md)) |
 | [`sentry`](./packages/sentry) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/sentry)](https://www.npmjs.com/package/@vaultkeepr/sentry) | Error tracking adapters (browser, React Native) |
 | [`legacy`](./packages/legacy) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/legacy)](https://www.npmjs.com/package/@vaultkeepr/legacy) | Digital inheritance types and beneficiary management |
 | [`ocr-native`](./packages/ocr-native) | — | Native OCR module (VisionKit on iOS, ML Kit on Android) |
@@ -96,6 +97,7 @@ binary, which speaks MCP over stdio and needs `vaultkeepr-agent` on `PATH` (or
 | Browser extension | [`apps/extension`](./apps/extension) | Manifest V3. Talks to the private backend API over HTTPS; the server side is not here. |
 | iOS app | [`apps/ios`](./apps/ios) | Expo/React Native project, with the credential provider extension. |
 | Android app | [`apps/android`](./apps/android) | Expo/React Native project, with the autofill service. |
+| Web app | [`apps/web`](./apps/web) | Next.js web client (vault, pairing, marketing, blog) and its self-hosted API routes. The hosted backend and enterprise server are not here. |
 
 ## Smart contracts
 
@@ -143,8 +145,8 @@ forge test
 
 ```
 vaultkeepr-public/
-├── packages/        20 MIT packages: SDK, CLI and agent clients (see table above)
-├── apps/            browser extension, iOS app, Android app
+├── packages/        21 packages: SDK, CLI, agent clients and bundled site icons (see table above)
+├── apps/            browser extension, iOS app, Android app, web app
 ├── contracts/       Solidity sources + Foundry tests (Base L2)
 ├── turbo.json       build/test task graph
 └── pnpm-workspace.yaml
@@ -166,7 +168,7 @@ MIT. See [`LICENSE`](./LICENSE).
 
 VaultKeepR est un gestionnaire de mots de passe. Ce dépôt contient ses briques réutilisables : les packages SDK cryptographiques partagés par tous les clients VaultKeepR, et les contrats Solidity qui ancrent sur Base la localisation des coffres, les fragments de récupération et l'héritage numérique.
 
-L'application web, le backend et le serveur d'entreprise restent dans un dépôt privé. Les clients développés ici (extension navigateur, apps iOS et Android, CLI) sont sous licence MIT, réutilisables dans vos projets.
+Le backend hébergé et le serveur d'entreprise restent dans un dépôt privé. Les clients développés ici (extension navigateur, apps iOS et Android, application web Next.js, CLI) sont sous licence MIT, réutilisables dans vos projets.
 
 ### Obtenir les applications
 
@@ -212,4 +214,4 @@ forge test
 
 ### Licence
 
-MIT. Voir [`LICENSE`](./LICENSE).
+MIT. Voir [`LICENSE`](./LICENSE). Les icônes tierces embarquées dans `packages/site-icons` sont attribuées dans [`NOTICE.md`](./packages/site-icons/NOTICE.md).

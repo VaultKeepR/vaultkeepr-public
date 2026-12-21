@@ -1,0 +1,83 @@
+---
+cover: outils-terminal-agent-mcp-vaultkeepr-cover.png
+title: "VaultKeepR dans le terminal : CLI, CLI d'agent et serveur MCP"
+description: "Utilisez VaultKeepR depuis votre terminal, laissez des scripts lancer des commandes dans un périmètre limité, et laissez un assistant IA utiliser ce périmètre via MCP. Le secret n'a jamais besoin d'apparaître dans la conversation."
+date: 2026-12-14
+author: Justin Lacroix
+tags: [cli, développeurs, agents, mcp]
+lang: fr
+translationOf: vaultkeepr-cli-agent-mcp
+---
+
+**En bref :** VaultKeepR propose trois outils pour le terminal. Le client `vaultkeepr` est pour vous. La CLI `vaultkeepr-agent` donne à un script ou à un agent un périmètre limité. Le serveur `vaultkeepr-mcp` permet à un assistant IA d'utiliser ce périmètre. Aucun n'affiche une valeur de lui-même, mais un programme autorisé peut afficher son propre secret : le périmètre compte donc.
+
+## Trois outils, trois usages
+
+| Outil | Pour qui | Paquet npm | Binaire |
+|---|---|---|---|
+| Client terminal | Vous, dans un shell | `@vaultkeepr/cli` 0.3.0 | `vaultkeepr` |
+| CLI d'agent | Scripts et agents, dans un mandat | `@vaultkeepr/agent-cli` 0.3.0 | `vaultkeepr-agent` |
+| Serveur MCP | Un assistant IA qui parle MCP | `@vaultkeepr/mcp-agent` 0.1.0 | `vaultkeepr-mcp` |
+
+Un mandat est une autorisation signée. Il liste les entrées, les commandes et les domaines qu'un agent peut utiliser, et il expire.
+
+## Appairer le terminal avec votre téléphone
+
+Lancez `vaultkeepr pair`. Le terminal affiche un QR code, et imprime aussi le lien `vk-pair://` pour un téléphone qui ne peut pas scanner. Dans l'application VaultKeepR, ouvrez les Paramètres, choisissez Appairer un terminal, puis scannez le code et confirmez le transfert du coffre. Le terminal stocke ensuite l'identité et le coffre, et la session d'appairage expire d'elle-même si le téléphone ne termine pas à temps.
+
+L'identité et le coffre restent dans `~/.config/vaultkeepr/`, avec les droits 700 pour le dossier et 600 pour les fichiers.
+
+## Copier une valeur sans l'afficher
+
+```bash
+vaultkeepr list
+vaultkeepr get <ID>
+```
+
+`list` affiche les types, les libellés et les identifiants, jamais les valeurs. `get` copie la valeur dans le presse-papiers. Sous Linux, il utilise `wl-copy`, `xclip` ou `xsel`. Sous macOS, il utilise `pbcopy`.
+
+Pour écrire un secret dans un fichier, utilisez `--write` :
+
+```bash
+vaultkeepr get <ID> --write ~/.npmrc-line
+```
+
+Le fichier reçoit les droits 600, et la commande confirme sans afficher la valeur. Évitez `--reveal` dans un terminal partagé : il affiche la valeur.
+
+## Donner un mandat à un agent, pas votre coffre
+
+La CLI d'agent ne lit jamais votre coffre. Vous l'appairez une fois, et le téléphone signe un mandat pour des entrées précises.
+
+```bash
+vaultkeepr-agent init
+vaultkeepr-agent list
+vaultkeepr-agent run --entry <identifiant-court> -- gh api user
+```
+
+`init` crée une paire de clés pour cette machine et affiche un QR code. Le téléphone signe le mandat. `list` affiche les entrées dans le périmètre, leur date d'expiration, ainsi que les commandes et domaines autorisés. `run` lance votre commande avec une variable d'environnement par entrée autorisée, par exemple `VK_AGENT_ENTRY_GITHUB`. La valeur ne passe jamais sur la ligne de commande.
+
+## Laisser un client MCP utiliser le même périmètre
+
+Le serveur MCP expose deux outils :
+
+- `vaultkeepr_mandate_list` lit le mandat de cette machine. Il renvoie les entrées, les commandes et domaines autorisés, et les avertissements.
+- `vaultkeepr_command_run` lance une commande autorisée via `vaultkeepr-agent run`.
+
+Aucun outil ne renvoie une valeur. Pour enregistrer le serveur dans Claude Code :
+
+```bash
+claude mcp add vaultkeepr -- vaultkeepr-mcp
+```
+
+Le binaire `vaultkeepr-agent` doit être dans le `PATH`, ou `VK_AGENT_CLI_BIN` doit le désigner. Les exemples pour les autres clients MCP se trouvent dans la [documentation du serveur MCP](https://docs.vaultkeepr.xyz/fr/docs/mcp-agent).
+
+## À garder en tête
+
+- **Une valeur affichée peut fuiter.** Un programme autorisé reçoit la valeur dans son environnement. S'il l'affiche, le texte revient au client MCP. N'autorisez que les programmes de confiance, et privilégiez un mandat pour une seule entrée.
+- **Pas d'approbation à chaque exécution.** Un mandat valide reste utilisable jusqu'à son expiration ou son remplacement.
+- **Le client terminal n'est pas l'agent.** Utilisez `vaultkeepr` pour votre travail et `vaultkeepr-agent` pour l'automatisation encadrée.
+- **Post-quantique :** la CLI 0.3.0 n'écrit pas le format post-quantique.
+
+## À venir
+
+- Le serveur MCP 0.1.1 et son entrée dans le registre MCP ne sont pas encore publiés. La ligne d'installation et les numéros de version de cet article changeront à ce moment-là.

@@ -1,0 +1,79 @@
+---
+cover: decentralized-sync-crdt-ipfs-cover.png
+title: Decentralized Sync — How Automerge CRDT and IPFS Power VaultKeepR
+description: "How VaultKeepR syncs encrypted credentials across devices with no central database, using Automerge CRDTs over IPFS and Account Abstraction."
+date: 2026-06-10
+modified: 2026-12-14
+author: Justin Lacroix
+translationOf: synchronisation-decentralisee-crdt-ipfs
+tags: [crdt, automerge, ipfs, sync, decentralized, account-abstraction]
+---
+
+# Decentralized Sync: How Automerge CRDT and IPFS Power VaultKeepR
+
+Most password managers synchronize your vault by sending your encrypted database to their central cloud servers. When you add a password on your phone, it goes to their server, which then pushes it to your laptop.
+
+This model is simple, but it introduces major flaws:
+
+1. **Centralized Targets**: The provider's database holds millions of encrypted vaults in one place, creating a massive target for hackers.
+2. **Single Point of Failure**: If the company's servers go down, you cannot sync your devices or access new credentials.
+3. **Data Loss on Conflicts**: If you edit a credential on your phone while offline, and change the same credential on your laptop, the server typically overwrites one with the other, resulting in lost data.
+
+VaultKeepR replaces this model with a decentralized, conflict-free synchronization engine. By combining **Automerge CRDTs** with **IPFS** and **Account Abstraction**, we ensure your devices stay synchronized without a central server, and without requiring you to install or manage an external signer.
+
+## Conflict-Free Replicated Data Types (CRDTs)
+
+CRDTs eliminate synchronization conflicts during [P2P cross-device synchronization](/blog/cross-device-sync-without-cloud) without requiring a master server.
+
+To allow offline editing and multi-device sync without data loss, VaultKeepR uses **Automerge**, a library implementing Conflict-free Replicated Data Types (CRDTs).
+
+Instead of treating your vault as a single static file that gets completely overwritten during updates, CRDTs view your vault as a chronological log of changes (a collaborative document).
+
+### How Automerge Resolves Conflicts
+
+When you edit your vault on two different devices simultaneously:
+
+- **Field-Level Merging**: If you change a password on your phone and update the notes of the same account on your laptop, Automerge merges both edits automatically. Traditional systems would overwrite the entire entry; VaultKeepR merges them at the field level.
+- **Deterministic Resolution**: If you change the same exact field (e.g. updating the password to two different values), Automerge resolves the conflict deterministically across all devices. No data is deleted; the history of changes is preserved, allowing you to view and restore previous versions if needed.
+- **Offline First**: You can edit your vault on a plane, in a subway, or anywhere offline. As soon as you reconnect, your local changes merge seamlessly with the network state.
+
+## Storage on IPFS (InterPlanetary File System)
+
+Once Automerge generates the binary change log, it is compressed and encrypted client-side using **XChaCha20-Poly1305**. This encrypted binary is then published to **IPFS**.
+
+IPFS is a decentralized, peer-to-peer storage network where files are retrieved by their unique cryptographic content identifier (CID), rather than a physical server address.
+
+1. **No Central Database**: Your encrypted vault is stored on IPFS, pinned by VaultKeepR's pinning service and by any node holding it.
+2. **Content Addressing**: The CID of your encrypted vault changes every time you make an update. This content-based addressing makes tampering detectable.
+3. **Availability**: VaultKeepR utilizes a multi-gateway fallback system (`ipfs.vaultkeepr.xyz` and public gateways) to ensure your data is always reachable, even if some gateways are offline.
+
+## The Sync Chain: IPFS and a Signed Pointer
+
+How does your phone know the CID of the vault your laptop just uploaded?
+
+Traditional Web3 apps require you to connect a third-party signer, sign a transaction, and pay gas fees to update data on the blockchain. VaultKeepR avoids that for daily sync: the encrypted vault lives on IPFS, and your device authenticates the pointer lookup with a signature from its locally derived key:
+
+- **Signed pointer lookup**: your device signs a message with the key derived from your master password or secret key, and the sync service returns the current CID for your account address only after verifying that signature.
+- **No transaction per edit**: sync does not require an on-chain transaction or a token. The ERC-4337 account address is your identifier; the on-chain account is used only for digital inheritance, which is still in development.
+- **Client-side merge**: Automerge CRDTs merge concurrent edits locally before republishing the encrypted vault.
+- **Privacy**: the sync service stores the encrypted pointer and ciphertext metadata, never plaintext passwords.
+
+## Comparing Sync Models
+
+To see practical pairing protocols in action, consult our guide on [how to access your vault from another device](/blog/access-vault-from-another-device).
+
+| Feature | Centralized Sync (1Password, Bitwarden) | Decentralized Sync (VaultKeepR) |
+|---|---|---|
+| **Storage Location** | AWS / Corporate Cloud Servers | Peer-to-Peer IPFS Network |
+| **Sync Resolution** | Server-side overwrite (Last write wins) | Client-side Automerge CRDT (Field-level merge) |
+| **Offline Edits** | Can cause conflicts or sync blocks | Merge seamlessly when online |
+| **Data Integrity** | Dependent on server database state | Cryptographically verified CID and signed sync pointer |
+| **External signer required** | No | No |
+
+## Conclusion
+
+By combining Automerge CRDTs and decentralized IPFS storage with signed pointer lookups, VaultKeepR offers a sync engine with the convenience of cloud synchronization, the privacy of local-only storage, and no data loss on concurrent edits.
+
+---
+
+Experience decentralized, serverless data synchronization today. [Download VaultKeepR](https://vaultkeepr.xyz) on all your devices.

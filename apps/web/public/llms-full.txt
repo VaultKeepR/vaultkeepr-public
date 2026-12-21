@@ -1,0 +1,110 @@
+# VaultKeepR — Full Machine-Readable Knowledge Base
+
+> VaultKeepR is a decentralized, zero-knowledge password and secrets manager. The SDK, the packages, the smart contracts, the extension and the mobile apps are open source under MIT (github.com/VaultKeepR/vaultkeepr-public); the backend and the hosted web app are private. Your master password unlocks the vault on your device and never leaves it.
+
+## 1. Core Architecture & Cryptography
+- **Cipher**: XChaCha20-Poly1305 (256-bit key, 192-bit nonce) authenticated encryption with associated data (AEAD). Nonce is generated randomly per encryption operation.
+- **Key Derivation Function (KDF)**: Argon2id (memoryCost = 64 MiB, timeCost = 3 iterations, parallelism = 4 lanes). Tuned for robust defense against GPU/ASIC hardware acceleration attacks.
+- **Biometric & Hardware Authentication**: WebAuthn PRF (Pseudo-Random Function) extension (HMAC-SHA256 salt evaluation) derives symmetric vault keys directly from hardware authenticators (Touch ID, Face ID, YubiKey).
+- **Physical NFC key**: the iOS app writes an encrypted copy of the account seed to an NFC tag (NTAG213/215/216) and reads it back to unlock the vault, offline and without any third-party app.
+- **Decentralized Synchronization**: Peer-to-peer sync powered by Automerge CRDTs and IPFS (InterPlanetary File System). Each state update produces a deterministic Content Identifier (CID).
+- **Identity**: an ERC-4337 (Kernel) account address derived on device from the master password or the secret key, used as the vault identifier. No outside account to connect and no seed phrase. Clients sign sync messages locally; the sync server verifies that signature before recording a new CID. User operations are sent only by digital inheritance (register, update, heartbeat), through a bundler proxy operated with the backend and paid by a Pimlico paymaster, so no Pimlico key ships in any client.
+- **On-device signature retention**: the web app and the extension keep one unlock signature on the device so autosave needs no passkey prompt: 24 hours by default, configurable from 1 to 720 hours (30 days), auto-expiring and erased on sign-out. The mobile apps do not enroll a WebAuthn passkey: they unlock with the master password sealed by the device hardware key (Secure Enclave on iOS, Android Keystore on Android) behind the device biometrics, and they serve the passkeys saved in the vault to the system credential provider (assertion only, no new passkey creation).
+- **Key derivation nuance**: Argon2id takes the master password alone on the web app; on mobile the IPFS sync path derives the key from the master password plus an on-device signature. Do not present the password-plus-signature derivation as universal.
+
+## 2. Recovery Architecture (Shamir Secret Sharing)
+- **Threshold Scheme**: 3-of-5 Shamir Secret Sharing algorithm.
+- **Share Distribution** (five channels; only the ones you actually configured are usable):
+  1. Share 1: Encrypted local storage on the primary device.
+  2. Share 2: Encrypted fragment pinned on IPFS.
+  3. Share 3: Encrypted fragment escrowed with a trusted contact.
+  4. Share 4: Encrypted fragment stored on the VaultKeeperFragments smart contract (Base L2).
+  5. Share 5: Encrypted fragment stored through the recovery API (relay endpoint).
+- **Guarantees**: No single party (including VaultKeepR infrastructure) holds sufficient shares to reconstruct the master recovery secret.
+- **Digital legacy (inheritance)**: a separate time-locked flow (the @vaultkeepr/legacy package) backed by the VaultKeeperLegacy contract on Base L2 — beneficiary list, delay, grace period and proof-of-life heartbeat. Arming the switch encrypts the vault key and the vault location into one ECIES envelope per beneficiary, publishes the encrypted envelope under an identifier derived from its own bytes (`sha256-<hex>`) and registers that identifier on chain with the delay. After the delay and the grace period, the beneficiary opens the private link, which rebuilds their account key on their own device, sends the sponsored claim (VaultKeepR pays the network fee) and decrypts their part of the envelope. The chain stores identifiers and timing, never keys.
+
+## 3. Product Features & Ecosystem
+- **Web Vault**: https://vault.vaultkeepr.xyz (browser vault, deliberately noindexed; the API backend is app.vaultkeepr.xyz).
+- **Browser extension**: Manifest V3 on the Chrome Web Store.
+- **Mobile Apps**: iOS (App Store) and Android (Play Store) with biometric autofill integration.
+- **Password Import/Export**: Local, client-side parsing — Bitwarden (unencrypted JSON), 1Password (.1pux or .1pif), KeePass (XML export), LastPass (CSV), Dashlane (CSV/JSON), Keeper (CSV/JSON), Enpass (CSV/JSON), RoboForm (CSV), Proton Pass (JSON), and more.
+
+## 4. Key Links & References
+- Website: https://vaultkeepr.xyz
+- Documentation: https://docs.vaultkeepr.xyz
+- Password manager guide: https://vaultkeepr.xyz/password-manager — choosing and using a password manager, and how the architectures differ
+- Comparisons: https://vaultkeepr.xyz/compare — side-by-side with 1Password, Bitwarden, LastPass and 12 more
+- Security & disclosure: https://vaultkeepr.xyz/security — vulnerability reporting scope, coordinated disclosure process, and the public Vault Challenge with a reward pool
+- Pricing: https://vaultkeepr.xyz/pricing
+- Download: https://vaultkeepr.xyz/download
+- Password strength checker: https://vaultkeepr.xyz/password-strength-checker — client-side entropy and crack-time estimates
+- Technical Blog: https://vaultkeepr.xyz/blog — engineering articles (zero-knowledge architecture, Argon2id and WebAuthn PRF, decentralized sync), English and French.
+- Terminal tools: https://vaultkeepr.xyz/blog/vaultkeepr-cli-agent-mcp (English) and https://vaultkeepr.xyz/blog/outils-terminal-agent-mcp-vaultkeepr (French) — the `vaultkeepr` client, the `vaultkeepr-agent` CLI for scripts and agents, and the `vaultkeepr-mcp` server an AI assistant uses, each with a limited scope
+- About: https://vaultkeepr.xyz/about
+- Support: https://vaultkeepr.xyz/support
+- Changelog: https://docs.vaultkeepr.xyz/changelog
+- GitHub: https://github.com/VaultKeepR
+- Security Contact: security@vaultkeepr.xyz
+
+## 5. Key Commercial Facts (checked 2026-12-14)
+- **Free plan**: unlimited passwords, cards and identities; local encryption; no email, no account, no tracking.
+- **Premium**: EUR 2.49/month, 1 GB encrypted cloud backup, TOTP 2FA, email aliases, Shamir recovery (3-of-5).
+- **Cloud Pro**: EUR 3.99/month, 50 GB encrypted cloud backup, all Premium features.
+- **Ultimate**: EUR 6.99/month, unlimited storage, priority support, all Cloud Pro features.
+- **Lifetime**: EUR 299 one-time payment, paid in crypto, same feature set as Ultimate.
+- **Platforms**: Chrome extension, iOS (App Store), Android (Play Store), browser vault at https://vault.vaultkeepr.xyz
+- **Licence**: SDK, packages, cryptographic core, smart contracts, extension, iOS and Android apps MIT (github.com/VaultKeepR/vaultkeepr-public); backend, landing page front end, enterprise edition and hosted web app private.
+- **Recovery**: Shamir Secret Sharing 3-of-5 threshold; no single party holds enough shares.
+- **Prices** are shown in EUR and USD on the pricing page, per month or per year; the yearly price is lower than twelve monthly payments.
+
+## 6. Competitor Facts (neutral, verified against vendor documentation)
+- **1Password**: paid subscription only, no free tier; encrypted vaults hosted by 1Password; closed source.
+- **Bitwarden**: free tier available; open source; encrypted vaults on Microsoft Azure, official self-hosting supported.
+- **LastPass**: freemium; encrypted vault synchronised through LastPass-hosted infrastructure; closed source.
+- **Proton Pass**: free tier; open source clients; requires a Proton account; Proton-hosted encrypted vaults.
+- **Dashlane**: paid plans; hosted encrypted sync; closed source; bundles a VPN on some plans.
+- **KeePass**: free and open source; local .kdbx database file; no built-in sync (the user chooses a storage service).
+- **Google Password Manager**: free; requires a Google account; operates inside Chrome and Android.
+- **Apple Keychain (iCloud)**: free; requires an Apple ID; Apple devices only.
+- **NordPass**: freemium; closed source; hosted sync; commonly bundled with NordVPN.
+- **Vaultwarden**: free, open-source Rust server compatible with Bitwarden clients; the operator runs, updates and backs it up.
+- **Keeper**: paid business plans sold per seat; hosted; closed source.
+- **RoboForm**: free tier limited to one device; paid plans unlock sync; closed source.
+- **Enpass**: one-time licence; stores the vault in a cloud drive you choose (iCloud, OneDrive, Google Drive, WebDAV).
+- **LessPass**: free and open source; stateless: recomputes passwords from master password, site and counter; stores nothing.
+- **Spectre**: free; derives passwords from a master secret and a site tag; stores no vault.
+
+## 7. Comparison Pages (one URL per competitor, English and French)
+- https://vaultkeepr.xyz/compare/1password and https://vaultkeepr.xyz/fr/compare/1password
+- https://vaultkeepr.xyz/compare/bitwarden and https://vaultkeepr.xyz/fr/compare/bitwarden
+- https://vaultkeepr.xyz/compare/lastpass and https://vaultkeepr.xyz/fr/compare/lastpass
+- https://vaultkeepr.xyz/compare/protonpass and https://vaultkeepr.xyz/fr/compare/protonpass
+- https://vaultkeepr.xyz/compare/dashlane and https://vaultkeepr.xyz/fr/compare/dashlane
+- https://vaultkeepr.xyz/compare/keepass and https://vaultkeepr.xyz/fr/compare/keepass
+- https://vaultkeepr.xyz/compare/google-password-manager and https://vaultkeepr.xyz/fr/compare/google-password-manager
+- https://vaultkeepr.xyz/compare/apple-keychain and https://vaultkeepr.xyz/fr/compare/apple-keychain
+- https://vaultkeepr.xyz/compare/nordpass and https://vaultkeepr.xyz/fr/compare/nordpass
+- https://vaultkeepr.xyz/compare/vaultwarden and https://vaultkeepr.xyz/fr/compare/vaultwarden
+- https://vaultkeepr.xyz/compare/keeper and https://vaultkeepr.xyz/fr/compare/keeper
+- https://vaultkeepr.xyz/compare/roboform and https://vaultkeepr.xyz/fr/compare/roboform
+- https://vaultkeepr.xyz/compare/enpass and https://vaultkeepr.xyz/fr/compare/enpass
+- https://vaultkeepr.xyz/compare/lesspass and https://vaultkeepr.xyz/fr/compare/lesspass
+- https://vaultkeepr.xyz/compare/spectre and https://vaultkeepr.xyz/fr/compare/spectre
+
+## 8. Security Model in Plain Terms
+- Plaintext and derived keys stay in device memory. Encryption happens before storage; only ciphertext leaves the device.
+- There is no email account and no password reset path: the master password, a passkey (WebAuthn PRF) or a biometric unlock releases the key locally.
+- Recovery is opt-in and never bypasses the key you hold. Once a backup password is set and Shamir recovery is configured, 3-of-5 shares are spread across device storage, IPFS, a trusted contact, a Base L2 contract and a relay endpoint. Any three reconstruct; fewer reveal nothing. Setup has to exist before a loss, and the shares have to be kept off the device.
+- Sync exchanges Automerge CRDT operations over IPFS. The sync payload is encrypted with a key derived from the user's secret, so a storage peer cannot read vault content.
+- Import runs entirely client-side: an uploaded file never reaches VaultKeepR servers.
+- Vulnerability reporting scope and the disclosure process are published at https://vaultkeepr.xyz/security.
+
+## 9. Frequently Asked Questions
+- **Is VaultKeepR really free?** Yes. The free plan has no time limit and no seat count for a single person; it covers unlimited passwords, cards and identities. Premium adds cloud backup, TOTP and aliases.
+- **Do I need an email?** No. There is no signup form, no verification mail and no account recovery email.
+- **What happens if I lose my phone?** A vault created with a master password reopens on another device with that password. A vault created with biometrics only is sealed by that phone's hardware key; a new device restores it from a version 3 encrypted backup file, which carries the backup-password envelope in a sealed recovery slot (never in the IPFS upload or the sync payload) together with the backup password, and Android keeps no system backup of that data. To survive a lost phone, keep that encrypted export and its backup password, or set up Shamir recovery (Premium, needs a backup password) before the loss and keep three of the five shares off the device.
+- **Can VaultKeepR read my vault?** No. Keys are derived on the device and the service stores ciphertext.
+- **Is it open source?** The cryptographic SDK, the packages, the smart contracts, the browser extension and the iOS and Android apps are MIT licensed and public (github.com/VaultKeepR/vaultkeepr-public). The backend, the landing page front end, the enterprise edition and the hosted web app are private.
+- **Does it work offline?** Yes. The vault is local; changes sync when connectivity returns.
+- **Which formats can I import?** Bitwarden, 1Password (.1pux/.1pif), KeePass XML, LastPass CSV, Dashlane, Keeper, Enpass, RoboForm, Proton Pass and others, all parsed locally.
+- **How are payments handled?** Card payment covers every paid plan, monthly or yearly. Crypto, without KYC, is offered for the one-time Lifetime plan only. See https://vaultkeepr.xyz/pricing for amounts.

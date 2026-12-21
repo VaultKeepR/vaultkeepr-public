@@ -5,6 +5,9 @@ import {
   createEnvelopeBundle,
   decryptFromBundle,
   hashEnvelopeBundle,
+  envelopeCidFor,
+  isEnvelopeCid,
+  parseEnvelopeBundleJson,
   getPublicKeyFromPrivate,
   isValidPublicKey } from
 "../envelope";
@@ -55,6 +58,33 @@ describe("envelope", () => {
       const payload = decryptEnvelope(beneficiary1.privateKey, envelope);
       expect(payload.masterKey).toBe(TEST_MASTER_KEY);
       expect(payload.vaultCid).toBe(TEST_VAULT_CID);
+    });
+
+    it("porte la cle de synchronisation du coffre quand elle est fournie, et reste compatible sans elle", () => {
+      const vaultSecretKey = "ef".repeat(32);
+      const withKey = createEnvelope(
+        owner.privateKey,
+        owner.publicKey,
+        beneficiary1.publicKey,
+        TEST_MASTER_KEY,
+        TEST_VAULT_CID,
+        vaultSecretKey
+      );
+      const openedWithKey = decryptEnvelope(beneficiary1.privateKey, withKey);
+      expect(openedWithKey.masterKey).toBe(TEST_MASTER_KEY);
+      expect(openedWithKey.vaultCid).toBe(TEST_VAULT_CID);
+      expect(openedWithKey.vaultSecretKey).toBe(vaultSecretKey);
+
+      const withoutKey = createEnvelope(
+        owner.privateKey,
+        owner.publicKey,
+        beneficiary1.publicKey,
+        TEST_MASTER_KEY,
+        TEST_VAULT_CID
+      );
+      const openedWithoutKey = decryptEnvelope(beneficiary1.privateKey, withoutKey);
+      expect(openedWithoutKey.masterKey).toBe(TEST_MASTER_KEY);
+      expect(openedWithoutKey.vaultSecretKey).toBeUndefined();
     });
 
     it("ECDH est commutatif : meme resultat dans les deux sens", () => {
@@ -217,6 +247,48 @@ describe("envelope", () => {
     it("derive correctement la cle publique", () => {
       const pubKey = getPublicKeyFromPrivate(owner.privateKey);
       expect(pubKey).toBe(owner.publicKey);
+    });
+  });
+
+  describe("parseEnvelopeBundleJson / envelopeCidFor", () => {
+    const bundle = createEnvelopeBundle(
+      owner.privateKey,
+      [{ address: "0xaaaa000000000000000000000000000000000001" as Address, publicKey: beneficiary1.publicKey }],
+      TEST_MASTER_KEY,
+      TEST_VAULT_CID,
+      "0x1234567890abcdef1234567890abcdef12345678" as Address
+    );
+
+    it("renvoie le CID du paquet en format sha256-, pas le hex nu", () => {
+      const cid = envelopeCidFor(JSON.stringify(bundle));
+      expect(cid).toMatch(/^sha256-[0-9a-f]{64}$/);
+      expect(isEnvelopeCid(cid)).toBe(true);
+      // A bare hex digest is the D1 shape and must never be accepted as an envelope CID.
+      expect(isEnvelopeCid(cid.slice("sha256-".length))).toBe(false);
+    });
+
+    it("parse la chaine stockee et rend un paquet utilisable par decryptFromBundle", () => {
+      const raw = JSON.stringify(bundle);
+      const parsed = parseEnvelopeBundleJson(raw);
+      expect(parsed.owner).toBe(("0x1234567890abcdef1234567890abcdef12345678").toLowerCase());
+      const opened = decryptFromBundle(
+        beneficiary1.privateKey,
+        "0xaaaa000000000000000000000000000000000001" as Address,
+        parsed
+      );
+      expect(opened.masterKey).toBe(TEST_MASTER_KEY);
+      expect(opened.vaultCid).toBe(TEST_VAULT_CID);
+    });
+
+    it("refuse une chaine absente, un JSON invalide ou un paquet incomplet", () => {
+      expect(() => parseEnvelopeBundleJson("")).toThrow("bundle requis");
+      expect(() => parseEnvelopeBundleJson("not-json")).toThrow("bundle JSON invalide");
+      expect(() => parseEnvelopeBundleJson(JSON.stringify({ ...bundle, version: 2 }))).toThrow(
+        "version d'enveloppe non supportee"
+      );
+      expect(() => parseEnvelopeBundleJson(JSON.stringify({ ...bundle, envelopes: {} }))).toThrow(
+        "enveloppes manquantes"
+      );
     });
   });
 

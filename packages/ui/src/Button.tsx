@@ -8,6 +8,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-vk-accent font-semibold text-white hover:bg-vk-accent-hover",
+        "accent-ink": "bg-vk-accent font-semibold text-vk-accent-fg hover:bg-vk-accent-hover",
         destructive: "bg-vk-destructive font-semibold text-white hover:opacity-90",
         "danger-outline":
           "border border-vk-destructive bg-vk-destructive-soft font-semibold text-vk-destructive hover:opacity-90",
