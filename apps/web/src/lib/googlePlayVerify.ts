@@ -59,8 +59,6 @@ export interface GooglePlaySubscriptionInfo {
 interface ServiceAccount {
   client_email: string;
   private_key: string;
-
-  token_uri?: string;
 }
 
 interface CachedToken {
@@ -120,7 +118,7 @@ function signJwt(serviceAccount: ServiceAccount): string {
   const claim = {
     iss: serviceAccount.client_email,
     scope: SCOPE,
-    aud: serviceAccount.token_uri ?? GOOGLE_TOKEN_URL,
+    aud: GOOGLE_TOKEN_URL,
     iat: now,
     exp: now + 3600
   };
@@ -145,9 +143,8 @@ async function getAccessToken(): Promise<string> {
 
   const sa = loadServiceAccount();
   const jwt = signJwt(sa);
-  const tokenUri = sa.token_uri ?? GOOGLE_TOKEN_URL;
 
-  const res = await fetch(tokenUri, {
+  const res = await fetch(GOOGLE_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({

@@ -11,7 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { deleteCloudFragments, isS3Cid } from "@/lib/s3Storage";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { getCorsHeaders, normalizeAndValidateAddress } from "@/lib/cors";
-import { verifyWalletAuth, extractWalletAuth, cloudDeleteMessage } from "@/lib/walletAuth";
+import { verifyWalletAuth, extractWalletCredentials, cloudDeleteMessage } from "@/lib/walletAuth";
 import { OWNER_ACTIONS, isDatedMessage } from "@/lib/ownerProof";
 
 export const dynamic = "force-dynamic";
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
   }
 
   const validCids = cids.filter((c): c is string => typeof c === "string" && c.trim().length > 0);
-  const authInput = extractWalletAuth(body);
+  const authInput = extractWalletCredentials(body);
   const authenticated = await verifyWalletAuth(authInput, OWNER_ACTIONS.cloudDelete);
   if (!authenticated) {
     return NextResponse.json(

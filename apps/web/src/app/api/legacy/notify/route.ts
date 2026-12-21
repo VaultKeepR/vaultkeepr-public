@@ -25,6 +25,31 @@ const SMTP_USER = process.env.SMTP_USER || "";
 const SMTP_PASS = process.env.SMTP_PASS || "";
 
 type LegacyEmailType = "heartbeat_warning" | "heartbeat_critical" | "legacy_activated" | "legacy_revoked" | "claim_ready";
+const LEGACY_EMAIL_TYPES: readonly LegacyEmailType[] = [
+  "heartbeat_warning",
+  "heartbeat_critical",
+  "legacy_activated",
+  "legacy_revoked",
+  "claim_ready"
+];
+
+function isLegacyEmailType(value: unknown): value is LegacyEmailType {
+  return typeof value === "string" && (LEGACY_EMAIL_TYPES as readonly string[]).includes(value);
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatDaysRemaining(value: unknown): string {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return "?";
+  return escapeHtml(String(Math.trunc(value)));
+}
 
 const LINK_NOTICE_EN =
   "The heir link gives access to the vault: only give it to someone you trust. Our server refuses access until the claim is validated, but this is a protection enforced by our server, not a guarantee from encryption: someone who holds the link and obtains the envelope by another channel could decrypt it.";
@@ -73,6 +98,7 @@ locale: string,
 daysRemaining?: number)
 : string {
   const l = locale === "fr" ? "fr" : "en";
+  const days = formatDaysRemaining(daysRemaining);
 
   const title: Record<LegacyEmailType, Record<string, string>> = {
     heartbeat_warning: {
@@ -99,12 +125,12 @@ daysRemaining?: number)
 
   const message: Record<LegacyEmailType, Record<string, string>> = {
     heartbeat_warning: {
-      en: `Your VaultKeepR heartbeat hasn't been updated recently. You have approximately <strong>${daysRemaining ?? "?"} days</strong> remaining before your legacy triggers.<br><br>Simply open VaultKeepR and sync your vault to reset the timer.`,
-      fr: `Votre heartbeat VaultKeepR n'a pas été mis à jour récemment. Il vous reste environ <strong>${daysRemaining ?? "?"} jours</strong> avant le déclenchement de votre héritage.<br><br>Ouvrez simplement VaultKeepR et synchronisez votre coffre pour réinitialiser le timer.`
+      en: `Your VaultKeepR heartbeat hasn't been updated recently. You have approximately <strong>${days} days</strong> remaining before your legacy triggers.<br><br>Simply open VaultKeepR and sync your vault to reset the timer.`,
+      fr: `Votre heartbeat VaultKeepR n'a pas été mis à jour récemment. Il vous reste environ <strong>${days} jours</strong> avant le déclenchement de votre héritage.<br><br>Ouvrez simplement VaultKeepR et synchronisez votre coffre pour réinitialiser le timer.`
     },
     heartbeat_critical: {
-      en: `<strong>Critical:</strong> Your legacy will trigger in <strong>${daysRemaining ?? "?"} days</strong>. Once the delay and the grace period are over, your beneficiaries can claim the legacy with the private links you handed over; once the claim is validated, our server lets them open their part of the vault. ${LINK_NOTICE_EN}<br><br>If you're still active, open VaultKeepR immediately to send a heartbeat.`,
-      fr: `<strong>Critique :</strong> Votre héritage se déclenchera dans <strong>${daysRemaining ?? "?"} jours</strong>. Une fois le délai et la période de grâce écoulés, vos bénéficiaires pourront réclamer l'héritage avec les liens privés que vous leur avez remis ; une fois la réclamation validée, notre serveur les laisse ouvrir leur part du coffre. ${LINK_NOTICE_FR}<br><br>Si vous êtes toujours actif, ouvrez VaultKeepR immédiatement pour envoyer un heartbeat.`
+      en: `<strong>Critical:</strong> Your legacy will trigger in <strong>${days} days</strong>. Once the delay and the grace period are over, your beneficiaries can claim the legacy with the private links you handed over; once the claim is validated, our server lets them open their part of the vault. ${LINK_NOTICE_EN}<br><br>If you're still active, open VaultKeepR immediately to send a heartbeat.`,
+      fr: `<strong>Critique :</strong> Votre héritage se déclenchera dans <strong>${days} jours</strong>. Une fois le délai et la période de grâce écoulés, vos bénéficiaires pourront réclamer l'héritage avec les liens privés que vous leur avez remis ; une fois la réclamation validée, notre serveur les laisse ouvrir leur part du coffre. ${LINK_NOTICE_FR}<br><br>Si vous êtes toujours actif, ouvrez VaultKeepR immédiatement pour envoyer un heartbeat.`
     },
     legacy_activated: {
       en: `Your digital legacy is armed. One encrypted envelope per beneficiary has been published, and your beneficiaries are registered on Base with the inactivity period you chose. When that period and the grace period are over, a beneficiary can claim the legacy with the private link you hand over; once the claim is validated, our server lets them open and decrypt their part. ${LINK_NOTICE_EN}<br><br>As long as you keep using VaultKeepR normally, your heartbeat resets automatically.`,
@@ -138,7 +164,7 @@ daysRemaining?: number)
           ${type.startsWith("heartbeat") ? `
           <!-- Days counter -->
           <div style="background:rgba(212,77,77,0.08);border:1px solid rgba(212,77,77,${type === "heartbeat_critical" ? "0.5" : "0.2"});border-radius:12px;padding:20px;text-align:center;margin-bottom:24px;">
-            <div style="font-size:36px;font-weight:800;color:${type === "heartbeat_critical" ? "#e74c4c" : "#d44d4d"};">${daysRemaining ?? "?"}</div>
+            <div style="font-size:36px;font-weight:800;color:${type === "heartbeat_critical" ? "#e74c4c" : "#d44d4d"};">${days}</div>
             <div style="font-size:12px;color:#9e8585;text-transform:uppercase;letter-spacing:1px;margin-top:4px;">${l === "fr" ? "jours restants" : "days remaining"}</div>
           </div>
           ` : ""}
@@ -197,8 +223,8 @@ export async function POST(request: NextRequest) {
   if (!body.email || !body.email.includes("@")) {
     return NextResponse.json({ error: "Invalid email" }, { status: 400 });
   }
-  if (!body.type) {
-    return NextResponse.json({ error: "Missing type" }, { status: 400 });
+  if (!isLegacyEmailType(body.type)) {
+    return NextResponse.json({ error: "Invalid type" }, { status: 400 });
   }
 
   const locale = body.locale === "fr" ? "fr" : "en";
@@ -220,9 +246,7 @@ export async function POST(request: NextRequest) {
       html: getEmailBody(body.type, locale, body.daysRemaining)
     });
 
-    const at = body.email.indexOf("@");
-    const maskedEmail = at > 0 ? `${body.email.slice(0, 1)}***@***` : "***";
-    console.log(`[legacy/notify] Email ${body.type} sent to ${maskedEmail}`);
+    console.log("[legacy/notify] Notification email sent");
     return NextResponse.json({ ok: true, sent: true });
   } catch (e: any) {
     console.error("[legacy/notify] SMTP error:", e.message);

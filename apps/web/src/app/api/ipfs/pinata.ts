@@ -12,7 +12,6 @@
 
 
 import { isIpfsCid } from "@vaultkeepr/ipfs";
-import { sanitizeLogText } from "./log-sanitize";
 
 const PINATA_API = "https://api.pinata.cloud";
 
@@ -24,10 +23,6 @@ function normalizePinataCid(cid: string): string | null {
   if (typeof cid !== "string") return null;
   const value = cid.trim();
   return isIpfsCid(value) ? value : null;
-}
-
-function safeLog(value: unknown, max = 120): string {
-  return sanitizeLogText(value, max);
 }
 
 
@@ -60,11 +55,11 @@ export async function pinataPinByHash(cid: string, name?: string): Promise<void>
     });
 
     if (!res.ok) {
-      const text = await res.text();
-      console.warn("[pinata] pin failed for", validCid.slice(0, 12) + "...", res.status, safeLog(text));
+      await res.text().catch(() => "");
+      console.warn("[pinata] pin failed:", res.status);
     }
-  } catch (e) {
-    console.warn("[pinata] pin error for", validCid.slice(0, 12) + "...", safeLog(e instanceof Error ? e.message : e));
+  } catch {
+    console.warn("[pinata] pin error");
   }
 }
 
@@ -91,10 +86,10 @@ export async function pinataUnpin(cid: string): Promise<void> {
     });
 
     if (!res.ok && res.status !== 404) {
-      const text = await res.text();
-      console.warn("[pinata] unpin failed for", validCid.slice(0, 12) + "...", res.status, safeLog(text));
+      await res.text().catch(() => "");
+      console.warn("[pinata] unpin failed:", res.status);
     }
-  } catch (e) {
-    console.warn("[pinata] unpin error for", validCid.slice(0, 12) + "...", safeLog(e instanceof Error ? e.message : e));
+  } catch {
+    console.warn("[pinata] unpin error");
   }
 }

@@ -15,7 +15,7 @@ test.beforeEach(async ({ context }) => {
       body: JSON.stringify({ cid: null, updatedAt: null })
     })
   );
-  await context.route(/api\.pwnedpasswords\.com.*/, (route) =>
+  await context.route((url) => url.hostname === "api.pwnedpasswords.com", (route) =>
     route.fulfill({
       status: 200,
       contentType: "text/plain",

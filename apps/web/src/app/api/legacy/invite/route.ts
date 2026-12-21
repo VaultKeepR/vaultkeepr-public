@@ -83,7 +83,7 @@ export async function POST(req: Request) {
       });
 
       emailSent = true;
-      console.log(`[legacy/invite] Invitation email sent to a beneficiary of ${ownerAddress}`);
+      console.log("[legacy/invite] Invitation email sent");
     } catch (mailErr: any) {
       console.error("[legacy/invite] SMTP error:", mailErr.message);
     }

@@ -160,7 +160,7 @@ function routeSyncMocks(context: BrowserContext): { lastPayload: string } {
 }
 
 function routePwnedMocks(context: BrowserContext): void {
-  context.route(/api\.pwnedpasswords\.com.*/, (route) =>
+  context.route((url) => url.hostname === "api.pwnedpasswords.com", (route) =>
     route.fulfill({ status: 200, contentType: "text/plain", body: `${"0".repeat(40)}:0\n` })
   );
 }

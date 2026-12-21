@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyMessage } from "viem";
 import { OWNER_ACTIONS, checkDatedOwnerProof, isDatedMessage } from "@/lib/ownerProof";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
-import { verifyAutosaveDelegationSignature } from "@/lib/verifyAutosaveDelegation";
+import { verifyDelegationForAuth, verifyLegacyMessageSafe } from "@/lib/walletAuth";
 import { getPremiumStore, getLicenseKeysStore, mergePremiumUntil, persistPremiumStore } from "./store";
 import { getDeviceLimitForTier } from "@vaultkeepr/premium";
 import { normalizeAndValidateAddress } from "@/lib/cors";
@@ -10,6 +9,29 @@ import { normalizeAndValidateAddress } from "@/lib/cors";
 function normalizeUserId(userId: string): string {
   const t = (userId || "").trim().toLowerCase();
   return t || "";
+}
+
+async function licenseKeyLookupResponse(key: string, deviceId: string | null): Promise<NextResponse | null> {
+  if (!key) return null;
+  const { verifyLicenseKey } = await import("@/lib/licenseKey");
+  const licenseKeyValid = verifyLicenseKey(key);
+  if (!licenseKeyValid) {
+    return NextResponse.json({ ok: false, error: "Clé invalide." }, { status: 400 });
+  }
+  const { findLicenseByKey, addDeviceToLicense } = await import("./store");
+  const found = findLicenseByKey(key);
+  if (!found) {
+    return NextResponse.json({ premiumUntil: null, devices: [] });
+  }
+  if (deviceId && found.record.devices?.some((d) => d.deviceId === deviceId)) {
+    addDeviceToLicense(key, deviceId, found.record.devices.find((d) => d.deviceId === deviceId)!.platform);
+  }
+  return NextResponse.json({
+    premiumUntil: found.record.premiumUntil,
+    tier: found.record.tier || "premium",
+    devices: found.record.devices ?? [],
+    maxDevices: getDeviceLimitForTier(found.record.tier)
+  });
 }
 
 export async function GET(request: NextRequest) {
@@ -22,31 +44,8 @@ export async function GET(request: NextRequest) {
   const key = request.nextUrl.searchParams.get("key");
   const deviceId = request.nextUrl.searchParams.get("deviceId");
 
-
-
-  if (key) {
-    const { verifyLicenseKey } = await import("@/lib/licenseKey");
-    if (!verifyLicenseKey(key)) {
-      return NextResponse.json({ ok: false, error: "Clé invalide." }, { status: 400 });
-    }
-    const { findLicenseByKey, addDeviceToLicense } = await import("./store");
-    const found = findLicenseByKey(key);
-    if (!found) {
-      return NextResponse.json({ premiumUntil: null, devices: [] });
-    }
-
-
-    if (deviceId && found.record.devices?.some((d) => d.deviceId === deviceId)) {
-      addDeviceToLicense(key, deviceId, found.record.devices.find((d) => d.deviceId === deviceId)!.platform);
-    }
-
-    return NextResponse.json({
-      premiumUntil: found.record.premiumUntil,
-      tier: found.record.tier || "premium",
-      devices: found.record.devices ?? [],
-      maxDevices: getDeviceLimitForTier(found.record.tier)
-    });
-  }
+  const keyResponse = await licenseKeyLookupResponse(key || "", deviceId);
+  if (keyResponse) return keyResponse;
 
 
 
@@ -63,28 +62,33 @@ export async function GET(request: NextRequest) {
   const message = request.nextUrl.searchParams.get("message") || "";
 
   const walletAddr = normalizeAndValidateAddress(normalized);
-  let authenticated = false;
-
-  if (walletAddr && delegationSignature && sessionId && expiryTimestamp) {
-    authenticated = await verifyAutosaveDelegationSignature(
-      walletAddr, delegationSignature, sessionId, expiryTimestamp
-    );
-  }
+  const delegationCandidate = Boolean(walletAddr && delegationSignature && sessionId && expiryTimestamp);
+  const delegation = await verifyDelegationForAuth(
+    delegationCandidate, walletAddr || "", delegationSignature, sessionId, expiryTimestamp
+  );
+  let authenticated = delegation.ok;
 
   // A dated owner proof is checked by its own rule; a refused one never reaches the legacy rule below.
+  const datedCandidate = !authenticated && Boolean(walletAddr && signature && message && isDatedMessage(message));
+  const dated = await checkDatedOwnerProof({
+    owner: walletAddr || "",
+    signature: datedCandidate ? signature : "",
+    message: datedCandidate ? message : "",
+    allowed: OWNER_ACTIONS.licence
+  });
   let datedLicenceRefused = false;
-  if (!authenticated && walletAddr && signature && message && isDatedMessage(message)) {
-    const dated = await checkDatedOwnerProof({ owner: walletAddr, signature, message, allowed: OWNER_ACTIONS.licence });
+  if (!authenticated && datedCandidate) {
     if (dated.ok) authenticated = true; else datedLicenceRefused = true;
   }
+  const legacyEnabled =
+    !authenticated &&
+    !datedLicenceRefused &&
+    Boolean(walletAddr && signature && message) &&
+    !dated.ok &&
+    dated.reason === "not-dated";
+  const legacyOk = await verifyLegacyMessageSafe(legacyEnabled, walletAddr || "", message, signature);
   if (!authenticated && !datedLicenceRefused && walletAddr && signature && message) {
-    try {
-      authenticated = await verifyMessage({
-        address: walletAddr as `0x${string}`,
-        message,
-        signature: signature as `0x${string}`
-      });
-    } catch {authenticated = false;}
+    authenticated = legacyOk;
   }
 
 

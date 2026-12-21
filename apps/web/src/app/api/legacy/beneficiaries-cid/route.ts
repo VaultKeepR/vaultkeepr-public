@@ -15,7 +15,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { getCorsHeaders, normalizeAndValidateAddress } from "@/lib/cors";
-import { verifyWalletAuth, extractWalletAuth } from "@/lib/walletAuth";
+import { verifyWalletAuth, extractWalletCredentials } from "@/lib/walletAuth";
 import { OWNER_ACTIONS } from "@/lib/ownerProof";
 import { getBeneCidStore, persistBeneCidStore } from "./store";
 
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const authInput = extractWalletAuth(body);
+  const authInput = extractWalletCredentials(body);
   if (authInput.walletAddress !== owner) {
     return NextResponse.json(
       { error: "owner doit correspondre au compte authentifié" },

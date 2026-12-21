@@ -3,20 +3,13 @@ import type { WalletNamespace } from "@/app/api/vault-cid/store";
 import { NextRequest, NextResponse } from "next/server";
 import { createPublicClient, http } from "viem";
 import { base } from "viem/chains";
-
-
-
-const publicClient = createPublicClient({
-  chain: base,
-  transport: http()
-});
-import { verifyAutosaveDelegationSignature } from "@/lib/verifyAutosaveDelegation";
 import { OWNER_ACTIONS, checkDatedCidUpdate, checkDatedOwnerProof, isDatedMessage } from "@/lib/ownerProof";
+import { verifyDelegationForAuth, verifyLegacyMessageSafe } from "@/lib/walletAuth";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import {
   isPasskeyFormatSignature,
-  verifyPasskeySignature,
-  verifyPasskeyEcdsaSignature } from
+  verifyPasskeySignatureIf,
+  verifyPasskeyEcdsaIf } from
 "@/lib/passkeyAuth";
 import { persistCidStore, clearCidForWallet, getCidForWallet, getPointerMeta, setCidForWallet, pointerMoved, pointerMovedTo } from "./store";
 import { legacyWriteDecision } from "@/lib/walletMove";
@@ -27,6 +20,11 @@ import { logger } from "@vaultkeepr/logger";
 import { minReaderVersionFor } from "@vaultkeepr/core";
 import { logPointerDowngradeAttempt } from "@/lib/vault-web/pointerTelemetry";
 import { recordLegacyLatestForWallet } from "@/app/api/legacy/latest/relay";
+
+const publicClient = createPublicClient({
+  chain: base,
+  transport: http()
+});
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -93,60 +91,65 @@ export async function GET(request: NextRequest) {
   const authType = request.nextUrl.searchParams.get("authType") || "";
   const expectedCid = request.nextUrl.searchParams.get("expectedCid") || "";
 
-  let authenticated = false;
-
-  if (delegationSignature && sessionId && expiryTimestamp) {
-    authenticated = await verifyAutosaveDelegationSignature(
-      normalized, delegationSignature, sessionId, expiryTimestamp,
-      { authType: authType || undefined }
-    );
-  }
+  const delegationCandidate = Boolean(delegationSignature && sessionId && expiryTimestamp);
+  const delegation = await verifyDelegationForAuth(
+    delegationCandidate,
+    normalized,
+    delegationSignature,
+    sessionId,
+    expiryTimestamp,
+    { authType: authType || undefined }
+  );
+  let authenticated = delegation.ok;
 
   let namespace: WalletNamespace = "legacy";
-  if (!authenticated && delegationSignature && sessionId && expiryTimestamp) {
-    if (await isOwnedSmartAccount({ wallet: normalized, delegationSignature, sessionId, expiryTimestamp, authType: authType || undefined })) {
-      authenticated = true;
-      namespace = "sa";
-    }
+  const saOwned = delegationCandidate && !authenticated
+    ? await isOwnedSmartAccount({ wallet: normalized, delegationSignature, sessionId, expiryTimestamp, authType: authType || undefined })
+    : false;
+  if (saOwned) {
+    authenticated = true;
+    namespace = "sa";
   }
 
   // A dated owner proof is checked by its own rule; a refused one never reaches the legacy rule below.
+  const datedCandidate = !authenticated && Boolean(signature && message && isDatedMessage(message));
+  const datedRead = await checkDatedOwnerProof({
+    owner: normalized,
+    signature: datedCandidate ? signature : "",
+    message: datedCandidate ? message : "",
+    allowed: OWNER_ACTIONS.read
+  });
   let datedReadRefused = false;
-  if (!authenticated && signature && message && isDatedMessage(message)) {
-    const dated = await checkDatedOwnerProof({ owner: normalized, signature, message, allowed: OWNER_ACTIONS.read });
-    if (dated.ok) authenticated = true; else datedReadRefused = true;
+  if (!authenticated && datedCandidate) {
+    if (datedRead.ok) authenticated = true; else datedReadRefused = true;
   }
-  if (!authenticated && !datedReadRefused && signature && message) {
-
-    if (isPasskeyFormatSignature(signature)) {
-      authenticated = verifyPasskeySignature(normalized.toLowerCase(), signature);
-    } else if (authType === "passkey-ecdsa") {
-
-
-      const r = await verifyPasskeyEcdsaSignature(
-        normalized.toLowerCase(),
-        signature,
-        message,
-        {
-          serverStoredCidForSynthetic: getCidForWallet(normalized)?.cid ?? null,
-          clientExpectedCid: expectedCid || undefined
-        }
-      );
-      authenticated = r.ok;
-    } else {
-      try {
-
-
-        authenticated = await publicClient.verifyMessage({
-          address: normalized as `0x${string}`,
-          message,
-          signature: signature as `0x${string}`
-        });
-      } catch (verifyErr: any) {
-        console.warn(`[vault-cid GET] verifyMessage failed for ${normalized?.slice(0, 10)}…:`, verifyErr?.message || verifyErr, "| msg:", message?.slice(0, 30), "| sig:", signature?.slice(0, 20));
-        authenticated = false;
-      }
+  const signatureCandidate = !authenticated && !datedReadRefused && Boolean(signature && message);
+  const passkeyFormat = isPasskeyFormatSignature(signature);
+  const passkeyLegacyOk = verifyPasskeySignatureIf(
+    signatureCandidate && passkeyFormat,
+    normalized.toLowerCase(),
+    signature
+  );
+  const passkeyEcdsaResult = await verifyPasskeyEcdsaIf(
+    signatureCandidate && !passkeyFormat && authType === "passkey-ecdsa",
+    normalized.toLowerCase(),
+    signature,
+    message,
+    {
+      serverStoredCidForSynthetic: getCidForWallet(normalized)?.cid ?? null,
+      clientExpectedCid: expectedCid || undefined
     }
+  );
+  const legacyOk = await verifyLegacyMessageSafe(
+    signatureCandidate && !passkeyFormat && authType !== "passkey-ecdsa",
+    normalized,
+    message,
+    signature
+  );
+  if (signatureCandidate) {
+    if (passkeyFormat) authenticated = passkeyLegacyOk;
+    else if (authType === "passkey-ecdsa") authenticated = passkeyEcdsaResult.ok;
+    else authenticated = legacyOk;
   }
 
 
@@ -229,60 +232,80 @@ export async function POST(request: NextRequest) {
 
   // A dated pointer update binds the CID and the time. A refused one never reaches the legacy check below.
   const claimed = (body.message || "").trim();
-  let datedUpdateRefused = false;
-  if (signature && claimed && isDatedMessage(claimed)) {
-    const dated = await checkDatedCidUpdate({ owner: walletAddress, cid, signature, message: claimed });
-    if (dated.ok) valid = true; else datedUpdateRefused = true;
-  }
-  if (datedUpdateRefused && !valid) {
+  const datedUpdateCandidate = Boolean(signature && claimed && isDatedMessage(claimed));
+  const datedUpdate = await checkDatedCidUpdate({
+    owner: walletAddress,
+    cid,
+    signature: datedUpdateCandidate ? signature : "",
+    message: datedUpdateCandidate ? claimed : ""
+  });
+  if (datedUpdateCandidate && !datedUpdate.ok) {
     return NextResponse.json({ error: "Signature invalide" }, { status: 403, headers: corsHeaders(request) });
   }
-  if (valid) {
-    // authenticated by the dated update above
-  } else if (signature && !datedUpdateRefused) {
-    const message = `${CID_SIGN_PREFIX}${cid}`;
 
-    if (isPasskeyFormatSignature(signature)) {
-      valid = verifyPasskeySignature(walletAddress.toLowerCase(), signature);
-    } else if (body.authType === "passkey-ecdsa") {
-
-      const r = await verifyPasskeyEcdsaSignature(
-        walletAddress.toLowerCase(),
-        signature,
-        message,
-        {
-          serverStoredCidForSynthetic: getCidForWallet(walletAddress)?.cid ?? null,
-          clientExpectedCid: (body.expectedCid || "").trim() || undefined,
-          cidAtBinding: cid
-        }
-      );
-      valid = r.ok;
-      if (!r.ok) {
-        console.warn(`[vault-cid POST] passkey-ecdsa rejected for ${walletAddress.slice(0, 10)}…: ${r.error}`);
-      }
-    } else {
-      try {
-        valid = await publicClient.verifyMessage({
-          address: walletAddress as `0x${string}`,
-          message,
-          signature: signature as `0x${string}`
-        });
-      } catch {
-        valid = false;
-      }
+  const legacyMessage = `${CID_SIGN_PREFIX}${cid}`;
+  const signaturePath = !datedUpdate.ok && !datedUpdateCandidate && Boolean(signature);
+  const passkeyFormat = isPasskeyFormatSignature(signature);
+  const passkeyLegacyOk = verifyPasskeySignatureIf(
+    signaturePath && passkeyFormat,
+    walletAddress.toLowerCase(),
+    signature
+  );
+  const passkeyEcdsaResult = await verifyPasskeyEcdsaIf(
+    signaturePath && !passkeyFormat && body.authType === "passkey-ecdsa",
+    walletAddress.toLowerCase(),
+    signature,
+    legacyMessage,
+    {
+      serverStoredCidForSynthetic: getCidForWallet(walletAddress)?.cid ?? null,
+      clientExpectedCid: (body.expectedCid || "").trim() || undefined,
+      cidAtBinding: cid
     }
-  } else if (delegationSignature && sessionId && expiryTimestamp > 0) {
-    if (Date.now() >= expiryTimestamp * 1000) {
+  );
+  if (signaturePath && body.authType === "passkey-ecdsa" && !passkeyEcdsaResult.ok) {
+    console.warn("[vault-cid POST] passkey-ecdsa rejected");
+  }
+  const legacyOk = await verifyLegacyMessageSafe(
+    signaturePath && !passkeyFormat && body.authType !== "passkey-ecdsa",
+    walletAddress,
+    legacyMessage,
+    signature
+  );
+
+  const delegationCandidate = Boolean(delegationSignature && sessionId && expiryTimestamp > 0);
+  const useDelegation = !datedUpdate.ok && !datedUpdateCandidate && !signature && delegationCandidate;
+  const delegation = await verifyDelegationForAuth(
+    useDelegation,
+    walletAddress,
+    delegationSignature,
+    sessionId,
+    expiryTimestamp,
+    { authType: body.authType || undefined }
+  );
+  const saOwned = useDelegation && !delegation.ok
+    ? await isOwnedSmartAccount({
+        wallet: walletAddress,
+        delegationSignature,
+        sessionId,
+        expiryTimestamp,
+        authType: body.authType || undefined
+      })
+    : false;
+
+  if (datedUpdate.ok) {
+    valid = true;
+  } else if (datedUpdateCandidate) {
+    valid = false;
+  } else if (signature) {
+    if (passkeyFormat) valid = passkeyLegacyOk;
+    else if (body.authType === "passkey-ecdsa") valid = passkeyEcdsaResult.ok;
+    else valid = legacyOk;
+  } else if (useDelegation) {
+    if (delegation.expired) {
       return NextResponse.json({ error: "Délégation expirée" }, { status: 403, headers: corsHeaders(request) });
     }
-    valid = await verifyAutosaveDelegationSignature(
-      walletAddress,
-      delegationSignature,
-      sessionId,
-      expiryTimestamp,
-      { authType: body.authType || undefined }
-    );
-    if (!valid && (await isOwnedSmartAccount({ wallet: walletAddress, delegationSignature, sessionId, expiryTimestamp, authType: body.authType || undefined }))) {
+    if (delegation.ok) valid = true;
+    else if (saOwned) {
       valid = true;
       namespace = "sa";
     }

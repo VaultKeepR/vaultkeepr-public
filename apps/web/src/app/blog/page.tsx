@@ -97,7 +97,7 @@ function PostCard({ post }: { post: BlogPostMeta }) {
     <article className="vk-post-card vk-reveal">
       <Link
         className="vk-card-media"
-        href={`/blog/${post.slug}`}
+        href={`/blog/${encodeURIComponent(post.slug)}`}
         aria-hidden
         tabIndex={-1}
       >
@@ -113,10 +113,10 @@ function PostCard({ post }: { post: BlogPostMeta }) {
           {formatDate(post.date)} · {readingTime(post)}
         </p>
         <h3>
-          <Link href={`/blog/${post.slug}`}>{displayTitle(post)}</Link>
+          <Link href={`/blog/${encodeURIComponent(post.slug)}`}>{displayTitle(post)}</Link>
         </h3>
         {post.description ? <p className="vk-post-excerpt">{post.description}</p> : null}
-        <Link className="vk-readmore" href={`/blog/${post.slug}`}>
+        <Link className="vk-readmore" href={`/blog/${encodeURIComponent(post.slug)}`}>
           {readLabel(post)} <span aria-hidden="true">→</span>
         </Link>
       </div>
@@ -180,7 +180,7 @@ export default async function BlogIndexPage({
           <div className="vk-container">
             {lead ? (
               <article className="vk-featured vk-reveal">
-                <Link className="vk-featured-media" href={`/blog/${lead.slug}`} aria-hidden tabIndex={-1}>
+                <Link className="vk-featured-media" href={`/blog/${encodeURIComponent(lead.slug)}`} aria-hidden tabIndex={-1}>
                   {leadCover ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={leadCover} alt="" width={1200} height={630} loading="eager" />
@@ -194,10 +194,10 @@ export default async function BlogIndexPage({
                     {formatDate(lead.date)} · {readingTime(lead)}
                   </p>
                   <h2>
-                    <Link href={`/blog/${lead.slug}`}>{displayTitle(lead)}</Link>
+                    <Link href={`/blog/${encodeURIComponent(lead.slug)}`}>{displayTitle(lead)}</Link>
                   </h2>
                   {lead.description ? <p className="vk-post-excerpt">{lead.description}</p> : null}
-                  <Link className="vk-readmore" href={`/blog/${lead.slug}`}>
+                  <Link className="vk-readmore" href={`/blog/${encodeURIComponent(lead.slug)}`}>
                     {readLabel(lead)} <span aria-hidden="true">→</span>
                   </Link>
                 </div>

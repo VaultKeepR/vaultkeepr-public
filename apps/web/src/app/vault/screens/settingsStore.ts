@@ -69,34 +69,26 @@ export function parseSettings(raw: unknown): Settings {
   };
 }
 
-/**
- * Migration: older versions persisted an unused HIBP API key in plain
- * localStorage. Rewrite the stored object without it so the secret is gone.
- */
-function stripLegacySecrets(raw: string): string | null {
-  try {
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (parsed && typeof parsed === "object" && "hibpApiKey" in parsed) {
-      delete parsed.hibpApiKey;
-      return JSON.stringify(parsed);
-    }
-  } catch (e) { logger.warn("[web] stored settings secret strip failed:", (e as Error)?.message); }
-  return null;
-}
-
 export function loadSettings(): Settings {
   try {
     if (typeof window === "undefined") return defaultSettings();
     const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return defaultSettings();
-    const stripped = stripLegacySecrets(raw);
-    if (stripped !== null) {
+    const parsed: unknown = JSON.parse(raw);
+    const settings = parseSettings(parsed);
+    // Migration: an older version persisted an unused HIBP API key. Rewrite
+    // only the known Settings fields, so no unknown legacy field can survive.
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      !Array.isArray(parsed) &&
+      Object.prototype.hasOwnProperty.call(parsed, "hibpApiKey")
+    ) {
       try {
-        window.localStorage.setItem(SETTINGS_STORAGE_KEY, stripped);
-      } catch (e) { logger.warn("[web] settings save after secret strip failed:", (e as Error)?.message); }
-      return parseSettings(JSON.parse(stripped));
+        saveSettings(settings);
+      } catch (e) { logger.warn("[web] settings save after legacy field cleanup failed:", (e as Error)?.message); }
     }
-    return parseSettings(JSON.parse(raw));
+    return settings;
   } catch {
     return defaultSettings();
   }

@@ -1,4 +1,4 @@
-import { randomBytes, createHmac } from "crypto";
+import { randomInt, createHmac } from "crypto";
 
 
 
@@ -24,16 +24,22 @@ function getHmacSecret(): string {
   return secret;
 }
 
+// CHARS has exactly 32 characters (5 bits). Taking the top 5 bits of each
+// digest byte maps uniformly to the alphabet without a modulo operation.
 function encodeBytes(bytes: Buffer, length: number): string {
   let s = "";
   for (let i = 0; i < length; i++) {
-    s += CHARS[bytes[i]! % CHARS.length];
+    s += CHARS[bytes[i]! >>> 3];
   }
   return s;
 }
 
 function randomSegment(): string {
-  return encodeBytes(randomBytes(SEGMENT_LENGTH), SEGMENT_LENGTH);
+  let s = "";
+  for (let i = 0; i < SEGMENT_LENGTH; i++) {
+    s += CHARS[randomInt(0, CHARS.length)];
+  }
+  return s;
 }
 
 

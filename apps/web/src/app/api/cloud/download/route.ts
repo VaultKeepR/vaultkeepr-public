@@ -58,8 +58,8 @@ export async function GET(request: NextRequest) {
         "Cache-Control": "public, max-age=31536000, immutable"
       }
     });
-  } catch (e) {
-    console.warn("[cloud/download] S3 fetch failed:", cid.slice(0, 20), e instanceof Error ? e.message : e);
+  } catch {
+    console.warn("[cloud/download] S3 fetch failed");
     return NextResponse.json(
       { error: "Fragment introuvable" },
       { status: 404, headers }

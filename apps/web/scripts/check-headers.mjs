@@ -17,6 +17,6 @@ http.get(options, (res) => {
     console.log('BODY LENGTH:', body.length);
     console.log('BODY PREFIX:', body.slice(0, 100));
   });
-}).on('error', (err) => {
-  console.error('Error fetching sitemap:', err);
+}).on('error', () => {
+  console.error('Error fetching sitemap');
 });

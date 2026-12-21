@@ -4,12 +4,13 @@ import { APP_NAME } from "@/lib/branding";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { verifyPow } from "@/lib/powVerify";
 import type { PowChallenge } from "@/lib/pow";
+import { isValidEmailAddress } from "@/lib/emailValidation";
 
 const MAX_MESSAGE = 8000;
 const MAX_NAME = 200;
 
 function isValidEmail(s: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
+  return isValidEmailAddress(s);
 }
 function parseEmailFromHeader(from: string): string | undefined {
   const trimmed = from.trim();

@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { uploadCloudFragment } from "@/lib/s3Storage";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { getCorsHeaders, normalizeAndValidateAddress } from "@/lib/cors";
-import { verifyWalletAuth, extractWalletAuth, cloudUploadMessage } from "@/lib/walletAuth";
+import { checkWalletAccess, extractWalletCredentials, cloudUploadMessage } from "@/lib/walletAuth";
 import { OWNER_ACTIONS, isDatedMessage } from "@/lib/ownerProof";
 
 export const dynamic = "force-dynamic";
@@ -89,8 +89,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const authInput = extractWalletAuth(body);
-  const authenticated = await verifyWalletAuth(authInput, OWNER_ACTIONS.cloudUpload);
+  const authInput = extractWalletCredentials(body);
+  const authenticated = await checkWalletAccess(true, authInput, OWNER_ACTIONS.cloudUpload);
   if (!authenticated) {
     return NextResponse.json(
       { error: "Authentification requise (delegation ou signature)" },

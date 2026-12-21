@@ -139,15 +139,35 @@ export async function POST(request: NextRequest) {
 
   const threshold = body.threshold ?? 3;
   const total = body.total ?? 5;
+  if (!Number.isInteger(total) || total < 1 || total > 255) {
+    return NextResponse.json({ error: "total invalide" }, { status: 400, headers: corsHeaders(request) });
+  }
+  if (!Number.isInteger(threshold) || threshold < 1 || threshold > total) {
+    return NextResponse.json({ error: "threshold invalide" }, { status: 400, headers: corsHeaders(request) });
+  }
+  const seenIndexes = new Set<number>();
+  for (const part of encryptedParts) {
+    if (
+      !part ||
+      typeof part !== "object" ||
+      !Number.isInteger(part.fragmentIndex) ||
+      part.fragmentIndex < 0 ||
+      part.fragmentIndex >= total ||
+      seenIndexes.has(part.fragmentIndex)
+    ) {
+      return NextResponse.json({ error: "fragmentIndex invalide" }, { status: 400, headers: corsHeaders(request) });
+    }
+    seenIndexes.add(part.fragmentIndex);
+  }
 
   try {
     const vaultCid = await addToIpfsNode(encryptedVault);
-    const partCids: Record<number, string> = {};
+    const partEntries: Array<[string, string]> = [];
     for (const p of encryptedParts) {
-      const idx = p.fragmentIndex;
       const partJson = JSON.stringify(p);
-      partCids[idx] = await addToIpfsNode(partJson);
+      partEntries.push([String(p.fragmentIndex), await addToIpfsNode(partJson)]);
     }
+    const partCids = Object.fromEntries(partEntries) as unknown as Record<number, string>;
 
     const manifest: FragmentedManifestEntry = {
       version: 5 as const,

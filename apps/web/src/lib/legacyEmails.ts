@@ -12,6 +12,15 @@
 const APP_NAME = "VaultKeepR";
 const LOGO_URL = "https://app.vaultkeepr.xyz/logos/vaultkeepr-shield-og.png";
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 
 
 export function buildInviteEmailHtml(inviteLink: string, locale: "fr" | "en"): string {
@@ -46,7 +55,7 @@ export function buildInviteEmailHtml(inviteLink: string, locale: "fr" | "en"): s
           <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
             <tr><td align="center" style="padding-bottom:28px;">
               <a href="${
-  inviteLink}" style="display:inline-block;padding:14px 36px;background-color:#7c3aed;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;border-radius:8px;">
+  escapeHtml(inviteLink)}" style="display:inline-block;padding:14px 36px;background-color:#7c3aed;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;border-radius:8px;">
                 ${isFr ? "En savoir plus" : "Learn more"}
               </a>
             </td></tr>
@@ -109,7 +118,7 @@ export function buildClaimEmailHtml(claimLink: string, locale: "fr" | "en"): str
           <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
             <tr><td align="center" style="padding-bottom:28px;">
               <a href="${
-  claimLink}" style="display:inline-block;padding:14px 36px;background-color:#dc2626;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;border-radius:8px;">
+  escapeHtml(claimLink)}" style="display:inline-block;padding:14px 36px;background-color:#dc2626;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;border-radius:8px;">
                 ${isFr ? "Reclamer l'heritage" : "Claim the legacy"}
               </a>
             </td></tr>

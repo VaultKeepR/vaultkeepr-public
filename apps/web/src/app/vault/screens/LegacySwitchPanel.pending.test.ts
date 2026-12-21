@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { decryptLegacyLocalValue, encryptLegacyLocalValue } from "@/lib/vault-web/legacyLocalStore";
 
 vi.hoisted(() => {
   process.env.NEXT_PUBLIC_LEGACY_CONTRACT_ADDRESS = "0x" + "cc".repeat(20);
@@ -110,7 +111,13 @@ vi.mock("@/lib/vault-web/webLocalIdentity", () => ({ isValidVaultSecretKey: () =
 const CLAIMS = "vaultKeeperLegacyClaims";
 const PENDING = "vaultKeeperLegacyPendingClaims";
 const BEN = "vaultKeeperLegacyBeneficiaries";
-const dump = () => [...store.entries()].map(([k, v]) => `${k}=${v}`).join("\n");
+const TEST_KEY = state.vault.masterKey;
+const encode = (value: unknown) => encryptLegacyLocalValue(TEST_KEY, value);
+const decodeKey = (key: string): any => {
+  const raw = store.get(key);
+  return raw == null ? null : decryptLegacyLocalValue(TEST_KEY, raw);
+};
+const dump = () => [...store.entries()].map(([k, v]) => `${k}=${JSON.stringify(decryptLegacyLocalValue(TEST_KEY, v))}`).join("\n");
 let root: Root | null = null;
 let el: HTMLDivElement | null = null;
 let statusOverride: null | (() => any) = null;
@@ -161,7 +168,7 @@ beforeEach(() => {
     state.chain = { active: true, cid: NEW_CID };
   };
   statusOverride = null;
-  storage.setItem(BEN, JSON.stringify([{ id: "b1", label: "Alice", email: "a@b.c" }]));
+  storage.setItem(BEN, encode([{ id: "b1", label: "Alice", email: "a@b.c" }]));
   state.arm = async (input) => {
     const { registerEnvelopeStrictly } = await import("@vaultkeepr/legacy");
     const claims = [
@@ -227,7 +234,7 @@ describe("arming claims persistence with the real status route", () => {
 
   it("removes only the reverted attempt and keeps the accepted active link", async () => {
     const currentCid = "sha256-" + "0".repeat(64);
-    storage.setItem(CLAIMS, JSON.stringify({
+    storage.setItem(CLAIMS, encode({
       [OWNER]: {
         envelopeCid: currentCid,
         claims: [{ label: "Alice", address: "0x" + "22".repeat(20), secret: OLD_SECRET, claimUrl: "current" }],
@@ -277,7 +284,7 @@ describe("arming claims persistence with the real status route", () => {
     };
     storage.setItem(
       CLAIMS,
-      JSON.stringify({
+      encode({
         [OWNER.toLowerCase()]: {
           envelopeCid: "sha256-old",
           createdAt: 1,
@@ -291,9 +298,9 @@ describe("arming claims persistence with the real status route", () => {
         : { status: 200, body: { configured: true, active: false, envelopeCid: "" } };
     await mount();
     await activate();
-    const active = JSON.parse(localStorage.getItem(CLAIMS) as string)[OWNER.toLowerCase()];
+    const active = decodeKey(CLAIMS)[OWNER.toLowerCase()];
     expect(active.claims[0].secret).toBe(OLD_SECRET);
-    expect(localStorage.getItem(PENDING) ?? "").toContain(NEW_SECRET);
+    expect(JSON.stringify(decodeKey(PENDING) ?? "{}")).toContain(NEW_SECRET);
     expect(state.toasts.join("|")).not.toMatch(/armed/i);
   });
 
@@ -301,7 +308,7 @@ describe("arming claims persistence with the real status route", () => {
     const cid = "sha256-" + "d".repeat(64);
     storage.setItem(
       PENDING,
-      JSON.stringify({
+      encode({
         [OWNER.toLowerCase()]: {
           [cid]: {
             envelopeCid: cid,
@@ -313,20 +320,20 @@ describe("arming claims persistence with the real status route", () => {
     );
     await mount();
     expect(el!.querySelector('[data-testid^="legacy-claim-copy-"]')).toBeNull();
-    expect(localStorage.getItem(PENDING)).toContain(NEW_SECRET);
+    expect(JSON.stringify(decodeKey(PENDING))).toContain(NEW_SECRET);
   });
 
   it("does not overwrite active links when a stale status read returns an older pending CID", async () => {
     const oldCid = "sha256-" + "1".repeat(64);
     const currentCid = "sha256-" + "2".repeat(64);
-    storage.setItem(CLAIMS, JSON.stringify({
+    storage.setItem(CLAIMS, encode({
       [OWNER.toLowerCase()]: {
         envelopeCid: currentCid,
         createdAt: 2,
         claims: [{ label: "Alice", address: "0x" + "22".repeat(20), secret: OLD_SECRET, claimUrl: "current" }],
       },
     }));
-    storage.setItem(PENDING, JSON.stringify({
+    storage.setItem(PENDING, encode({
       [OWNER.toLowerCase()]: {
         [oldCid]: {
           envelopeCid: oldCid,
@@ -335,20 +342,20 @@ describe("arming claims persistence with the real status route", () => {
         },
       },
     }));
-    storage.setItem("vk-legacy-observation:" + OWNER, JSON.stringify({
+    storage.setItem("vk-legacy-observation:" + OWNER, encode({
       blockNumber: 8, registeredAt: 12, active: true, envelopeCid: currentCid,
     }));
     statusOverride = () => ({ status: 200, body: { configured: true, active: true, envelopeCid: oldCid, blockNumber: 7, registeredAt: 10 } });
     await mount();
-    const active = JSON.parse(localStorage.getItem(CLAIMS) as string)[OWNER.toLowerCase()];
+    const active = decodeKey(CLAIMS)[OWNER.toLowerCase()];
     expect(active.envelopeCid).toBe(currentCid);
     expect(active.claims[0].secret).toBe(OLD_SECRET);
-    expect(localStorage.getItem(CLAIMS)).not.toContain(NEW_SECRET);
+    expect(JSON.stringify(decodeKey(CLAIMS))).not.toContain(NEW_SECRET);
   });
 
   it("hides the stored active link when the chain says the legacy is inactive", async () => {
     const cid = "sha256-" + "3".repeat(64);
-    storage.setItem(CLAIMS, JSON.stringify({
+    storage.setItem(CLAIMS, encode({
       [OWNER.toLowerCase()]: {
         envelopeCid: cid,
         createdAt: 1,
@@ -362,14 +369,14 @@ describe("arming claims persistence with the real status route", () => {
   it("promotes the newer pending envelope once the chain confirms its CID", async () => {
     const oldCid = "sha256-" + "4".repeat(64);
     const newCid = "sha256-" + "5".repeat(64);
-    storage.setItem(CLAIMS, JSON.stringify({
+    storage.setItem(CLAIMS, encode({
       [OWNER.toLowerCase()]: {
         envelopeCid: oldCid,
         createdAt: 1,
         claims: [{ label: "Alice", address: "0x" + "22".repeat(20), secret: OLD_SECRET, claimUrl: "old" }],
       },
     }));
-    storage.setItem(PENDING, JSON.stringify({
+    storage.setItem(PENDING, encode({
       [OWNER.toLowerCase()]: {
         [newCid]: {
           envelopeCid: newCid,
@@ -380,7 +387,7 @@ describe("arming claims persistence with the real status route", () => {
     }));
     state.chain = { active: true, cid: newCid };
     await mount();
-    const active = JSON.parse(localStorage.getItem(CLAIMS) as string)[OWNER.toLowerCase()];
+    const active = decodeKey(CLAIMS)[OWNER.toLowerCase()];
     expect(active.envelopeCid).toBe(newCid);
     expect(active.claims[0].secret).toBe(NEW_SECRET);
     expect(el!.querySelector('[data-testid^="legacy-claim-copy-"]')).not.toBeNull();
@@ -389,7 +396,7 @@ describe("arming claims persistence with the real status route", () => {
   it("ignores an older pending match from a lagging status read and promotes the newer CID later", async () => {
     const oldCid = "sha256-" + "6".repeat(64);
     const newCid = "sha256-" + "7".repeat(64);
-    storage.setItem(PENDING, JSON.stringify({
+    storage.setItem(PENDING, encode({
       [OWNER.toLowerCase()]: {
         [oldCid]: {
           envelopeCid: oldCid,
@@ -403,7 +410,7 @@ describe("arming claims persistence with the real status route", () => {
         },
       },
     }));
-    storage.setItem("vk-legacy-observation:" + OWNER, JSON.stringify({
+    storage.setItem("vk-legacy-observation:" + OWNER, encode({
       blockNumber: 8, registeredAt: 12, active: true, envelopeCid: newCid,
     }));
     statusOverride = () => ({ status: 200, body: { configured: true, active: true, envelopeCid: oldCid, blockNumber: 7, registeredAt: 10 } });
@@ -412,7 +419,7 @@ describe("arming claims persistence with the real status route", () => {
     await unmount();
     statusOverride = () => ({ status: 200, body: { configured: true, active: true, envelopeCid: newCid, blockNumber: 9, registeredAt: 12 } });
     await mount();
-    const active = JSON.parse(localStorage.getItem(CLAIMS) as string)[OWNER.toLowerCase()];
+    const active = decodeKey(CLAIMS)[OWNER.toLowerCase()];
     expect(active.envelopeCid).toBe(newCid);
   });
 
@@ -435,7 +442,7 @@ describe("arming claims persistence with the real status route", () => {
   it("preserves an unknown pending secret and its beneficiaries after confirmed revocation", async () => {
     const orphanCid = "sha256-" + "8".repeat(64);
     const currentCid = "sha256-" + "9".repeat(64);
-    storage.setItem(PENDING, JSON.stringify({
+    storage.setItem(PENDING, encode({
       [OWNER.toLowerCase()]: {
         [orphanCid]: {
           envelopeCid: orphanCid,
@@ -444,7 +451,7 @@ describe("arming claims persistence with the real status route", () => {
         },
       },
     }));
-    storage.setItem(CLAIMS, JSON.stringify({
+    storage.setItem(CLAIMS, encode({
       [OWNER.toLowerCase()]: {
         envelopeCid: currentCid,
         createdAt: 2,
@@ -456,8 +463,8 @@ describe("arming claims persistence with the real status route", () => {
     await mount();
     await act(async () => { state.onConfirm?.(); });
     await settle();
-    expect(JSON.parse(localStorage.getItem(BEN) as string)).toHaveLength(1);
-    expect(localStorage.getItem(PENDING)).toContain(NEW_SECRET);
+    expect(decodeKey(BEN)).toHaveLength(1);
+    expect(JSON.stringify(decodeKey(PENDING))).toContain(NEW_SECRET);
     expect(el!.querySelector('[data-testid="legacy-revoke"]')).toBeNull();
   });
 });

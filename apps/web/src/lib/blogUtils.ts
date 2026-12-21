@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { listManagedSlugs, readManagedPost } from "@/lib/blogStore";
 import { isRetiredBlogSlug } from "@/lib/blogRedirects";
+import { getRepoBlogContentDir, resolveRepoPostPath } from "@/lib/blogPaths";
 
 
 
@@ -32,18 +33,7 @@ export interface BlogPost extends BlogPostMeta {
 
 
 function getContentDir(): string {
-
-  const a = join(process.cwd(), "content", "blog");
-  try {
-    readdirSync(a);
-    return a;
-  } catch {}
-  const b = join(process.cwd(), "apps", "web", "content", "blog");
-  try {
-    readdirSync(b);
-    return b;
-  } catch {}
-  return a;
+  return getRepoBlogContentDir();
 }
 
 
@@ -229,10 +219,11 @@ export function getPostBySlug(slug: string): BlogPost | null {
   const managedRaw = readManagedPost(slug);
   if (managedRaw) return publishedOrNull(slug, managedRaw);
 
-  const dir = getContentDir();
+  const filePath = resolveRepoPostPath(slug);
+  if (!filePath) return null;
   let raw: string;
   try {
-    raw = readFileSync(join(dir, `${slug}.mdx`), "utf-8");
+    raw = readFileSync(filePath, "utf-8");
   } catch {
     return null;
   }

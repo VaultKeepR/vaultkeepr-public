@@ -1,5 +1,4 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
-import { createHash } from "node:crypto";
 import { addEntry, createEmptyVault } from "@vaultkeepr/core";
 import { buildSyncPayload } from "../src/lib/vault-web/syncPayload";
 import { dismissPostImportNotice } from "./helpers/postImportNotice";
@@ -24,7 +23,7 @@ test.beforeEach(async ({ context }) => {
       body: JSON.stringify({ cid: null, updatedAt: null })
     })
   );
-  await context.route(/api\.pwnedpasswords\.com.*/, (route) =>
+  await context.route((url) => url.hostname === "api.pwnedpasswords.com", (route) =>
     route.fulfill({
       status: 200,
       contentType: "text/plain",
@@ -245,12 +244,9 @@ test("phase B 4: command palette opens entry and locks vault from action", async
 
 test("phase B 5: pwned badge on reveal, clipboard copy and custom field round-trip", async ({ page, context }) => {
   const breachPassword = "pwned-parity-pass";
-  const sha1Suffix = createHash("sha1")
-    .update(breachPassword)
-    .digest("hex")
-    .toUpperCase()
-    .slice(5);
-  await page.route(/api\.pwnedpasswords\.com.*/, (route) =>
+  // SHA-1 suffix of the fixed test password for the HIBP mock response (never a real credential).
+  const sha1Suffix = "3AFA17220D16382D891861CD42E0A47B94B";
+  await page.route((url) => url.hostname === "api.pwnedpasswords.com", (route) =>
     route.fulfill({
       status: 200,
       contentType: "text/plain",

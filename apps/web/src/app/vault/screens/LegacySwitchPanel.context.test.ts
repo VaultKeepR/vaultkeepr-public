@@ -6,6 +6,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { decryptLegacyLocalValue, encryptLegacyLocalValue } from "@/lib/vault-web/legacyLocalStore";
 
 vi.hoisted(() => { process.env.NEXT_PUBLIC_LEGACY_CONTRACT_ADDRESS = "0x" + "cc".repeat(20); });
 const OWNER = "0x1111111111111111111111111111111111111111";
@@ -85,9 +86,16 @@ vi.mock("@/lib/legacyArmClient", () => ({ armWebLegacy: async (input: any) => {
 vi.mock("@/lib/vault-web/webLocalIdentity", () => ({ isValidVaultSecretKey: () => true }));
 
 const CLAIMS = "vaultKeeperLegacyClaims", PENDING = "vaultKeeperLegacyPendingClaims", BEN = "vaultKeeperLegacyBeneficiaries";
-const dump = () => [...store.entries()].map(([k, v]) => `${k}=${v}`).join("\n");
+const TEST_KEY = state.vault.masterKey;
+const encode = (value: unknown) => encryptLegacyLocalValue(TEST_KEY, value);
+const decodeKey = (key: string): any => {
+  const raw = store.get(key);
+  return raw == null ? null : decryptLegacyLocalValue(TEST_KEY, raw);
+};
+const dump = () => [...store.entries()].map(([k, v]) => `${k}=${JSON.stringify(decryptLegacyLocalValue(TEST_KEY, v))}`).join("\n");
 const urls = (cid: string): string[] => {
-  const c = JSON.parse(store.get(CLAIMS) ?? "{}")[OWNER], p = JSON.parse(store.get(PENDING) ?? "{}")[OWNER]?.[cid];
+  const all = decodeKey(CLAIMS) ?? {}, pend = decodeKey(PENDING) ?? {};
+  const c = all[OWNER], p = pend[OWNER]?.[cid];
   return [...(c?.envelopeCid === cid ? c.claims : []), ...(p?.claims ?? [])].map((x: any) => x.claimUrl);
 };
 type Tab = { root: Root; el: HTMLDivElement; confirm: () => void };
@@ -130,7 +138,7 @@ beforeEach(() => {
   state.send = async () => "0x" + "01".repeat(32);
   state.receipt = okReceipt(mineRegister);
   statusLog = [];
-  storage.setItem(BEN, JSON.stringify([{ id: "b1", label: "Alice", email: "a@b.co" }]));
+  storage.setItem(BEN, encode([{ id: "b1", label: "Alice", email: "a@b.co" }]));
   vi.stubGlobal("fetch", async (url: any, init: any) => {
     const u = String(url);
     if (u.includes("/api/legacy/status")) {
@@ -171,7 +179,7 @@ async function armA(): Promise<{ n: number; cid: string }> {
 }
 const O2 = "0x3333333333333333333333333333333333333333";
 const revert = async () => ({ success: false, receipt: { transactionHash: HASH } });
-const ben = () => JSON.parse(store.get(BEN) ?? "[]").length;
+const ben = () => (decodeKey(BEN) ?? []).length;
 async function reloads(id: string, cid: string, n: number, extra: any = {}) {
   state.chain = { active: true, cid };
   const seen: string[][] = []; let t!: Tab;
@@ -250,7 +258,7 @@ describe("LegacySwitchPanel operations that outlive the panel and recoverable ch
       await settle();
       expect(sends).toBe(0);
       expect(state.toasts).toEqual([]);
-      expect(JSON.parse(store.get(PENDING) ?? "{}")[O2]).toBeUndefined();
+      expect((decodeKey(PENDING) ?? {})[O2]).toBeUndefined();
     } finally { (state as any).vault = old; (state as any).beforeReady = null; }
   });
 
@@ -294,9 +302,9 @@ describe("LegacySwitchPanel operations that outlive the panel and recoverable ch
     let t = await open(); await settle(); await close(t);
     state.readBlock = null;
     const C = "sha256-" + "7".repeat(64);
-    const p = JSON.parse(store.get(PENDING) ?? "{}");
+    const p = decodeKey(PENDING) ?? {};
     p[OWNER] = { ...(p[OWNER] ?? {}), [C]: { envelopeCid: C, attemptId: "x", claims: [{ label: "Alice", address: "0x" + "22".repeat(20), secret: "s", claimUrl: "urlC", designatedBy: "email" }] } };
-    store.set(PENDING, JSON.stringify(p));
+    storage.setItem(PENDING, encode(p));
     state.registrationTime += BigInt(5);
     state.chain = { active: true, cid: C };
     t = await open(); await settle();
@@ -307,14 +315,14 @@ describe("LegacySwitchPanel operations that outlive the panel and recoverable ch
     const a = await armA();
     const B = "sha256-" + "2".repeat(64);
     const rec = { envelopeCid: a.cid, claims: [{ label: "Alice", address: "0x" + "22".repeat(20), secret: "s", claimUrl: "urlA", designatedBy: "email" }] };
-    storage.setItem(CLAIMS, JSON.stringify({ [OWNER]: { ...rec, envelopeCid: B, claims: [{ ...rec.claims[0], claimUrl: "urlB" }] } }));
-    storage.setItem(PENDING, JSON.stringify({ [OWNER]: { [a.cid]: rec } }));
-    storage.setItem("vk-legacy-observation:" + OWNER, JSON.stringify({ blockNumber: 40, registeredAt: 60, active: true, envelopeCid: B }));
+    storage.setItem(CLAIMS, encode({ [OWNER]: { ...rec, envelopeCid: B, claims: [{ ...rec.claims[0], claimUrl: "urlB" }] } }));
+    storage.setItem(PENDING, encode({ [OWNER]: { [a.cid]: rec } }));
+    storage.setItem("vk-legacy-observation:" + OWNER, encode({ blockNumber: 40, registeredAt: 60, active: true, envelopeCid: B }));
     state.readBlock = BigInt(39);
     state.chain = { active: true, cid: a.cid };
     const t = await open(); await settle();
     expect(await shown(t)).toEqual([]);
-    expect(JSON.parse(store.get("vk-legacy-observation:" + OWNER)!).envelopeCid).toBe(B);
+    expect(decodeKey("vk-legacy-observation:" + OWNER).envelopeCid).toBe(B);
     await close(t);
     state.chain = { active: true, cid: B };
     state.registrationTime = BigInt(60);
@@ -326,16 +334,16 @@ describe("LegacySwitchPanel operations that outlive the panel and recoverable ch
 
   it("ignores a saved checkpoint beyond the plausible height range", async () => {
     const a = await armA();
-    storage.setItem("vk-legacy-observation:" + OWNER, JSON.stringify({ blockNumber: 5_000_000_000, registeredAt: 90, active: false, envelopeCid: "" }));
+    storage.setItem("vk-legacy-observation:" + OWNER, encode({ blockNumber: 5_000_000_000, registeredAt: 90, active: false, envelopeCid: "" }));
     state.chain = { active: true, cid: a.cid };
     const t = await open(); await settle();
     expect(await shown(t)).toEqual([url(a.n)]);
-    expect(JSON.parse(store.get("vk-legacy-observation:" + OWNER)!).blockNumber).toBeLessThan(1000);
+    expect(decodeKey("vk-legacy-observation:" + OWNER).blockNumber).toBeLessThan(1000);
   });
 
   it("two reads that disagree never confirm a backward observation", async () => {
     const a = await armA();
-    storage.setItem("vk-legacy-observation:" + OWNER, JSON.stringify({ blockNumber: 40, registeredAt: 60, active: true, envelopeCid: "sha256-" + "2".repeat(64) }));
+    storage.setItem("vk-legacy-observation:" + OWNER, encode({ blockNumber: 40, registeredAt: 60, active: true, envelopeCid: "sha256-" + "2".repeat(64) }));
     const C = "sha256-" + "3".repeat(64);
     let flip = false;
     state.blockNumber = BigInt(30);
@@ -350,7 +358,7 @@ describe("LegacySwitchPanel operations that outlive the panel and recoverable ch
     });
     const t = await open(); await settle();
     expect(await shown(t)).toEqual([]);
-    expect(JSON.parse(store.get("vk-legacy-observation:" + OWNER)!).blockNumber).toBe(40);
+    expect(decodeKey("vk-legacy-observation:" + OWNER).blockNumber).toBe(40);
   });
 
   it("keeps the newer checkpoint when a canonical node catches up through older blocks", async () => {
@@ -368,7 +376,7 @@ describe("LegacySwitchPanel operations that outlive the panel and recoverable ch
     const lagging = await open();
     await settle();
     expect(await shown(lagging)).toEqual([]);
-    expect(JSON.parse(store.get("vk-legacy-observation:" + OWNER)!).envelopeCid).toBe(latestCid);
+    expect(decodeKey("vk-legacy-observation:" + OWNER).envelopeCid).toBe(latestCid);
     expect(has(lagging, "legacy-revoke")).toBe(true);
   });
 
@@ -494,7 +502,7 @@ describe("LegacySwitchPanel operations that outlive the panel and recoverable ch
     expect(store.get("vk-legacy-observation:" + OWNER)).toBe(before);
     state.readBlock = null;
     await settle();
-    expect(JSON.parse(store.get("vk-legacy-observation:" + OWNER)!).blockNumber).toBeLessThan(1000);
+    expect(decodeKey("vk-legacy-observation:" + OWNER).blockNumber).toBeLessThan(1000);
     await close(t);
     expect(state.chain.cid).toBe(a.cid);
   });

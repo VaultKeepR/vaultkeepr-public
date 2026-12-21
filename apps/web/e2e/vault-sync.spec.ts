@@ -1,5 +1,4 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
-import { createHash } from "node:crypto";
 import { addEntry, createEmptyVault } from "@vaultkeepr/core";
 import { buildSyncPayload } from "../src/lib/vault-web/syncPayload";
 import { dismissPostImportNotice } from "./helpers/postImportNotice";
@@ -33,7 +32,7 @@ test.beforeEach(async ({ context }) => {
       body: JSON.stringify({ cid: null, updatedAt: null })
     })
   );
-  await context.route(/api\.pwnedpasswords\.com.*/, async (route) => {
+  await context.route((url) => url.hostname === "api.pwnedpasswords.com", async (route) => {
     const prefix = new URL(route.request().url()).pathname.split("/").pop() ?? "00000";
     await route.fulfill({
       status: 200,
@@ -44,7 +43,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 function routePwned(context: BrowserContext): void {
-  context.route(/api\.pwnedpasswords\.com.*/, (route) =>
+  context.route((url) => url.hostname === "api.pwnedpasswords.com", (route) =>
     route.fulfill({
       status: 200,
       contentType: "text/plain",
@@ -184,8 +183,9 @@ test("gate: two-contexts sync pull merges seeded remote entry", async ({ browser
 
 test("gate: breach scan flags entry with URL via non-zero HIBP count", async ({ page }) => {
   const breachPassword = "pwned-breached-pass";
-  const sha1Suffix = createHash("sha1").update(breachPassword).digest("hex").toUpperCase().slice(5);
-  await page.route(/api\.pwnedpasswords\.com.*/, async (route) => {
+  // SHA-1 suffix of the fixed test password for the HIBP mock response (never a real credential).
+  const sha1Suffix = "B3503CBE48010084871212DA8808ADE48E8";
+  await page.route((url) => url.hostname === "api.pwnedpasswords.com", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "text/plain",

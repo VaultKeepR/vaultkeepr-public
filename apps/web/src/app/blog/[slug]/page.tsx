@@ -298,7 +298,7 @@ export default async function BlogArticlePage({ params }: PageProps) {
                           {formatDate(p.date)} · {p.readingTime} min read
                         </span>
                         <h3>
-                          <Link href={`/blog/${p.slug}`}>{p.title}</Link>
+                          <Link href={`/blog/${encodeURIComponent(p.slug)}`}>{p.title}</Link>
                         </h3>
                         {p.description ? <p>{p.description}</p> : null}
                       </article>

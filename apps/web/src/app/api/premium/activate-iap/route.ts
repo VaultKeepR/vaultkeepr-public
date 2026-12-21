@@ -12,7 +12,8 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit"
 import { resolveAppleProduct, resolveAndroidProduct } from "@/lib/productIdMap";
 import {
   verifyAndroidPurchase,
-  isGooglePlayVerificationConfigured } from
+  isGooglePlayVerificationConfigured,
+  type GooglePlaySubscriptionInfo } from
 "@/lib/googlePlayVerify";
 import { verifyAppleSubscriptionJws } from "@/lib/appleJwsVerify";
 
@@ -121,6 +122,24 @@ function extractSubscriptionInfo(data: AppleReceiptResponse): {
 
 
 
+async function verifyAndroidForPlatform(
+  platform: "android" | "ios",
+  purchaseToken: string
+): Promise<
+  | { kind: "not-android" }
+  | { kind: "not-configured" }
+  | { kind: "invalid" }
+  | { kind: "ok"; info: GooglePlaySubscriptionInfo }
+> {
+  if (platform !== "android") return { kind: "not-android" };
+  if (!isGooglePlayVerificationConfigured()) return { kind: "not-configured" };
+  try {
+    return { kind: "ok", info: await verifyAndroidPurchase(purchaseToken) };
+  } catch {
+    return { kind: "invalid" };
+  }
+}
+
 export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
@@ -160,8 +179,9 @@ export async function POST(request: NextRequest) {
 
 
 
-  if (platform === "android" && receipt) {
-    if (!isGooglePlayVerificationConfigured()) {
+  const androidVerification = await verifyAndroidForPlatform(platform, receipt);
+  if (platform === "android") {
+    if (androidVerification.kind === "not-configured") {
       console.error(
         "[activate-iap] Android verification not configured " +
         "(GOOGLE_PLAY_SERVICE_ACCOUNT + GOOGLE_PLAY_PACKAGE_NAME). Refusing activation."
@@ -171,19 +191,14 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       );
     }
-
-
-    let googleInfo;
-    try {
-      googleInfo = await verifyAndroidPurchase(receipt);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.error("[activate-iap] Android verification failed:", msg);
+    if (androidVerification.kind !== "ok") {
+      console.error("[activate-iap] Android verification failed");
       return NextResponse.json(
         { ok: false, error: "Receipt Android invalide ou expiré." },
         { status: 400 }
       );
     }
+    const googleInfo = androidVerification.info;
 
 
     const okStates = new Set([
@@ -217,9 +232,7 @@ export async function POST(request: NextRequest) {
     const premiumUntil = googleInfo.expiryTime;
 
     if (clientProductId && clientProductId !== googleInfo.productId) {
-      console.warn(
-        `[activate-iap] Android productId mismatch: client=${clientProductId} google=${googleInfo.productId} (ignoring client value)`
-      );
+      console.warn("[activate-iap] Android productId mismatch (ignoring client value)");
     }
 
 
@@ -296,17 +309,14 @@ export async function POST(request: NextRequest) {
     console.log("[activate-iap] StoreKit 2 JWS detected, verifying signature...");
     try {
       subInfo = verifyAppleSubscriptionJws(receipt);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.warn("[activate-iap] Apple JWS verification failed:", msg);
+    } catch {
+      console.warn("[activate-iap] Apple JWS verification failed");
       return NextResponse.json(
         { ok: false, error: "JWS Apple invalide.", code: "invalid_jws" },
         { status: 400 }
       );
     }
-    console.log(
-      `[activate-iap] JWS OK txId=${subInfo.originalTransactionId} product=${subInfo.productId} until=${subInfo.premiumUntil} env=${subInfo.environment}`
-    );
+    console.log("[activate-iap] JWS OK");
   } else {
 
     let appleData: AppleReceiptResponse;
@@ -348,7 +358,7 @@ export async function POST(request: NextRequest) {
 
   const appleMapping = resolveAppleProduct(productId);
   if (!appleMapping) {
-    console.error(`[activate-iap] Unknown Apple productId: ${productId}`);
+    console.error("[activate-iap] Unknown Apple productId");
     return NextResponse.json(
       { ok: false, error: "Produit inconnu.", code: "unknown_product" },
       { status: 400 }
@@ -426,7 +436,7 @@ export async function POST(request: NextRequest) {
     licenseStore.set(licenseKey, newRecord);
     persistLicenseKeysStore();
 
-    console.log(`[activate-iap] New license ${licenseKey.slice(0, 10)}... created for txId=${originalTransactionId}`);
+    console.log("[activate-iap] New license created");
   }
 
   return NextResponse.json({

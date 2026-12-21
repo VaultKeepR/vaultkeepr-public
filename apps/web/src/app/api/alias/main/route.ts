@@ -1,43 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { OWNER_ACTIONS, checkDatedOwnerProof } from "@/lib/ownerProof";
-import { verifyMessage } from "viem";
+import { OWNER_ACTIONS } from "@/lib/ownerProof";
+import { checkOwnerRequestAccess } from "@/lib/walletAuth";
 import { findUserByWallet, setMainAliasActive } from "@vaultkeepr/alias";
-import { verifyAutosaveDelegationSignature } from "@/lib/verifyAutosaveDelegation";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { normalizeAndValidateAddress } from "@/lib/cors";
 import { aliasDbErrorResponse } from "../alias-db-error";
 
 
-
-async function verifySignature(
-walletAddress: string,
-message: string,
-signature: string)
-: Promise<boolean> {
-  try {
-    return await verifyMessage({
-      address: walletAddress as `0x${string}`,
-      message,
-      signature: signature as `0x${string}`
-    });
-  } catch {
-    return false;
-  }
-}
-
-async function verifyDelegation(
-walletAddress: string,
-delegationSignature: string,
-sessionId: string,
-expiryTimestamp: number)
-: Promise<boolean> {
-  return verifyAutosaveDelegationSignature(
-    normalizeAndValidateAddress(walletAddress),
-    delegationSignature,
-    sessionId,
-    expiryTimestamp
-  );
-}
 
 export async function PATCH(request: NextRequest) {
 
@@ -75,13 +44,15 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "adresse de compte requise" }, { status: 400 });
   }
 
-  let valid = false;
-  if (delegationSignature && sessionId && expiryTimestamp > 0) {
-    valid = await verifyDelegation(walletAddress, delegationSignature, sessionId, expiryTimestamp);
-  } else if (signature && message) {
-    const dated = await checkDatedOwnerProof({ owner: walletAddress, signature, message, allowed: OWNER_ACTIONS.aliasMain });
-    valid = dated.ok || (dated.reason === "not-dated" && (await verifySignature(walletAddress, message, signature)));
-  }
+  const valid = await checkOwnerRequestAccess({
+    walletAddress,
+    delegationSignature,
+    sessionId,
+    expiryTimestamp,
+    signature,
+    message,
+    allowed: OWNER_ACTIONS.aliasMain
+  });
   if (!valid) {
     return NextResponse.json(
       { error: delegationSignature ? "Délégation invalide ou expirée" : "signature, message requis ou invalides" },

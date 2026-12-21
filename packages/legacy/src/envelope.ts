@@ -152,22 +152,25 @@ vaultSecretKey?: string)
     secp256k1.getPublicKey(hexToBytes(ownerPrivateKey.replace(/^0x/, "")), true)
   );
 
-  const envelopes: Record<string, LegacyEnvelope> = {};
+  const envelopeEntries: Array<[string, LegacyEnvelope]> = [];
   for (const b of beneficiaries) {
-    envelopes[b.address.toLowerCase()] = createEnvelope(
-      ownerPrivateKey,
-      ownerPubKey,
-      b.publicKey,
-      masterKey,
-      vaultCid,
-      vaultSecretKey
-    );
+    envelopeEntries.push([
+      b.address.toLowerCase(),
+      createEnvelope(
+        ownerPrivateKey,
+        ownerPubKey,
+        b.publicKey,
+        masterKey,
+        vaultCid,
+        vaultSecretKey
+      )
+    ]);
   }
 
   return {
     version: LEGACY_VERSION,
     owner: ownerAddress,
-    envelopes,
+    envelopes: Object.fromEntries(envelopeEntries),
     createdAt: Date.now()
   };
 }
@@ -245,7 +248,7 @@ export function parseEnvelopeBundleJson(raw: string): LegacyEnvelopeBundle {
   if (entries.length === 0) throw new Error("enveloppes manquantes");
   if (entries.length > MAX_ENVELOPE_BENEFICIARIES) throw new Error("trop de beneficiaires");
 
-  const envelopes: Record<string, LegacyEnvelope> = {};
+  const envelopeEntries: Array<[string, LegacyEnvelope]> = [];
   for (const [beneficiary, value] of entries) {
     if (!isAddress(beneficiary)) throw new Error("adresse de beneficiaire invalide");
     if (!value || typeof value !== "object") throw new Error("enveloppe invalide");
@@ -273,14 +276,18 @@ export function parseEnvelopeBundleJson(raw: string): LegacyEnvelopeBundle {
     if (typeof envelope.nonce !== "string" || !/^[0-9a-f]{48}$/i.test(envelope.nonce)) {
       throw new Error("nonce invalide");
     }
-    envelopes[beneficiary.toLowerCase()] = {
-      version: LEGACY_VERSION,
-      ownerPublicKey: envelope.ownerPublicKey,
-      beneficiaryPublicKey: envelope.beneficiaryPublicKey,
-      ciphertext: envelope.ciphertext,
-      nonce: envelope.nonce,
-    };
+    envelopeEntries.push([
+      beneficiary.toLowerCase(),
+      {
+        version: LEGACY_VERSION,
+        ownerPublicKey: envelope.ownerPublicKey,
+        beneficiaryPublicKey: envelope.beneficiaryPublicKey,
+        ciphertext: envelope.ciphertext,
+        nonce: envelope.nonce,
+      },
+    ]);
   }
+  const envelopes = Object.fromEntries(envelopeEntries) as Record<string, LegacyEnvelope>;
 
   if (typeof bundle.createdAt !== "number" || !Number.isFinite(bundle.createdAt)) {
     throw new Error("bundle JSON invalide");

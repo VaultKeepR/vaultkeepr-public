@@ -17,6 +17,7 @@ import { isValidVaultSecretKey } from "@/lib/vault-web/webLocalIdentity";
 import { useVault } from "@/lib/vault-web/useVault";
 import { useVaultLocale, type VaultMessageKey } from "../i18n";
 import { logger } from "@vaultkeepr/logger";
+import { readLegacyLocalObject, writeLegacyLocalObject } from "@/lib/vault-web/legacyLocalStore";
 import { scheduleDefaultClipboardClear } from "./useCopyFlash";
 
 interface LegacyBeneficiary {
@@ -52,106 +53,76 @@ type LegacyPendingClaims = Record<string, Record<string, LegacyClaimStore>>;
 const DELAY_OPTIONS = [30, 90, 180, 365, 730];
 const GRACE_OPTIONS = [3, 7, 14, 30];
 
-function loadBeneficiaries(): LegacyBeneficiary[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as LegacyBeneficiary[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+function loadBeneficiaries(masterKey: Uint8Array | null): LegacyBeneficiary[] {
+  const parsed = readLegacyLocalObject<LegacyBeneficiary[]>(STORAGE_KEY, masterKey);
+  return Array.isArray(parsed) ? parsed : [];
 }
 
-function saveBeneficiaries(list: LegacyBeneficiary[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  } catch (e) { logger.warn("[web] legacy beneficiaries local save failed:", (e as Error)?.message); }
+function saveBeneficiaries(list: LegacyBeneficiary[], masterKey: Uint8Array | null): void {
+  if (!writeLegacyLocalObject(STORAGE_KEY, masterKey, list)) {
+    logger.warn("[web] legacy beneficiaries local save failed");
+  }
 }
 
 // The claim links are the only copies of the secrets that open the envelope for each heir: they stay on this
-// device, the same way the beneficiary list does. Nothing is sent anywhere.
-function loadClaims(owner: string): LegacyClaimStore | null {
-  try {
-    const raw = localStorage.getItem(CLAIMS_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Record<string, LegacyClaimStore>;
-    return parsed[owner.toLowerCase()] ?? null;
-  } catch {
-    return null;
-  }
+// device, encrypted with the unlocked vault key, the same way the beneficiary list does. Nothing is sent anywhere.
+function loadClaims(owner: string, masterKey: Uint8Array | null): LegacyClaimStore | null {
+  const parsed = readLegacyLocalObject<Record<string, LegacyClaimStore>>(CLAIMS_KEY, masterKey);
+  return parsed?.[owner.toLowerCase()] ?? null;
 }
 
-function saveClaims(owner: string, record: LegacyClaimStore): boolean {
-  try {
-    const raw = localStorage.getItem(CLAIMS_KEY);
-    const all = raw ? (JSON.parse(raw) as Record<string, LegacyClaimStore>) : {};
-    all[owner.toLowerCase()] = { ...record, confirmed: true };
-    localStorage.setItem(CLAIMS_KEY, JSON.stringify(all));
-    return true;
-  } catch {
-    return false;
-  }
+function saveClaims(owner: string, record: LegacyClaimStore, masterKey: Uint8Array | null): boolean {
+  const all = readLegacyLocalObject<Record<string, LegacyClaimStore>>(CLAIMS_KEY, masterKey) ?? {};
+  all[owner.toLowerCase()] = { ...record, confirmed: true };
+  return writeLegacyLocalObject(CLAIMS_KEY, masterKey, all);
 }
 
 // Pending links are written before the register UserOperation is sent and kept keyed by the new envelope CID,
 // next to the currently active links. A lagging or failing status route can never drop the only copy of a secret.
-function loadPendingClaims(owner: string): Record<string, LegacyClaimStore> {
-  try {
-    const raw = localStorage.getItem(PENDING_CLAIMS_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as LegacyPendingClaims;
-    return parsed[owner.toLowerCase()] ?? {};
-  } catch {
-    return {};
-  }
+function loadPendingClaims(owner: string, masterKey: Uint8Array | null): Record<string, LegacyClaimStore> {
+  const parsed = readLegacyLocalObject<LegacyPendingClaims>(PENDING_CLAIMS_KEY, masterKey);
+  return parsed?.[owner.toLowerCase()] ?? {};
 }
 
-function savePendingClaim(owner: string, store: LegacyClaimStore): boolean {
-  try {
-    const raw = localStorage.getItem(PENDING_CLAIMS_KEY);
-    const all = raw ? (JSON.parse(raw) as LegacyPendingClaims) : {};
-    const key = owner.toLowerCase();
-    if (all[key]?.[store.envelopeCid]) return false;
-    all[key] = { ...(all[key] ?? {}), [store.envelopeCid]: store };
-    localStorage.setItem(PENDING_CLAIMS_KEY, JSON.stringify(all));
-    return true;
-  } catch (e) {
-    logger.warn("[web] legacy pending claim links local save failed:", (e as Error)?.message);
+function savePendingClaim(owner: string, store: LegacyClaimStore, masterKey: Uint8Array | null): boolean {
+  const all = readLegacyLocalObject<LegacyPendingClaims>(PENDING_CLAIMS_KEY, masterKey) ?? {};
+  const key = owner.toLowerCase();
+  if (all[key]?.[store.envelopeCid]) return false;
+  all[key] = { ...(all[key] ?? {}), [store.envelopeCid]: store };
+  if (!writeLegacyLocalObject(PENDING_CLAIMS_KEY, masterKey, all)) {
+    logger.warn("[web] legacy pending claim links local save failed");
     return false;
   }
+  return true;
 }
 
-function removePendingClaim(owner: string, record: LegacyClaimStore): void {
+function removePendingClaim(owner: string, record: LegacyClaimStore, masterKey: Uint8Array | null): void {
   const { envelopeCid } = record;
-  try {
-    const raw = localStorage.getItem(PENDING_CLAIMS_KEY);
-    if (!raw) return;
-    const all = JSON.parse(raw) as LegacyPendingClaims;
-    const key = owner.toLowerCase();
-    const byCid = all[key];
-    const current = byCid?.[envelopeCid];
-    if (!current || current.attemptId !== record.attemptId) return;
-    delete byCid[envelopeCid];
-    if (Object.keys(byCid).length === 0) delete all[key];
-    localStorage.setItem(PENDING_CLAIMS_KEY, JSON.stringify(all));
-  } catch (e) {
-    logger.warn("[web] legacy pending claim links local clear failed:", (e as Error)?.message);
+  const all = readLegacyLocalObject<LegacyPendingClaims>(PENDING_CLAIMS_KEY, masterKey);
+  if (!all) return;
+  const key = owner.toLowerCase();
+  const byCid = all[key];
+  const current = byCid?.[envelopeCid];
+  if (!current || current.attemptId !== record.attemptId) return;
+  delete byCid[envelopeCid];
+  if (Object.keys(byCid).length === 0) delete all[key];
+  if (!writeLegacyLocalObject(PENDING_CLAIMS_KEY, masterKey, all)) {
+    logger.warn("[web] legacy pending claim links local clear failed");
   }
 }
 
-function reconcileClaimsWithStatus(owner: string, status: LegacyStatus): LegacyClaimStore | null {
+function reconcileClaimsWithStatus(owner: string, status: LegacyStatus, masterKey: Uint8Array | null): LegacyClaimStore | null {
   const cid = status.configured && status.active ? status.envelopeCid?.trim() : undefined;
   if (!cid) return null;
-  const previous = loadClaims(owner);
-  const pending = loadPendingClaims(owner);
+  const previous = loadClaims(owner, masterKey);
+  const pending = loadPendingClaims(owner, masterKey);
   const match = pending[cid];
   if (!match) return previous?.envelopeCid.trim() === cid ? previous : null;
 
   // Move confirmed links to the active slot, keeping prior links available by CID.
   if (previous && previous.envelopeCid.trim() !== cid && !pending[previous.envelopeCid] &&
-      !savePendingClaim(owner, { ...previous, confirmed: true })) return match;
-  if (saveClaims(owner, match)) removePendingClaim(owner, match);
+      !savePendingClaim(owner, { ...previous, confirmed: true }, masterKey)) return match;
+  if (saveClaims(owner, match, masterKey)) removePendingClaim(owner, match, masterKey);
   return match;
 }
 
@@ -221,30 +192,23 @@ function sameObservation(a: LegacyObservation, b: LegacyObservation): boolean {
   return a.active === b.active && a.envelopeCid === b.envelopeCid && a.registeredAt === b.registeredAt;
 }
 
-function readCheckpoint(owner: string): LegacyObservation | null {
-  const checkpoint = readLocal<LegacyObservation>(OBSERVATION_KEY, owner);
+function readCheckpoint(owner: string, masterKey: Uint8Array | null): LegacyObservation | null {
+  const checkpoint = readLocal<LegacyObservation>(OBSERVATION_KEY, owner, masterKey);
   return checkpoint && validBlock(checkpoint.blockNumber) ? checkpoint : null;
 }
 
-function readLocal<T>(key: string, owner: string): T | null {
-  try {
-    return JSON.parse(localStorage.getItem(key + owner.toLowerCase()) ?? "null") as T | null;
-  } catch {
-    return null;
-  }
+function readLocal<T>(key: string, owner: string, masterKey: Uint8Array | null): T | null {
+  return readLegacyLocalObject<T>(key + owner.toLowerCase(), masterKey);
 }
 
-function readReceiptFloor(owner: string): number {
-  const floor = readLocal<number>(MIN_BLOCK_KEY, owner);
+function readReceiptFloor(owner: string, masterKey: Uint8Array | null): number {
+  const floor = readLocal<number>(MIN_BLOCK_KEY, owner, masterKey);
   return floor !== null && validBlock(floor) ? floor : 0;
 }
 
-function writeLocal(key: string, owner: string, value: unknown): void {
-  try {
-    localStorage.setItem(key + owner.toLowerCase(), JSON.stringify(value));
-  } catch {
-    // The current panel still retains its in-memory observation when persistence is unavailable.
-  }
+function writeLocal(key: string, owner: string, value: unknown, masterKey: Uint8Array | null): void {
+  // The current panel still retains its in-memory observation when persistence is unavailable.
+  writeLegacyLocalObject(key + owner.toLowerCase(), masterKey, value);
 }
 
 function observeRevokeReceipt(
@@ -318,6 +282,7 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
   const chainReady = isLegacyContractConfigured();
   const active = status?.active === true;
   const ownerKey = ownerAddress?.toLowerCase() ?? "";
+  const storageMasterKey = vault.masterKey;
   useSyncExternalStore(subscribeMutations, () => mutationRevision, () => 0);
   const mutation = getMutation(ownerKey);
   const canRevoke = !mutation || (mutation.kind === "activate" && !mutation.startedWrite);
@@ -386,9 +351,9 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
   const receiptFloor = useRef(0);
   const rememberReceipt = (owner: string, blockNumber?: bigint) => {
     if (blockNumber === undefined || !validBlock(Number(blockNumber))) return;
-    const floor = readReceiptFloor(owner);
+    const floor = readReceiptFloor(owner, storageMasterKey);
     receiptFloor.current = Math.max(receiptFloor.current, floor, Number(blockNumber));
-    writeLocal(MIN_BLOCK_KEY, owner, receiptFloor.current);
+    writeLocal(MIN_BLOCK_KEY, owner, receiptFloor.current, storageMasterKey);
   };
 
   const refreshStatus = useCallback(async (owner: string): Promise<LegacyStatus | null> => {
@@ -414,10 +379,10 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
       challenger.current = null;
       return null;
     }
-    const saved = readCheckpoint(owner);
+    const saved = readCheckpoint(owner, storageMasterKey);
     const seen = observation.current;
     const previous = saved && (!seen || saved.blockNumber >= seen.blockNumber) ? saved : seen;
-    const floor = Math.max(receiptFloor.current, readReceiptFloor(owner));
+    const floor = Math.max(receiptFloor.current, readReceiptFloor(owner, storageMasterKey));
     // A catching-up node can give any number of genuine but outdated reads below this height.
     if (blockNumber < floor || (previous && blockNumber < previous.blockNumber)) {
       challenger.current = null;
@@ -435,7 +400,7 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
       if (challenger.current.reads < CONFIRMING_READS) return null;
     } else {
       challenger.current = null;
-      const watch = readLocal<RevokeWatch>(REVOKE_WATCH_KEY, owner);
+      const watch = readLocal<RevokeWatch>(REVOKE_WATCH_KEY, owner, storageMasterKey);
       if (!isActive && (previous?.active || (!previous && watch))) {
         if (firstInactive.current === null) firstInactive.current = blockNumber;
         if (blockNumber <= firstInactive.current) return null;
@@ -444,11 +409,11 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
     firstInactive.current = null;
     const accepted = read;
     observation.current = accepted;
-    writeLocal(OBSERVATION_KEY, owner, accepted);
+    writeLocal(OBSERVATION_KEY, owner, accepted, storageMasterKey);
     if (mounted.current) {
-      const watch = readLocal<RevokeWatch>(REVOKE_WATCH_KEY, owner);
+      const watch = readLocal<RevokeWatch>(REVOKE_WATCH_KEY, owner, storageMasterKey);
       setStatus(data);
-      setClaims(watch && showsRevokedRegistration(data, watch) ? null : reconcileClaimsWithStatus(owner, data));
+      setClaims(watch && showsRevokedRegistration(data, watch) ? null : reconcileClaimsWithStatus(owner, data, storageMasterKey));
     }
     return data;
   }, [contextCurrent]);
@@ -458,15 +423,15 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
     seenMutation.current = mutation;
     const finished = previousMutation && previousMutation !== ownedMutation.current && !mutation;
     if (finished && ownerAddress) {
-      setBeneficiaries(loadBeneficiaries());
-      setRevokeWatch(readLocal<RevokeWatch>(REVOKE_WATCH_KEY, ownerAddress));
+      setBeneficiaries(loadBeneficiaries(storageMasterKey));
+      setRevokeWatch(readLocal<RevokeWatch>(REVOKE_WATCH_KEY, ownerAddress, storageMasterKey));
       void refreshStatus(ownerAddress);
     }
   }, [mutation, ownerAddress, refreshStatus]);
 
   useEffect(() => {
     let cancelled = false;
-    setBeneficiaries(loadBeneficiaries());
+    setBeneficiaries(loadBeneficiaries(storageMasterKey));
     if (!account) {
       setStatusLoading(false);
       return;
@@ -477,9 +442,9 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
         if (cancelled) return;
         const address = owner ?? account.address;
         setOwnerAddress(address);
-        const watch = readLocal<RevokeWatch>(REVOKE_WATCH_KEY, address);
+        const watch = readLocal<RevokeWatch>(REVOKE_WATCH_KEY, address, storageMasterKey);
         setRevokeWatch(watch);
-        const checkpoint = readCheckpoint(address);
+        const checkpoint = readCheckpoint(address, storageMasterKey);
         if (checkpoint?.active) setStatus({ ...checkpoint, configured: true });
         if (watch) return;
         void (async () => {
@@ -507,7 +472,7 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
       const data = await refreshStatus(owner);
       if (cancelled) return;
       if (data?.active && !showsRevokedRegistration(data, revokeWatch)) {
-        writeLocal(REVOKE_WATCH_KEY, owner, null);
+        writeLocal(REVOKE_WATCH_KEY, owner, null, storageMasterKey);
         setRevokeWatch(null);
         return;
       }
@@ -521,7 +486,7 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
       if (index < REVOKE_DELAYS.length) {
         timer = setTimeout(() => void poll(), REVOKE_DELAYS[index]);
       } else if (inactive && observation.current?.active === false) {
-        writeLocal(REVOKE_WATCH_KEY, owner, null);
+        writeLocal(REVOKE_WATCH_KEY, owner, null, storageMasterKey);
         setRevokeWatch(null);
       }
     };
@@ -536,9 +501,9 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
     if (!ownerKey) return;
     const onStorage = (event: StorageEvent) => {
       if (event.key === OBSERVATION_KEY + ownerKey || event.key === MIN_BLOCK_KEY + ownerKey) {
-        const checkpoint = readCheckpoint(ownerKey);
+        const checkpoint = readCheckpoint(ownerKey, storageMasterKey);
         const seen = observation.current;
-        const floor = readReceiptFloor(ownerKey);
+        const floor = readReceiptFloor(ownerKey, storageMasterKey);
         if (seen && (floor > seen.blockNumber || (checkpoint && !sameObservation(checkpoint, seen)))) setClaims(null);
       }
     };
@@ -561,7 +526,7 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
 
   const startRevokeWatch = (owner: string, source: RevokeWatch["source"], receiptBlock?: number) => {
     const watch = { cid: status?.envelopeCid?.trim(), registeredAt: status?.registeredAt, receiptBlock, source };
-    writeLocal(REVOKE_WATCH_KEY, owner, watch);
+    writeLocal(REVOKE_WATCH_KEY, owner, watch, storageMasterKey);
     if (mounted.current && contextCurrent()) {
       setClaims(null);
       setRevokeWatch(watch);
@@ -570,7 +535,7 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
 
   const updateBeneficiaries = (next: LegacyBeneficiary[]) => {
     setBeneficiaries(next);
-    saveBeneficiaries(next);
+    saveBeneficiaries(next, storageMasterKey);
   };
 
   const editBeneficiaries = (next: LegacyBeneficiary[]) => {
@@ -655,11 +620,11 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
     const operation = beginMutation(revokeFirst ? "rearm" : "activate");
     if (!operation) return;
     const operationCurrent = () => contextCurrent() && !operation.cancelled && mutations.get(ownerKey) === operation;
-    const revokeIntent = readLocal<string>(REVOKE_INTENT_KEY, ownerAddress);
+    const revokeIntent = readLocal<string>(REVOKE_INTENT_KEY, ownerAddress, storageMasterKey);
     const beneficiarySnapshot = JSON.stringify(beneficiaries);
     const canRegister = () => operationCurrent() &&
-      readLocal<string>(REVOKE_INTENT_KEY, ownerAddress) === revokeIntent &&
-      JSON.stringify(loadBeneficiaries()) === beneficiarySnapshot;
+      readLocal<string>(REVOKE_INTENT_KEY, ownerAddress, storageMasterKey) === revokeIntent &&
+      JSON.stringify(loadBeneficiaries(storageMasterKey)) === beneficiarySnapshot;
     const beforeRegister = () => {
       if (!canRegister()) throw new Error("legacyErrorActivation");
     };
@@ -715,14 +680,14 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
           onOutcome: (outcome) => {
             if (outcome.kind === "confirmed") rememberReceipt(owner, outcome.blockNumber);
             if (pending && (outcome.kind === "refused-before-submit" || outcome.kind === "confirmed-revert")) {
-              removePendingClaim(owner, pending);
+              removePendingClaim(owner, pending, storageMasterKey);
             }
           }
         },
         onEnvelopeReady: async ({ envelopeCid, claims: readyClaims }) => {
           beforeRegister();
           const record = { envelopeCid, attemptId: crypto.randomUUID(), claims: readyClaims };
-          if (!savePendingClaim(owner, record)) throw new Error("legacyErrorClaimsNotSaved");
+          if (!savePendingClaim(owner, record, storageMasterKey)) throw new Error("legacyErrorClaimsNotSaved");
           pending = record;
         }
       });
@@ -775,11 +740,11 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
 
   const finishRevocation = async (owner: string, originalBeneficiaries: LegacyBeneficiary[], notify: boolean) => {
     if (!await waitForStatus(owner) || !contextCurrent() || observation.current?.active !== false) return;
-    const pending = Object.values(loadPendingClaims(owner));
+    const pending = Object.values(loadPendingClaims(owner, storageMasterKey));
     // Keep heirs if any saved registration is still unresolved, or another tab edited the list.
     if (pending.every((record) => record.confirmed) &&
-        readLocal<LegacyObservation>(OBSERVATION_KEY, owner)?.active === false &&
-        JSON.stringify(loadBeneficiaries()) === JSON.stringify(originalBeneficiaries)) updateBeneficiaries([]);
+        readLocal<LegacyObservation>(OBSERVATION_KEY, owner, storageMasterKey)?.active === false &&
+        JSON.stringify(loadBeneficiaries(storageMasterKey)) === JSON.stringify(originalBeneficiaries)) updateBeneficiaries([]);
     if (notify && mounted.current) push(t("legacySwitchRevoked"), "success");
   };
 
@@ -790,7 +755,7 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
     if (!operation) return;
     const owner = ownerAddress;
     setErrorKey(null);
-    writeLocal(REVOKE_INTENT_KEY, owner, crypto.randomUUID());
+    writeLocal(REVOKE_INTENT_KEY, owner, crypto.randomUUID(), storageMasterKey);
     try {
       const sa = await buildSmartAccount();
       if (!contextCurrent()) return;
@@ -852,8 +817,8 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
 
   const handleCopyClaimLink = async (claim: ArmLegacyClaim) => {
     if (!contextCurrent() || getMutation(ownerKey)?.startedWrite) return;
-    const checkpoint = readCheckpoint(ownerKey);
-    const floor = readReceiptFloor(ownerKey);
+    const checkpoint = readCheckpoint(ownerKey, storageMasterKey);
+    const floor = readReceiptFloor(ownerKey, storageMasterKey);
     if (checkpoint && (!checkpoint.active || checkpoint.envelopeCid !== claims?.envelopeCid || checkpoint.blockNumber < floor)) {
       setClaims(null);
       push(t("legacyClaimLinkMissing"), "danger");

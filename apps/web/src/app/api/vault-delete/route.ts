@@ -5,6 +5,7 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit"
 import { getCidStore, persistCidStore } from "@/app/api/vault-cid/store";
 import { unpinCid } from "@/app/api/ipfs/unpin";
 import { normalizeAndValidateAddress } from "@/lib/cors";
+import { isValidEmailAddress } from "@/lib/emailValidation";
 
 
 
@@ -31,7 +32,7 @@ function generateOtp(): string {
 }
 
 function isValidEmail(s: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
+  return isValidEmailAddress(s);
 }
 
 function getFromHeader(): string {

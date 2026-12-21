@@ -94,7 +94,7 @@ function aaLookupHash(recoveryId: string, aaAddress: string): string {
 }
 
 async function installRpcMock(page: Page, state: RpcMockState): Promise<void> {
-  await page.route(/mainnet\.base\.org/, async (route) => {
+  await page.route((url) => url.hostname === "mainnet.base.org", async (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: corsHeaders() });
@@ -343,7 +343,7 @@ test.beforeEach(async ({ context }) => {
       body: JSON.stringify({ cid: null, updatedAt: null })
     })
   );
-  await context.route(/api\.pwnedpasswords\.com.*/, (route) =>
+  await context.route((url) => url.hostname === "api.pwnedpasswords.com", (route) =>
     route.fulfill({
       status: 200,
       contentType: "text/plain",

@@ -78,7 +78,9 @@ function normalizeGatewayBase(raw: string): string | null {
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
     if (!parsed.hostname || parsed.username || parsed.password) return null;
     if (parsed.search || parsed.hash) return null;
-    return trimmed.replace(/\/+$/, "");
+    let base = trimmed;
+    while (base.endsWith("/")) base = base.slice(0, -1);
+    return base;
   } catch {
     return null;
   }

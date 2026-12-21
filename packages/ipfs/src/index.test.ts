@@ -159,7 +159,18 @@ describe("IPFS — fetchFromStorage destination validation", () => {
     await expect(fetchFromStorage(CID_V1)).resolves.toBe("local-body");
     const urls = requestedUrls(spy);
     expect(urls).toContain(`http://192.168.1.50:8080/ipfs/${CID_V1}`);
-    expect(urls.some((u) => u.startsWith("javascript:") || u.startsWith("data:") || u.includes("user:pass"))).toBe(false);
+    expect(
+      urls.some((u) => {
+        const parsed = new URL(u);
+        return (
+          parsed.protocol === "javascript:" ||
+          parsed.protocol === "data:" ||
+          parsed.protocol === "vbscript:" ||
+          parsed.username !== "" ||
+          parsed.password !== ""
+        );
+      })
+    ).toBe(false);
   });
 
   it("builds the gateway URL from a validated CID even when called with surrounding whitespace", async () => {
@@ -238,9 +249,14 @@ describe("IPFS — fetchFromStorage redirect controls (server runtime)", () => {
       });
       await expect(fetchFromStorage(CID_V1)).rejects.toThrow("Impossible de récupérer le contenu depuis IPFS.");
       const urls = requestedUrls(spy);
-      expect(urls.some((u) => u.includes("evil.example"))).toBe(false);
-      expect(urls.some((u) => u.startsWith("http://gw.example"))).toBe(false);
-      expect(urls.some((u) => u.includes("user:pass"))).toBe(false);
+      expect(urls.some((u) => new URL(u).hostname === "evil.example")).toBe(false);
+      expect(
+        urls.some((u) => {
+          const parsed = new URL(u);
+          return parsed.protocol === "http:" && parsed.hostname === "gw.example";
+        })
+      ).toBe(false);
+      expect(urls.some((u) => new URL(u).username !== "" || new URL(u).password !== "")).toBe(false);
     }
   });
 

@@ -14,10 +14,6 @@ function isValidEmail(value: unknown): value is string {
   return typeof value === "string" && value.length <= 254 && EMAIL_PATTERN.test(value.trim());
 }
 
-function maskEmail(email: string): string {
-  return `${email.slice(0, 1)}***@***`;
-}
-
 export async function POST(req: Request) {
   const ip = getClientIp(req.headers);
   const rl = checkRateLimit(ip, { max: 10, windowMs: 60_000 });
@@ -41,11 +37,7 @@ export async function POST(req: Request) {
     // notification de réclamation, on ne transporte ni lien privé ni secret.
     registerNotificationEmail(ownerAddress, address);
 
-    console.log(
-      `[legacy/claim-invite] Notification address registered:`,
-      `owner=${ownerAddress.slice(0, 10)}`,
-      `email=${maskEmail(address)}`
-    );
+    console.log("[legacy/claim-invite] Notification address registered");
 
     return NextResponse.json({
       ok: true,

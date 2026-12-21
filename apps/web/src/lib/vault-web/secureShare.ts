@@ -13,6 +13,10 @@ export type ShareTtl = CreateShareOptions["ttl"];
 
 const EVERGREEN_SERVER_TTL_MS = 100 * 365 * 24 * 60 * 60 * 1000;
 const SHARE_RECORDS_KEY = "vk-share-records";
+// Revocation tokens are capability secrets: keep them only in this page's
+// memory, never in localStorage. A reloaded page can still list/remove the
+// local record, but revocation requires creating/revoking in the same session.
+const deleteTokens = new Map<string, string>();
 
 export interface CreateShareResult {
   url: string;
@@ -128,7 +132,8 @@ export async function receiveShare(
 }
 
 export async function revokeShare(shareId: string): Promise<void> {
-  const deleteToken = readShareRecords().find((record) => record.id === shareId)?.deleteToken;
+  const legacyRecord = readShareRecords().find((record) => record.id === shareId);
+  const deleteToken = deleteTokens.get(shareId) ?? legacyRecord?.deleteToken;
   const response = await fetch(`/api/share/${encodeURIComponent(shareId)}`, {
     method: "DELETE",
     headers: deleteToken ? { "x-delete-token": deleteToken } : undefined
@@ -143,23 +148,44 @@ function readShareRecords(): ShareRecord[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
+    const records = parsed.filter(
       (item): item is ShareRecord =>
         typeof (item as Partial<ShareRecord> | null)?.id === "string" &&
         typeof (item as Partial<ShareRecord> | null)?.fileName === "string"
     );
+    for (const record of records) {
+      if (typeof record.deleteToken === "string" && !deleteTokens.has(record.id)) {
+        deleteTokens.set(record.id, record.deleteToken);
+      }
+    }
+    return records;
   } catch {
     return [];
   }
 }
 
 function writeShareRecords(records: ShareRecord[]): void {
-  globalThis.localStorage.setItem(SHARE_RECORDS_KEY, JSON.stringify(records));
+  // Explicit allowlist: deleteToken is intentionally excluded from persistence.
+  const persisted = records.map((record) => ({
+    id: record.id,
+    fileName: record.fileName,
+    mimeType: record.mimeType,
+    size: record.size,
+    expiresAt: record.expiresAt,
+    isPublic: record.isPublic,
+    maxViews: record.maxViews,
+    ownerAddress: record.ownerAddress,
+    createdAt: record.createdAt
+  }));
+  globalThis.localStorage.setItem(SHARE_RECORDS_KEY, JSON.stringify(persisted));
 }
 
 export function upsertShareRecord(record: ShareRecord): void {
+  if (record.deleteToken) deleteTokens.set(record.id, record.deleteToken);
   const records = readShareRecords().filter((existing) => existing.id !== record.id);
-  records.push(record);
+  const safeRecord: ShareRecord = { ...record };
+  delete safeRecord.deleteToken;
+  records.push(safeRecord);
   writeShareRecords(records);
 }
 
@@ -168,5 +194,6 @@ export function listShareRecords(): ShareRecord[] {
 }
 
 export function removeShareRecord(shareId: string): void {
+  deleteTokens.delete(shareId);
   writeShareRecords(readShareRecords().filter((existing) => existing.id !== shareId));
 }

@@ -190,3 +190,28 @@ opts: PasskeyEcdsaVerifyOpts = {})
 
   return { ok: true, stealthAddress: recovered, registered: true };
 }
+
+/**
+ * Enabled-gated passkey verification helpers. The caller passes the mode
+ * decision as a boolean; the early return happens before the verification
+ * call so the same fail-closed check is explicit and easy to follow.
+ */
+export function verifyPasskeySignatureIf(
+  enabled: boolean,
+  walletAddressLower: string,
+  signature: string
+): boolean {
+  if (!enabled) return false;
+  return verifyPasskeySignature(walletAddressLower, signature);
+}
+
+export async function verifyPasskeyEcdsaIf(
+  enabled: boolean,
+  syntheticAddressLower: string,
+  signature: string,
+  message: string,
+  opts: PasskeyEcdsaVerifyOpts = {}
+): Promise<PasskeyEcdsaVerifyResult> {
+  if (!enabled) return { ok: false, error: "verification not requested" };
+  return verifyPasskeyEcdsaSignature(syntheticAddressLower, signature, message, opts);
+}

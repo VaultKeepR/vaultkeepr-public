@@ -1,6 +1,6 @@
 import { recoverMessageAddress } from "viem";
 import { autosaveDelegationVerifyMessages } from "./walletDelegationMessages";
-import { isPasskeyFormatSignature, verifyPasskeySignature } from "./passkeyAuth";
+import { isPasskeyFormatSignature, verifyPasskeySignatureIf } from "./passkeyAuth";
 import { getPasskeyBinding } from "./passkeyBindings";
 
 export interface VerifyDelegationOpts {
@@ -30,20 +30,15 @@ opts: VerifyDelegationOpts = {})
   }
   const sig = delegationSignature.trim();
   const want = walletAddressLower.trim().toLowerCase();
-
-
-  if (isPasskeyFormatSignature(sig)) {
-    return verifyPasskeySignature(want, sig);
-  }
-
-
-
+  const messages = autosaveDelegationVerifyMessages(sessionId, expiryTimestamp);
+  const passkeyOk = verifyPasskeySignatureIf(isPasskeyFormatSignature(sig), want, sig);
+  if (passkeyOk) return true;
 
   if (opts.authType === "passkey-ecdsa") {
     const binding = getPasskeyBinding(want);
     if (binding) {
       const expectedStealth = binding.stealthAddress.toLowerCase();
-      for (const message of autosaveDelegationVerifyMessages(sessionId, expiryTimestamp)) {
+      for (const message of messages) {
         try {
           const recovered = await recoverMessageAddress({ message, signature: sig as `0x${string}` });
           if (recovered.toLowerCase() === expectedStealth) return true;
@@ -57,13 +52,11 @@ opts: VerifyDelegationOpts = {})
   }
 
 
-  for (const message of autosaveDelegationVerifyMessages(sessionId, expiryTimestamp)) {
+  for (const message of messages) {
     try {
       const recovered = await recoverMessageAddress({ message, signature: sig as `0x${string}` });
-      console.log("[verifyDelegation] EOA check:", { want: want.slice(0, 12), recovered: recovered.toLowerCase().slice(0, 12), match: recovered.toLowerCase() === want });
       if (recovered.toLowerCase() === want) return true;
-    } catch (e: any) {
-      console.warn("[verifyDelegation] recovery error:", e?.message?.slice(0, 60));
+    } catch {
       continue;
     }
   }

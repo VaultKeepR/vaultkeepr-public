@@ -16,6 +16,9 @@ function getScopedKey(baseKey: string, address?: string): string {
 }
 
 const _hasChromeLocal = typeof chrome !== "undefined" && !!chrome?.storage?.local;
+// Non-extension preview/test fallback. Production always uses chrome.storage.local;
+// never mirror license or device data into localStorage.
+const memoryFallback = new Map<string, string>();
 
 export function isPremiumUntilValid(until: string | null | undefined): boolean {
   if (!until) return false;
@@ -44,16 +47,16 @@ export async function getOrCreateDeviceId(address?: string): Promise<string> {
     await chrome.storage.local.set({ [scopedKey]: id });
     return id as string;
   }
-  let id = localStorage.getItem(scopedKey);
+  let id = memoryFallback.get(scopedKey);
   if (!id) {
-    const legacy = localStorage.getItem(DEVICE_ID_KEY);
+    const legacy = memoryFallback.get(DEVICE_ID_KEY);
     if (legacy) {
       id = legacy;
-      localStorage.removeItem(DEVICE_ID_KEY);
+      memoryFallback.delete(DEVICE_ID_KEY);
     } else {
       id = crypto.randomUUID();
     }
-    localStorage.setItem(scopedKey, id);
+    memoryFallback.set(scopedKey, id);
   }
   return id;
 }
@@ -66,8 +69,8 @@ export async function getStoredLicenseKey(address?: string): Promise<string | nu
     chrome.storage.local.remove(LICENSE_KEY);
     return data[scopedKey] as string || null;
   }
-  localStorage.removeItem(LICENSE_KEY);
-  return localStorage.getItem(scopedKey);
+  memoryFallback.delete(LICENSE_KEY);
+  return memoryFallback.get(scopedKey) ?? null;
 }
 
 export async function setStoredLicenseKey(key: string | null, address?: string): Promise<void> {
@@ -76,8 +79,8 @@ export async function setStoredLicenseKey(key: string | null, address?: string):
     if (key) await chrome.storage.local.set({ [scopedKey]: key });else
     await chrome.storage.local.remove(scopedKey);
   } else {
-    if (key) localStorage.setItem(scopedKey, key);else
-    localStorage.removeItem(scopedKey);
+    if (key) memoryFallback.set(scopedKey, key);else
+    memoryFallback.delete(scopedKey);
   }
 }
 
@@ -88,7 +91,7 @@ export async function getStoredPremiumUntil(address?: string): Promise<string | 
     const v = data[scopedKey];
     return typeof v === "string" ? v : null;
   }
-  return localStorage.getItem(scopedKey);
+  return memoryFallback.get(scopedKey) ?? null;
 }
 
 export async function setPremiumUntil(until: string, address?: string): Promise<void> {
@@ -96,7 +99,7 @@ export async function setPremiumUntil(until: string, address?: string): Promise<
   if (_hasChromeLocal) {
     await chrome.storage.local.set({ [scopedKey]: until });
   } else {
-    localStorage.setItem(scopedKey, until);
+    memoryFallback.set(scopedKey, until);
   }
 }
 
@@ -104,8 +107,8 @@ export async function clearPremium(): Promise<void> {
   if (_hasChromeLocal) {
     await chrome.storage.local.remove([STORAGE_KEY, LICENSE_KEY]);
   } else {
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(LICENSE_KEY);
+    memoryFallback.delete(STORAGE_KEY);
+    memoryFallback.delete(LICENSE_KEY);
   }
 }
 
@@ -116,7 +119,7 @@ export async function getStoredPremiumUserId(address?: string): Promise<string |
     const v = data[scopedKey];
     return typeof v === "string" ? v.trim().toLowerCase() || null : null;
   }
-  const v = localStorage.getItem(scopedKey);
+  const v = memoryFallback.get(scopedKey);
   return v ? v.trim().toLowerCase() || null : null;
 }
 
@@ -130,9 +133,9 @@ export async function setStoredPremiumUserId(userId: string | null, address?: st
     }
   } else {
     if (userId) {
-      localStorage.setItem(scopedKey, userId.trim().toLowerCase());
+      memoryFallback.set(scopedKey, userId.trim().toLowerCase());
     } else {
-      localStorage.removeItem(scopedKey);
+      memoryFallback.delete(scopedKey);
     }
   }
 }

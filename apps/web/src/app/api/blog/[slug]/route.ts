@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { deleteManagedPost, readManagedPost, writeManagedPost } from "@/lib/blogStore";
+import { getRepoBlogContentDir, resolveContainedPostPath, resolveRepoPostPath, isValidBlogSlug } from "@/lib/blogPaths";
+import { serializeBlogFrontmatter } from "@/lib/blogFrontmatter";
 
 
 
@@ -29,42 +30,11 @@ interface BlogBody {
 }
 
 function buildFrontmatter(body: Record<string, unknown>): string {
-  const lines: string[] = ["---"];
-  for (const [key, value] of Object.entries(body)) {
-    if (value === undefined || value === null) continue;
-    if (key === "slug" || key === "content") continue;
-    if (Array.isArray(value)) {
-      if (key === "tags") {
-        lines.push(`tags: [${value.map((t) => `"${t}"`).join(", ")}]`);
-      } else if (value.length > 0 && typeof value[0] === "object") {
-
-        lines.push(`${key}:`);
-        for (const item of value) {
-          const obj = item as Record<string, string>;
-          for (const [k, v] of Object.entries(obj)) {
-            lines.push(`  - ${k}: "${v.replace(/"/g, '\\"')}"`);
-          }
-        }
-      }
-    } else if (typeof value === "boolean") {
-      lines.push(`${key}: ${value}`);
-    } else if (typeof value === "string") {
-
-      if (value.includes(":") || value.includes("#") || value.includes('"')) {
-        lines.push(`${key}: "${value.replace(/"/g, '\\"')}"`);
-      } else {
-        lines.push(`${key}: ${value}`);
-      }
-    }
-  }
-  lines.push("---");
-  return lines.join("\n");
+  return serializeBlogFrontmatter(body);
 }
 
 function getContentDir(): string {
-  const a = join(process.cwd(), "content", "blog");
-  if (existsSync(a)) return a;
-  return join(process.cwd(), "apps", "web", "content", "blog");
+  return getRepoBlogContentDir();
 }
 
 function checkAuth(request: NextRequest): boolean {
@@ -83,14 +53,16 @@ request: NextRequest,
   }
 
   const { slug } = await params;
-  const dir = getContentDir();
-  const repoPath = join(dir, `${slug}.mdx`);
+  if (!isValidBlogSlug(slug)) {
+    return NextResponse.json({ error: "Invalid slug" }, { status: 400 });
+  }
+  const repoPath = resolveContainedPostPath(getContentDir(), slug);
   const managedRaw = readManagedPost(slug);
 
   let existingRaw: string;
   if (managedRaw) {
     existingRaw = managedRaw;
-  } else if (existsSync(repoPath)) {
+  } else if (repoPath && existsSync(repoPath)) {
     existingRaw = readFileSync(repoPath, "utf-8");
   } else {
     return NextResponse.json({ error: "Post not found", slug }, { status: 404 });
@@ -164,8 +136,8 @@ request: NextRequest,
 
   try {
     writeManagedPost(slug, mdxContent);
-  } catch (err) {
-    console.error("Failed to update blog post:", err);
+  } catch {
+    console.error("Failed to update blog post");
     return NextResponse.json({ error: "Failed to update post" }, { status: 500 });
   }
 
@@ -188,8 +160,10 @@ request: NextRequest,
   }
 
   const { slug } = await params;
-  const dir = getContentDir();
-  const repoPath = join(dir, `${slug}.mdx`);
+  if (!isValidBlogSlug(slug)) {
+    return NextResponse.json({ error: "Invalid slug" }, { status: 400 });
+  }
+  const repoPath = resolveRepoPostPath(slug);
 
   if (deleteManagedPost(slug)) {
     revalidatePath("/blog");
@@ -199,7 +173,7 @@ request: NextRequest,
     return NextResponse.json({ success: true, slug, deleted: true }, { status: 200 });
   }
 
-  if (existsSync(repoPath)) {
+  if (repoPath && existsSync(repoPath)) {
     return NextResponse.json(
       {
         error:

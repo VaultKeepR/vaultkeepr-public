@@ -36,7 +36,7 @@ describe("Organization sameAs mirrors a visible footer link", () => {
 
   it("declares no duplicate URL and no dead Firefox listing", () => {
     expect(new Set(ORGANIZATION_SAME_AS_URLS).size).toBe(ORGANIZATION_SAME_AS_URLS.length);
-    expect(ORGANIZATION_SAME_AS_URLS.some((url) => url.includes("addons.mozilla.org"))).toBe(false);
+    expect(ORGANIZATION_SAME_AS_URLS.some((url) => new URL(url).hostname === "addons.mozilla.org")).toBe(false);
   });
 
   it("labels every entry and points to an https origin", () => {

@@ -7,6 +7,8 @@
  * modified, and the slug matches the convention used by the legal pages
  * ("At a glance" -> "at-a-glance"). Duplicate slugs get a numeric suffix.
  */
+import { decodeHtmlEntities, stripHtmlTags } from "@/lib/htmlSanitize";
+
 function slugify(text: string): string {
   return text
     .normalize("NFD")
@@ -18,15 +20,7 @@ function slugify(text: string): string {
 }
 
 function headingText(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .trim();
+  return decodeHtmlEntities(stripHtmlTags(html)).trim();
 }
 
 export function addHeadingIds(html: string): string {

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { decryptLegacyLocalValue, encryptLegacyLocalValue } from "@/lib/vault-web/legacyLocalStore";
 
 const OWNER = "0x1111111111111111111111111111111111111111";
 const TX = "0x" + "ab".repeat(32);
@@ -73,6 +74,13 @@ vi.mock("@vaultkeepr/legacy", () => ({
 vi.mock("@/lib/legacyArmClient", () => ({ armWebLegacy: (input: any) => state.arm!(input) }));
 vi.mock("@/lib/vault-web/webLocalIdentity", () => ({ isValidVaultSecretKey: () => true }));
 
+const TEST_KEY = state.vault.masterKey;
+const encode = (value: unknown) => encryptLegacyLocalValue(TEST_KEY, value);
+const decodeKey = (key: string): any => {
+  const raw = store.get(key);
+  return raw == null ? null : decryptLegacyLocalValue(TEST_KEY, raw);
+};
+
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 
@@ -86,7 +94,7 @@ beforeEach(() => {
   state.arm = null;
   localStorage.setItem(
     "vaultKeeperLegacyClaims",
-    JSON.stringify({
+    encode({
       [OWNER.toLowerCase()]: {
         envelopeCid: "sha256-old",
         createdAt: 1,
@@ -96,7 +104,7 @@ beforeEach(() => {
   );
   localStorage.setItem(
     "vaultKeeperLegacyBeneficiaries",
-    JSON.stringify([{ id: "b1", label: "Alice", email: "a@b.c" }]),
+    encode([{ id: "b1", label: "Alice", email: "a@b.c" }]),
   );
   vi.stubGlobal(
     "fetch",
@@ -116,7 +124,8 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-const dump = () => [...store.entries()].map(([k, v]) => `${k}=${v}`).join("\n");
+const dump = () => [...store.entries()].map(([k, v]) => `${k}=${JSON.stringify(decryptLegacyLocalValue(TEST_KEY, v))}`).join("\n");
+const rawDump = () => [...store.entries()].map(([k, v]) => `${k}=${v}`).join("\n");
 const settle = async () => {
   for (let i = 0; i < 8; i++) {
     await act(async () => {
@@ -168,11 +177,13 @@ describe("LegacySwitchPanel receipt and confirmation guards", () => {
       rearm!.click();
     });
     await settle();
-    const active = JSON.parse(localStorage.getItem("vaultKeeperLegacyClaims") as string)[OWNER.toLowerCase()];
+    const active = decodeKey("vaultKeeperLegacyClaims")[OWNER.toLowerCase()];
     expect(active.claims[0].secret).toBe(OLD_SECRET);
-    const pending = JSON.parse(localStorage.getItem("vaultKeeperLegacyPendingClaims") as string)[OWNER.toLowerCase()];
+    const pending = decodeKey("vaultKeeperLegacyPendingClaims")[OWNER.toLowerCase()];
     expect(pending["sha256-new"].claims[0].secret).toBe(NEW_SECRET);
     expect(dump()).toContain(OLD_SECRET);
+    expect(rawDump()).not.toContain(OLD_SECRET);
+    expect(rawDump()).not.toContain(NEW_SECRET);
     expect(state.toasts.join("|")).not.toMatch(/armed|armé|activated/i);
   });
 

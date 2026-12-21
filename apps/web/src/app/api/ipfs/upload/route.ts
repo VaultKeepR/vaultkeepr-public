@@ -7,13 +7,13 @@ import type { WalletNamespace } from "@/app/api/vault-cid/store";
 
 import { NextRequest, NextResponse } from "next/server";
 import FormData from "form-data";
-import { verifyAutosaveDelegationSignature } from "@/lib/verifyAutosaveDelegation";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { getCidStore, persistCidStore, getCidForWallet, setCidForWallet, pointerMoved } from "@/app/api/vault-cid/store";
 import { legacyWriteDecision } from "@/lib/walletMove";
 import { recordFragmentPin } from "../fragment-pins";
-import { verifyWalletAuth, extractWalletAuth } from "@/lib/walletAuth";
+import { checkWalletAccess, extractWalletCredentials, verifyDelegationForAuth, verifyLegacyMessageSafe } from "@/lib/walletAuth";
 import { OWNER_ACTIONS, checkDatedOwnerProof, isDatedMessage } from "@/lib/ownerProof";
+import { verifyPasskeyEcdsaIf } from "@/lib/passkeyAuth";
 import { unpinCid } from "../unpin";
 import { pinataPinByHash, pinataUnpin } from "../pinata";
 import { getCorsHeaders, normalizeAndValidateAddress } from "@/lib/cors";
@@ -81,6 +81,39 @@ async function addToIpfsNode(content: string): Promise<string> {
   return cid;
 }
 
+type UploadBody = {
+  encryptedPayload?: string;
+  walletAddress?: string;
+  delegationSignature?: string;
+  sessionId?: string;
+  expiryTimestamp?: number;
+  signature?: string;
+  message?: string;
+  isDocumentFragment?: boolean;
+  isCloudFragment?: boolean;
+  pointerWrite?: boolean;
+  authType?: string;
+};
+
+async function readUploadBody(
+  request: NextRequest,
+  headers: Record<string, string>
+): Promise<{ ok: true; body: UploadBody } | { ok: false; response: NextResponse }> {
+  try {
+    const contentLength = parseInt(request.headers.get("content-length") || "0", 10);
+    if (contentLength > 5 * 1024 * 1024) {
+      return { ok: false, response: NextResponse.json({ error: "Payload trop volumineux (max 5MB)" }, { status: 413, headers }) };
+    }
+    const raw = await request.text();
+    if (raw.length > 5 * 1024 * 1024) {
+      return { ok: false, response: NextResponse.json({ error: "Payload trop volumineux (max 5MB)" }, { status: 413, headers }) };
+    }
+    return { ok: true, body: JSON.parse(raw) as UploadBody };
+  } catch {
+    return { ok: false, response: NextResponse.json({ error: "Body JSON invalide" }, { status: 400, headers }) };
+  }
+}
+
 export async function OPTIONS(request: NextRequest) {
   return new NextResponse(null, { status: 204, headers: corsHeaders(request) });
 }
@@ -93,34 +126,9 @@ export async function POST(request: NextRequest) {
 
   const headers = corsHeaders(request);
 
-  let body: {
-    encryptedPayload?: string;
-    walletAddress?: string;
-    delegationSignature?: string;
-    sessionId?: string;
-    expiryTimestamp?: number;
-    signature?: string;
-    message?: string;
-    isDocumentFragment?: boolean;
-    isCloudFragment?: boolean;
-    pointerWrite?: boolean;
-    authType?: string;
-  };
-
-  try {
-
-    const contentLength = parseInt(request.headers.get("content-length") || "0", 10);
-    if (contentLength > 5 * 1024 * 1024) {
-      return NextResponse.json({ error: "Payload trop volumineux (max 5MB)" }, { status: 413, headers });
-    }
-    const raw = await request.text();
-    if (raw.length > 5 * 1024 * 1024) {
-      return NextResponse.json({ error: "Payload trop volumineux (max 5MB)" }, { status: 413, headers });
-    }
-    body = JSON.parse(raw);
-  } catch {
-    return NextResponse.json({ error: "Body JSON invalide" }, { status: 400, headers });
-  }
+  const parsedBody = await readUploadBody(request, headers);
+  if (!parsedBody.ok) return parsedBody.response;
+  const body = parsedBody.body;
 
   const walletAddress = normalizeAndValidateAddress(body.walletAddress || "");
   const encryptedPayload = body.encryptedPayload;
@@ -162,8 +170,8 @@ export async function POST(request: NextRequest) {
           { status: 400, headers }
         );
       }
-    } catch (e: any) {
-      console.error("[ipfs/upload] JSON.parse failed. encryptedPayload starts with:", typeof encryptedPayload === 'string' ? encryptedPayload.slice(0, 100) : typeof encryptedPayload, "Error:", e.message);
+    } catch {
+      console.error("[ipfs/upload] encryptedPayload JSON parse failed");
       return NextResponse.json(
         { error: `encryptedPayload: JSON invalide. Starts with: ${typeof encryptedPayload === 'string' ? encryptedPayload.substring(0, 20) : 'not a string'}` },
         { status: 400, headers }
@@ -181,92 +189,86 @@ export async function POST(request: NextRequest) {
 
 
   let namespace: WalletNamespace = "legacy";
-  if (!isFragment) {
-    let authenticated = false;
-
-    console.log("[ipfs/upload] auth check:", {
-      hasDelegSig: !!delegationSignature,
-      hasSessionId: !!sessionId,
-      expiryTimestamp,
-      hasWalletSig: !!walletSig,
-      hasWalletMsg: !!walletMsg,
-      authType: body.authType,
-      wallet: walletAddress?.slice(0, 12)
-    });
-
-
-    if (delegationSignature && sessionId && expiryTimestamp > 0) {
-      if (Date.now() >= expiryTimestamp * 1000) {
-        console.warn("[ipfs/upload] delegation expired for", walletAddress?.slice(0, 12));
-        return NextResponse.json({ error: "Delegation expiree" }, { status: 403, headers });
-      }
-      try {
-        authenticated = await verifyAutosaveDelegationSignature(
-          walletAddress,
-          delegationSignature,
-          sessionId,
-          expiryTimestamp,
-          { authType: body.authType || undefined }
-        );
-        console.log("[ipfs/upload] delegation verified:", authenticated);
-      } catch (verifyErr: any) {
-        console.error("[ipfs/upload] verifyDelegation CRASHED:", verifyErr?.message || verifyErr);
-        authenticated = false;
-      }
-    }
-
-
-    if (!authenticated && delegationSignature && sessionId && expiryTimestamp > 0) {
-      if (await isOwnedSmartAccount({ wallet: walletAddress, delegationSignature, sessionId, expiryTimestamp, authType: body.authType || undefined })) {
-        authenticated = true;
-        namespace = "sa";
-      }
-    }
-
-    // A dated owner proof is checked by its own rule; a refused one never reaches the legacy rule below.
-    const datedMain = walletSig && walletMsg && isDatedMessage(walletMsg)
-      ? await checkDatedOwnerProof({ owner: walletAddress, signature: walletSig, message: walletMsg, allowed: OWNER_ACTIONS.upload })
-      : null;
-    if (datedMain?.ok) authenticated = true;
-    if (!authenticated && walletSig && walletMsg && !datedMain) {
-
-      if (body.authType === "passkey-ecdsa") {
-        const { verifyPasskeyEcdsaSignature } = await import("@/lib/passkeyAuth");
-        const { getCidStore } = await import("@/app/api/vault-cid/store");
-        const r = await verifyPasskeyEcdsaSignature(
-          walletAddress.toLowerCase(),
-          walletSig,
-          walletMsg,
-          {
-            serverStoredCidForSynthetic: getCidStore().get(walletAddress)?.cid ?? null
-          }
-        );
-        authenticated = r.ok;
-      } else {
-        try {
-          const { createPublicClient, http } = await import("viem");
-          const { base } = await import("viem/chains");
-          const pubClient = createPublicClient({ chain: base, transport: http() });
-          authenticated = await pubClient.verifyMessage({
-            address: walletAddress as `0x${string}`,
-            message: walletMsg,
-            signature: walletSig as `0x${string}`
-          });
-        } catch {authenticated = false;}
-      }
-    }
-
-    if (!authenticated) {
-      console.warn("[ipfs/upload] auth FAILED for", walletAddress?.slice(0, 12));
-      return NextResponse.json({ error: "Delegation invalide" }, { status: 403, headers });
-    }
-  } else {
-    const fragmentAuth = await verifyWalletAuth(extractWalletAuth(body), OWNER_ACTIONS.upload);
-    if (!fragmentAuth) {
-      return NextResponse.json({ error: "Authentification requise (delegation ou signature)" }, { status: 403, headers });
-    }
+  const vaultAuthEnabled = !isFragment;
+  const delegationCandidate = vaultAuthEnabled && Boolean(delegationSignature && sessionId && expiryTimestamp > 0);
+  const delegation = await verifyDelegationForAuth(
+    delegationCandidate,
+    walletAddress,
+    delegationSignature,
+    sessionId,
+    expiryTimestamp,
+    { authType: body.authType || undefined }
+  );
+  const delegationExpired = delegationCandidate && delegation.expired;
+  let authenticated = vaultAuthEnabled && delegation.ok;
+  if (vaultAuthEnabled && delegation.crashed) {
+    console.error("[ipfs/upload] verifyDelegation CRASHED");
   }
 
+  const saOwned = vaultAuthEnabled && delegationCandidate && !authenticated && !delegationExpired
+    ? await isOwnedSmartAccount({
+        wallet: walletAddress,
+        delegationSignature,
+        sessionId,
+        expiryTimestamp,
+        authType: body.authType || undefined
+      })
+    : false;
+  if (saOwned) {
+    authenticated = true;
+    namespace = "sa";
+  }
+
+  // A dated owner proof is checked by its own rule; a refused one never reaches the legacy rule below.
+  const datedCandidate = vaultAuthEnabled && !delegationExpired && Boolean(walletSig && walletMsg && isDatedMessage(walletMsg));
+  const datedMain = await checkDatedOwnerProof({
+    owner: walletAddress,
+    signature: datedCandidate ? walletSig : "",
+    message: datedCandidate ? walletMsg : "",
+    allowed: OWNER_ACTIONS.upload
+  });
+  if (vaultAuthEnabled && !delegationExpired && datedMain.ok) authenticated = true;
+
+  const signatureCandidate =
+    vaultAuthEnabled &&
+    !delegationExpired &&
+    !authenticated &&
+    !datedCandidate &&
+    Boolean(walletSig && walletMsg);
+  const { getCidStore } = await import("@/app/api/vault-cid/store");
+  const passkeyResult = await verifyPasskeyEcdsaIf(
+    signatureCandidate && body.authType === "passkey-ecdsa",
+    walletAddress.toLowerCase(),
+    walletSig,
+    walletMsg,
+    {
+      serverStoredCidForSynthetic: getCidStore().get(walletAddress)?.cid ?? null
+    }
+  );
+  const legacyOk = await verifyLegacyMessageSafe(
+    signatureCandidate && body.authType !== "passkey-ecdsa",
+    walletAddress,
+    walletMsg,
+    walletSig
+  );
+  const fragmentAuth = await checkWalletAccess(isFragment, extractWalletCredentials(body), OWNER_ACTIONS.upload);
+
+  if (delegationExpired) {
+    console.warn("[ipfs/upload] delegation expired");
+    return NextResponse.json({ error: "Delegation expiree" }, { status: 403, headers });
+  }
+  if (!isFragment) {
+    if (!authenticated && signatureCandidate) {
+      if (body.authType === "passkey-ecdsa") authenticated = passkeyResult.ok;
+      else authenticated = legacyOk;
+    }
+    if (!authenticated) {
+      console.warn("[ipfs/upload] auth FAILED");
+      return NextResponse.json({ error: "Delegation invalide" }, { status: 403, headers });
+    }
+  } else if (!fragmentAuth) {
+    return NextResponse.json({ error: "Authentification requise (delegation ou signature)" }, { status: 403, headers });
+  }
   let cid: string;
   try {
     cid = await addToIpfsNode(encryptedPayload);

@@ -36,9 +36,6 @@ export function AliasPanel() {
       chrome.storage.local.get([DESTINATION_KEY], (r) => {
         if (r[DESTINATION_KEY]) setDestination(r[DESTINATION_KEY] as string);
       });
-    } else {
-      const v = localStorage.getItem(DESTINATION_KEY);
-      if (v) setDestination(v);
     }
   }, []);
 
@@ -46,8 +43,6 @@ export function AliasPanel() {
     setDestination(v);
     if (typeof chrome !== "undefined" && chrome?.storage?.local) {
       chrome.storage.local.set({ [DESTINATION_KEY]: v.trim() || "" });
-    } else {
-      localStorage.setItem(DESTINATION_KEY, v.trim() || "");
     }
   };
 

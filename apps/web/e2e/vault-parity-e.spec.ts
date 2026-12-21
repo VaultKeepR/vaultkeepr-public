@@ -15,7 +15,7 @@ test.beforeEach(async ({ context }) => {
       body: JSON.stringify({ cid: null, updatedAt: null })
     })
   );
-  await context.route(/api\.pwnedpasswords\.com.*/, (route) =>
+  await context.route((url) => url.hostname === "api.pwnedpasswords.com", (route) =>
     route.fulfill({
       status: 200,
       contentType: "text/plain",
@@ -227,7 +227,7 @@ test("phase E 3: pair send renders QR code, displays the pairing URI and copies 
 });
 
 test("phase E 4: email monitoring adds an address and reports the breach count", async ({ page }) => {
-  await page.route(/leakcheck\.io\/api\/public/, (route) =>
+  await page.route((url) => url.hostname === "leakcheck.io" && url.pathname === "/api/public", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -241,7 +241,7 @@ test("phase E 4: email monitoring adds an address and reports the breach count",
       })
     })
   );
-  await page.route(/haveibeenpwned\.com\/api\/v3\/breaches/, (route) =>
+  await page.route((url) => url.hostname === "haveibeenpwned.com" && url.pathname === "/api/v3/breaches", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" })
   );
 

@@ -15,6 +15,7 @@
 
 
 import { readFileSync, existsSync } from "fs";
+import { randomUUID } from "node:crypto";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { Wallet } from "ethers";
@@ -144,7 +145,7 @@ async function main() {
   const checksumAddr = getChecksumAddress(wallet.address);
   console.log("Wallet test :", checksumAddr);
 
-  const password = `smoke-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const password = `smoke-${Date.now()}-${randomUUID()}`;
 
   const unlockMsg = `${SIGN_MESSAGE_PREFIX}${checksumAddr}`;
   const unlockSig = await wallet.signMessage(unlockMsg);
@@ -194,7 +195,7 @@ async function main() {
 
 
   {
-    const sessionId = `smoke-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    const sessionId = `smoke-${Date.now()}-${randomUUID()}`;
     const expiryTimestamp = Math.floor(Date.now() / 1000) + 3600;
     const delMsg = formatAutosaveDelegationMessage(sessionId, expiryTimestamp);
     const delSig = await wallet.signMessage(delMsg);
