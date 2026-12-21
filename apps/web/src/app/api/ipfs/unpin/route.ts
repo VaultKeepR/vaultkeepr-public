@@ -8,6 +8,7 @@ import { walletOwnsCid } from "../../vault-cid/store";
 import { isFragmentPinOwner } from "../fragment-pins";
 import { getCorsHeaders, normalizeAndValidateAddress } from "@/lib/cors";
 import { logger } from "@vaultkeepr/logger";
+import { isIpfsCid } from "@vaultkeepr/ipfs";
 
 function corsHeaders(request?: NextRequest | null): Record<string, string> {
   const origin = request?.headers?.get("origin") ?? null;
@@ -102,9 +103,10 @@ export async function POST(request: NextRequest) {
 
 
   for (const cid of cids) {
-    if (typeof cid === "string" && cid.trim().length > 10) {
-      unpinCid(cid.trim()).catch((e) => logger.warn("[web] unpin cid (IPFS node) failed:", (e as Error)?.message));
-      pinataUnpin(cid.trim()).catch((e) => logger.warn("[web] unpin cid (Pinata) failed:", (e as Error)?.message));
+    if (typeof cid === "string" && isIpfsCid(cid)) {
+      const validCid = cid.trim();
+      unpinCid(validCid).catch((e) => logger.warn("[web] unpin cid (IPFS node) failed:", (e as Error)?.message));
+      pinataUnpin(validCid).catch((e) => logger.warn("[web] unpin cid (Pinata) failed:", (e as Error)?.message));
     }
   }
 

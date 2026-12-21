@@ -11,6 +11,8 @@ import {
 
 const RPC = "http://127.0.0.1:5001";
 const TOKEN = "abc123";
+const CID_NEW = "bafkreiftmg4gv5otc7qkt3tgwmz7zn5etxrnttv7hnauxgu3yr43mgg4le";
+const CID_NEXT = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi";
 
 function mockFetch(impl: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) {
   const spy = vi.fn(impl);
@@ -97,8 +99,8 @@ describe("IPNS transport — publishIpnsName", () => {
   });
 
   it("resolves via RPC name/resolve nocache and strips the /ipfs/ path", async () => {
-    const spy = mockFetch(async () => jsonResponse({ Path: "/ipfs/bafyNew" }));
-    expect(await resolveIpnsOnNode(RPC, TOKEN, "k2k4r8lz1tg2s10f")).toBe("bafyNew");
+    const spy = mockFetch(async () => jsonResponse({ Path: `/ipfs/${CID_NEW}` }));
+    expect(await resolveIpnsOnNode(RPC, TOKEN, "k2k4r8lz1tg2s10f")).toBe(CID_NEW);
     const [url, init] = spy.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain("/api/v0/name/resolve");
     expect(url).toContain("arg=%2Fipns%2Fk2k4r8lz1tg2s10f");
@@ -181,10 +183,10 @@ describe("IPNS transport — resolveIpns", () => {
       calls += 1;
       if (calls < 3) return new Response("err", { status: 502 });
       const res = new Response("{}", { status: 200 });
-      Object.defineProperty(res, "url", { value: "https://dweb.link/ipfs/bafybbb222" });
+      Object.defineProperty(res, "url", { value: `https://dweb.link/ipfs/${CID_NEXT}` });
       return res;
     });
-    await expect(resolveIpns(NAME)).resolves.toBe("bafybbb222");
+    await expect(resolveIpns(NAME)).resolves.toBe(CID_NEXT);
     expect(calls).toBe(3);
   });
 

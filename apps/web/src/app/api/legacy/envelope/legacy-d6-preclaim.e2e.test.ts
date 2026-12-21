@@ -207,6 +207,14 @@ async function fetchRaw(cid: string): Promise<string> {
 }
 
 let cidCounter = 0;
+const CID_INITIAL_PREFIX = "bafybeieoqcf2kw4txmkjum5itiwmtv6h4vsi7gw7nefgav5joua4lxaf";
+const CID_LATER_PREFIX = "bafybeifk6rwyo4dkr4pt3hsychvww6kwey2i2o373wct3oac6ysrjxk7";
+const CID_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
+const CID_ZERO_TAIL = "aeimquy4";
+
+function syntheticCid(prefix: string, n: number): string {
+  return prefix + CID_ALPHABET[n % 32] + CID_ZERO_TAIL[Math.floor(n / 32) % 8];
+}
 
 interface ArmedFixture {
   owner: ReturnType<typeof privateKeyToAccount>;
@@ -230,8 +238,8 @@ async function armAndResync(input: {
   });
   const first = await buildSyncPayload(PASSWORD, vault);
   cidCounter += 1;
-  const cidInitial = `bafybeid6initialvaultcid${String(cidCounter).padStart(25, "0")}`;
-  const cidLater = `bafybeid6latervaultcid${String(cidCounter).padStart(27, "0")}`;
+  const cidInitial = syntheticCid(CID_INITIAL_PREFIX, cidCounter);
+  const cidLater = syntheticCid(CID_LATER_PREFIX, cidCounter);
   payloads.set(cidInitial, first.payloadStr);
 
   const armed = await armWebLegacy({

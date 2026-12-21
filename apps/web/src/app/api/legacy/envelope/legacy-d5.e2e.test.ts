@@ -85,8 +85,8 @@ import { buildSyncPayload } from "@/lib/vault-web/syncPayload";
 import { createVaultWithPassword } from "@/lib/vault-web/cryptoOrchestration";
 
 const PASSWORD = "Synthetic-D5-Master-Password-1";
-const CID_INITIAL = "bafybeid5initialvaultcid000000000000000000000000000000000000000";
-const CID_LATER = "bafybeid5latervaultcid0000000000000000000000000000000000000000";
+const CID_INITIAL = "bafybeiamawvhyhd64kklpgyt4krmh6o7fjfy4mvvuwbbkbtiymb5nore4q";
+const CID_LATER = "bafybeiey7dhtfc4strr6xx4ughwc44avkzwvvjcexvs7o3zeqlu66awuei";
 const USER_OP_HASH = ("0x" + "1".repeat(64)) as `0x${string}`;
 const TX_HASH = ("0x" + "2".repeat(64)) as `0x${string}`;
 

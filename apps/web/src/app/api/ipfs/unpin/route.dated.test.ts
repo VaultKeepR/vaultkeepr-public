@@ -14,6 +14,7 @@ vi.mock("../pinata", () => ({ pinataUnpin: vi.fn(async () => {}) }));
 
 import { POST } from "./route";
 import { unpinCid } from "../unpin";
+import { pinataUnpin } from "../pinata";
 import { setCidForWallet } from "../../vault-cid/store";
 
 const owner = privateKeyToAccount(generatePrivateKey());
@@ -85,5 +86,19 @@ describe("POST /api/ipfs/unpin: dated owner proof", () => {
     const res = await unpin({ walletAddress: owner.address, cids: [CID] });
     expect(res.status).toBe(403);
     expect((await res.json()).error).toBe("Authentification requise (delegation)");
+  });
+
+  it("keeps non-IPFS S3 identifiers out of the IPFS node and Pinata unpin paths", async () => {
+    vi.mocked(unpinCid).mockClear();
+    vi.mocked(pinataUnpin).mockClear();
+    const s3Owner = privateKeyToAccount(generatePrivateKey());
+    const s3Cid = "s3_" + "ab".repeat(32);
+    setCidForWallet(s3Owner.address, s3Cid, Date.now());
+    const message = formatProofMessage(s3Owner.address, "unpin", Date.now());
+    const signature = await s3Owner.signMessage({ message });
+    const res = await unpin({ walletAddress: s3Owner.address, cids: [s3Cid], signature, message });
+    expect(res.status).toBe(200);
+    expect(unpinCid).not.toHaveBeenCalled();
+    expect(pinataUnpin).not.toHaveBeenCalled();
   });
 });

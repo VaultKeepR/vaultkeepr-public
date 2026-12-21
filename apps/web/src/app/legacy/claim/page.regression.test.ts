@@ -27,7 +27,7 @@ process.env.IPFS_API_URL = IPFS_ORIGIN;
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const PASSWORD = "Synthetic-D5-Master-Password-1";
-const CID_INITIAL = "bafybeid5initialvaultcid000000000000000000000000000000000000000";
+const CID_INITIAL = "bafybeigfath7wh45wmbpfamnxw23psheza4rimtdvnad44lyv7akzbwyse";
 const USER_OP_HASH = ("0x" + "1".repeat(64)) as `0x${string}`;
 const TX_HASH = ("0x" + "2".repeat(64)) as `0x${string}`;
 
