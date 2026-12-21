@@ -24,7 +24,7 @@
 
 VaultKeepR is a password manager. This repository contains its reusable building blocks: the cryptographic SDK packages shared by every VaultKeepR client, and the Solidity contracts that anchor vault locations, recovery fragments, and digital legacy on Base.
 
-It also carries the clients that are developed in the open: the browser extension, the iOS app, the Android app and the Next.js web app under `apps/`, and the command line and agent clients under `packages/`. The hosted backend API and the enterprise server stay in a private repository. Everything here is MIT and safe to reuse in your own projects.
+It also carries the clients that are developed in the open: the browser extension, the iOS app, the Android app and the Next.js web app under `apps/`, and the command line and agent clients under `packages/`. The hosted backend API and the enterprise server stay in a private repository. Except for the bundled third-party site icons in `packages/site-icons`, which are under CC0 / CC BY 4.0 as applicable and attributed in [`NOTICE.md`](./packages/site-icons/NOTICE.md), everything here is MIT and safe to reuse in your own projects.
 
 ## Get the apps
 
