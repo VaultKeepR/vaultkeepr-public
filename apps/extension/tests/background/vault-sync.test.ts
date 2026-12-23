@@ -378,3 +378,107 @@ describe("restoreIpfsMetadata — 3-way merge for documents & cloudFiles", () =>
     expect(stored[0].id).toBe("d1");
   });
 });
+
+describe("restoreIpfsMetadata — PRF credential reconciliation", () => {
+  const CANONICAL_RP = "chrome-extension://test-extension-id";
+  const TOMBSTONES_KEY = "vaultKeeperPrfCredentialTombstones";
+
+  function cred(id: string, over: Record<string, unknown> = {}) {
+    return {
+      credentialId: id,
+      prfSalt: `salt-${id}`,
+      authenticatorType: "platform",
+      deviceName: "Touch ID",
+      createdAt: "2026-06-27T12:00:00.000Z",
+      lastUsedAt: null,
+      unavailableAt: null,
+      passwordHash: "0".repeat(64),
+      ...over
+    };
+  }
+
+  it("keeps the replacement host-bound record and retires the stale legacy credential", async () => {
+    const ts = Date.now() - 1_000;
+    const newCred = cred("new-cred", {
+      createdAt: "2026-12-20T18:15:46.038Z",
+      rpId: CANONICAL_RP
+    });
+    const oldCred = cred("old-cred");
+    await mock.storage.local.set({
+      vaultKeeperPrfCredentials: [newCred],
+      [TOMBSTONES_KEY]: { "old-cred": ts }
+    });
+
+    await restoreIpfsMetadata({ prfCredentials: [oldCred] }, null);
+
+    const storedCreds = mock.storage.local._store.vaultKeeperPrfCredentials as any[];
+    expect(storedCreds.map((c) => c.credentialId)).toEqual(["new-cred"]);
+    expect(storedCreds[0].rpId).toBe(CANONICAL_RP);
+    expect((mock.storage.local._store[TOMBSTONES_KEY] as any)["old-cred"]).toBe(ts);
+  });
+
+  it("does not let a stale legacy remote credential overwrite a pre-fix host-bound local profile", async () => {
+    const newCred = cred("new-cred", { rpId: CANONICAL_RP });
+    const oldCred = cred("old-cred");
+    await mock.storage.local.set({ vaultKeeperPrfCredentials: [newCred] });
+
+    await restoreIpfsMetadata({ prfCredentials: [oldCred] }, null);
+
+    const storedCreds = mock.storage.local._store.vaultKeeperPrfCredentials as any[];
+    expect(storedCreds.map((c) => c.credentialId)).toEqual(["new-cred"]);
+    expect(storedCreds[0].rpId).toBe(CANONICAL_RP);
+  });
+
+  it("adds a genuinely new compatible credential from another device", async () => {
+    const localCred = cred("local-cred", { rpId: CANONICAL_RP });
+    const remoteCred = cred("remote-cred", {
+      rpId: CANONICAL_RP,
+      createdAt: "2026-12-20T19:00:00.000Z"
+    });
+    await mock.storage.local.set({ vaultKeeperPrfCredentials: [localCred] });
+
+    await restoreIpfsMetadata({ prfCredentials: [remoteCred] }, null);
+
+    const storedCreds = mock.storage.local._store.vaultKeeperPrfCredentials as any[];
+    expect(storedCreds.map((c) => c.credentialId)).toEqual(["local-cred", "remote-cred"]);
+    expect(storedCreds.every((c) => c.rpId === CANONICAL_RP)).toBe(true);
+  });
+
+  it("honors a remote tombstone and does not resurrect a deleted credential", async () => {
+    const ts = Date.now() - 500;
+    await mock.storage.local.set({
+      vaultKeeperPrfCredentials: [cred("deleted-cred", { rpId: CANONICAL_RP })]
+    });
+
+    await restoreIpfsMetadata(
+      {
+        prfCredentials: [cred("deleted-cred", { rpId: CANONICAL_RP })],
+        prfCredentialTombstones: { "deleted-cred": ts }
+      },
+      null
+    );
+
+    const storedCreds = mock.storage.local._store.vaultKeeperPrfCredentials as any[];
+    expect(storedCreds).toEqual([]);
+    expect((mock.storage.local._store[TOMBSTONES_KEY] as any)["deleted-cred"]).toBe(ts);
+  });
+
+  it("keeps local credentials when a legacy remote payload carries no PRF metadata", async () => {
+    const localCred = cred("local-cred", { rpId: CANONICAL_RP });
+    await mock.storage.local.set({ vaultKeeperPrfCredentials: [localCred] });
+
+    await restoreIpfsMetadata({ documents: [] }, null);
+
+    const storedCreds = mock.storage.local._store.vaultKeeperPrfCredentials as any[];
+    expect(storedCreds.map((c) => c.credentialId)).toEqual(["local-cred"]);
+    expect(storedCreds[0].rpId).toBe(CANONICAL_RP);
+  });
+
+  it("syncs a legacy remote list onto an empty profile (unobservable historical deletion)", async () => {
+    const oldCred = cred("old-cred");
+    await restoreIpfsMetadata({ prfCredentials: [oldCred] }, null);
+    const storedCreds = mock.storage.local._store.vaultKeeperPrfCredentials as any[];
+    expect(storedCreds.map((c) => c.credentialId)).toEqual(["old-cred"]);
+    expect(storedCreds[0].rpId).toBeUndefined();
+  });
+});

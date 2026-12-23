@@ -51,6 +51,14 @@ import { logger } from "@vaultkeepr/logger";
 const PRF_ENVELOPE_MISMATCH_ERROR =
 "No stored PRF password envelope matches this passkey. Unlock once with your master password, then re-enroll the passkey in Settings.";
 
+
+const PRF_CREDENTIAL_TOMBSTONES_KEY = "vaultKeeperPrfCredentialTombstones";
+
+
+function sanitizePrfCredentialTombstones(raw) {
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? { ...raw } : {};
+}
+
 function getExtensionCanonicalRpId() {
   try {
     const id = chrome?.runtime?.id;
@@ -738,6 +746,12 @@ export function registerPasskeyHandlers(dispatch) {
         const existing =
         (await chrome.storage.local.get("vaultKeeperPrfCredentials")).
         vaultKeeperPrfCredentials || [];
+        const storedTombstoneData = await chrome.storage.local.get(
+          PRF_CREDENTIAL_TOMBSTONES_KEY
+        );
+        const existingTombstones = sanitizePrfCredentialTombstones(
+          storedTombstoneData?.[PRF_CREDENTIAL_TOMBSTONES_KEY]
+        );
         const newCred = {
           credentialId,
           prfSalt,
@@ -764,10 +778,18 @@ export function registerPasskeyHandlers(dispatch) {
           (c) => c && c.credentialId !== credentialId && !replaceIds.includes(c.credentialId)
         );
         updated.push(newCred);
-
-        await chrome.storage.local.set({
-          vaultKeeperPrfCredentials: updated
-        });
+        const nextTombstones = { ...existingTombstones };
+        const replacedAt = Date.now();
+        for (const oldId of replaceIds) nextTombstones[oldId] = replacedAt;
+        delete nextTombstones[credentialId];
+        const credentialWrites = { vaultKeeperPrfCredentials: updated };
+        if (
+        replaceIds.length > 0 ||
+        Object.keys(existingTombstones).length > 0)
+        {
+          credentialWrites[PRF_CREDENTIAL_TOMBSTONES_KEY] = nextTombstones;
+        }
+        await chrome.storage.local.set(credentialWrites);
 
         const sessionVault = await chrome.storage.session.get([
         "vaultEntries"]
@@ -820,6 +842,7 @@ export function registerPasskeyHandlers(dispatch) {
         logger.debug(
           `[VK-bg] PRF credential enrolled + ${entriesToCache.length} entries cached (with password)`
         );
+        scheduleIpfsUpload();
         sendResponse({ ok: true });
       } catch (e) {
         sendResponse({ ok: false, error: e?.message || "Enrollment failed" });
@@ -1298,14 +1321,27 @@ export function registerPasskeyHandlers(dispatch) {
     (async () => {
       try {
         const { credentialId } = message;
-        const data = await chrome.storage.local.get(
-          "vaultKeeperPrfCredentials"
+        const data = await chrome.storage.local.get([
+        "vaultKeeperPrfCredentials",
+        PRF_CREDENTIAL_TOMBSTONES_KEY]
         );
         const creds = data?.vaultKeeperPrfCredentials || [];
         const updated = creds.filter((c) => c.credentialId !== credentialId);
-        await chrome.storage.local.set({
-          vaultKeeperPrfCredentials: updated
-        });
+        const existingTombstones = sanitizePrfCredentialTombstones(
+          data?.[PRF_CREDENTIAL_TOMBSTONES_KEY]
+        );
+        const tombstones = { ...existingTombstones };
+        if (typeof credentialId === "string" && credentialId) {
+          tombstones[credentialId] = Date.now();
+        }
+        const credentialWrites = { vaultKeeperPrfCredentials: updated };
+        if (
+        (typeof credentialId === "string" && credentialId) ||
+        Object.keys(existingTombstones).length > 0)
+        {
+          credentialWrites[PRF_CREDENTIAL_TOMBSTONES_KEY] = tombstones;
+        }
+        await chrome.storage.local.set(credentialWrites);
         // Drop only this credential's envelope; other passkeys keep working.
         await chrome.storage.local.
         set({
@@ -1315,6 +1351,7 @@ export function registerPasskeyHandlers(dispatch) {
           )
         }).
         catch(() => {});
+        scheduleIpfsUpload();
         sendResponse({ ok: true });
       } catch (e) {
         sendResponse({ ok: false, error: e?.message || "Delete failed" });

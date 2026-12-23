@@ -43,6 +43,7 @@ import {
   readPublishedPayloadVersion,
   openVaultPayloadMasterKey,
   PAYLOAD_VERSION_CURRENT,
+  PAYLOAD_VERSION_V2,
   PAYLOAD_VERSION_V3,
   PAYLOAD_VERSION_V5 } from
 "@vaultkeepr/core";
@@ -108,6 +109,9 @@ const CUSTOM_FOLDERS_KEY = STORAGE_KEYS.CUSTOM_FOLDERS;
 
 
 const ENTRY_TOMBSTONES_KEY = "vaultKeeperEntryTombstones";
+
+
+const PRF_CREDENTIAL_TOMBSTONES_KEY = "vaultKeeperPrfCredentialTombstones";
 
 
 
@@ -307,6 +311,65 @@ export async function fetchCidFromApi(walletAddress) {
 }
 
 
+const JOIN_VERIFY_RETRY_DELAYS_MS = [300, 1000];
+
+/**
+ * Opens a published sync payload with the account key alone, exactly like a Web joiner.
+ * V5 envelopes are refused here because the Web join path decrypts directly with the account key.
+ */
+export async function decryptSyncPayloadWithAccountKey(raw, secretKey) {
+  const payload = readPublishedPayload(raw);
+  if (!payload.salt) throw new Error("sync-payload-invalid");
+  const salt = hexToBytes(payload.salt);
+  const key = await deriveKeyFromPasswordArgon2(secretKey, salt);
+  const plaintext = decryptVault(
+    {
+      ciphertext: payload.ciphertext,
+      nonce: payload.nonce,
+      commitment: payload.commitment,
+      version: payload.version ?? PAYLOAD_VERSION_V2
+    },
+    key,
+    { wipeKeyAfterUse: false }
+  );
+  if (typeof plaintext !== "string") throw new Error("sync-payload-invalid");
+  parseVault(plaintext);
+}
+
+async function verifyJoinPayloadOnce(secretKey, address) {
+  const pointer = await readPointer(address);
+  if (!pointer.cid) throw new Error("join-pointer-missing");
+  const raw = await fetchFromIpfs(pointer.cid);
+  await decryptSyncPayloadWithAccountKey(raw, secretKey);
+}
+
+/**
+ * Before a join code is issued, reads the pointer under the address derived from the account key
+ * (the identity a Web joiner uses) and opens the published payload with that key alone.
+ * Transient pointer/storage lag is retried a bounded number of times; any persistent mismatch refuses.
+ */
+export async function verifyJoinPayloadWithAccountKey(secretKey) {
+  let address;
+  try {
+    address = (await getHiddenWalletFromSecretKey(secretKey)).address;
+  } catch {
+    return false;
+  }
+  for (let attempt = 0; attempt <= JOIN_VERIFY_RETRY_DELAYS_MS.length; attempt += 1) {
+    if (attempt > 0) {
+      await new Promise((resolve) => setTimeout(resolve, JOIN_VERIFY_RETRY_DELAYS_MS[attempt - 1]));
+    }
+    try {
+      await verifyJoinPayloadOnce(secretKey, address);
+      return true;
+    } catch {
+      // Bounded retry; never log key, pointer proof or payload content.
+    }
+  }
+  return false;
+}
+
+
 
 
 
@@ -441,6 +504,7 @@ export async function decryptPasswordPayload(raw, password) {
     entries: v.entries,
     folders: v.folders || [],
     prfCredentials: v.prfCredentials || [],
+    prfCredentialTombstones: v.prfCredentialTombstones || {},
     documents: v.documents || [],
     cloudFiles: v.cloudFiles || [],
     cloudFolders: v.cloudFolders || [],
@@ -553,6 +617,7 @@ export async function decryptVaultPayload(raw, password, signature) {
       entries: v.entries,
       folders: v.folders || [],
       prfCredentials: v.prfCredentials || [],
+      prfCredentialTombstones: v.prfCredentialTombstones || {},
       documents: v.documents || [],
       cloudFiles: v.cloudFiles || [],
       cloudFolders: v.cloudFolders || [],
@@ -644,15 +709,78 @@ export async function decryptVaultPayload(raw, password, signature) {
 
 export async function restoreIpfsMetadata(dec, walletAddress, writeLocal = (data) => chrome.storage.local.set(data)) {
 
-  if (Array.isArray(dec.prfCredentials) && dec.prfCredentials.length > 0) {
+  const prfAddr = (walletAddress || "").toLowerCase();
+  const prfBaseKey = prfAddr ? `vaultKeeperMergeBase_${prfAddr}` : null;
+  const prfRaw = await chrome.storage.local.get([
+  "vaultKeeperPrfCredentials",
+  PRF_CREDENTIAL_TOMBSTONES_KEY,
+  ...(prfBaseKey ? [prfBaseKey] : [])]
+  );
+  const localPrf = Array.isArray(prfRaw.vaultKeeperPrfCredentials) ?
+  prfRaw.vaultKeeperPrfCredentials :
+  [];
+  const localPrfTombstones =
+  prfRaw[PRF_CREDENTIAL_TOMBSTONES_KEY] &&
+  typeof prfRaw[PRF_CREDENTIAL_TOMBSTONES_KEY] === "object" &&
+  !Array.isArray(prfRaw[PRF_CREDENTIAL_TOMBSTONES_KEY]) ?
+  prfRaw[PRF_CREDENTIAL_TOMBSTONES_KEY] :
+  {};
+  const remotePrf = Array.isArray(dec.prfCredentials) ?
+  dec.prfCredentials :
+  [];
+  const remotePrfTombstones =
+  dec.prfCredentialTombstones &&
+  typeof dec.prfCredentialTombstones === "object" &&
+  !Array.isArray(dec.prfCredentialTombstones) ?
+  dec.prfCredentialTombstones :
+  {};
+  const hasPrfData =
+  localPrf.length > 0 ||
+  remotePrf.length > 0 ||
+  Object.keys(localPrfTombstones).length > 0 ||
+  Object.keys(remotePrfTombstones).length > 0;
+  if (hasPrfData) {
+    const prfBase = prfBaseKey ? prfRaw[prfBaseKey] ?? null : null;
+    const mergedPrfVault = threeWayMerge(
+      prfBase,
+      {
+        version: 4,
+        createdAt: new Date().toISOString(),
+        entries: [],
+        folders: [],
+        prfCredentials: localPrf,
+        prfCredentialTombstones: localPrfTombstones
+      },
+      {
+        version: 4,
+        createdAt: new Date().toISOString(),
+        entries: [],
+        folders: [],
+        prfCredentials: remotePrf,
+        prfCredentialTombstones: remotePrfTombstones
+      }
+    );
+    const mergedPrf = Array.isArray(mergedPrfVault.prfCredentials) ?
+    mergedPrfVault.prfCredentials :
+    [];
+    const mergedPrfTombstones =
+    mergedPrfVault.prfCredentialTombstones &&
+    typeof mergedPrfVault.prfCredentialTombstones === "object" ?
+    mergedPrfVault.prfCredentialTombstones :
+    {};
+    const prfUpdates = { vaultKeeperPrfCredentials: mergedPrf };
+    if (
+    Object.keys(mergedPrfTombstones).length > 0 ||
+    Object.keys(localPrfTombstones).length > 0)
+    {
+      prfUpdates[PRF_CREDENTIAL_TOMBSTONES_KEY] = mergedPrfTombstones;
+    }
     logger.debug(
-      "[VK-bg] restoring",
-      dec.prfCredentials.length,
+      "[VK-bg] reconciled",
+      mergedPrf.length,
       "PRF credentials from IPFS vault"
     );
-    await writeLocal({
-      vaultKeeperPrfCredentials: dec.prfCredentials
-    });
+    await writeLocal(prfUpdates);
   }
 
 
@@ -832,6 +960,7 @@ export async function buildVaultJson(entries) {
   const data = await chrome.storage.local.get([
   CUSTOM_FOLDERS_KEY,
   "vaultKeeperPrfCredentials",
+  PRF_CREDENTIAL_TOMBSTONES_KEY,
   "vaultKeeperSecureDocuments",
   "vaultKeeperCloudFiles",
   "vaultKeeperCloudFolders",
@@ -844,6 +973,12 @@ export async function buildVaultJson(entries) {
   const prfCredentials = Array.isArray(data.vaultKeeperPrfCredentials) ?
   data.vaultKeeperPrfCredentials :
   [];
+  const prfCredentialTombstones =
+  data[PRF_CREDENTIAL_TOMBSTONES_KEY] &&
+  typeof data[PRF_CREDENTIAL_TOMBSTONES_KEY] === "object" &&
+  !Array.isArray(data[PRF_CREDENTIAL_TOMBSTONES_KEY]) ?
+  data[PRF_CREDENTIAL_TOMBSTONES_KEY] :
+  {};
   const secureDocuments = Array.isArray(data.vaultKeeperSecureDocuments) ?
   data.vaultKeeperSecureDocuments :
   [];
@@ -878,6 +1013,10 @@ export async function buildVaultJson(entries) {
     entries: sanitized,
     folders,
     prfCredentials,
+    prfCredentialTombstones:
+    Object.keys(prfCredentialTombstones).length > 0 ?
+    prfCredentialTombstones :
+    undefined,
     documents: secureDocuments,
     cloudFiles: cloudFiles.length > 0 ? cloudFiles : undefined,
     cloudFolders: cloudFolders.length > 0 ? cloudFolders : undefined,
@@ -1832,21 +1971,20 @@ function bySyncId(a, b) {
   return String(a.id).localeCompare(String(b.id));
 }
 
-function computeSyncSnapshot(entries, documents, cloudFiles) {
+function computeSyncSnapshot(entries, documents, cloudFiles, prfCredentials, prfCredentialTombstones) {
   return JSON.stringify({
     e: (entries || []).map(stripSyncVolatileFields).sort(bySyncId),
     d: (documents || []).map(stripSyncVolatileFields).sort(bySyncId),
-    c: (cloudFiles || []).map(stripSyncVolatileFields).sort(bySyncId)
+    c: (cloudFiles || []).map(stripSyncVolatileFields).sort(bySyncId),
+    prfCredentials: prfCredentials || [],
+    prfCredentialTombstones: Object.entries(prfCredentialTombstones || {}).sort(([a], [b]) => a.localeCompare(b))
   });
 }
 
-
-
-
-
-
-
-export async function performExtensionIpfsAutosave() {
+export async function performExtensionIpfsAutosave(opts = {}) {
+  // A join code must point to a fresh payload sealed under the account key, even when the last
+  // autosave snapshot matches the remote vault (for example a legacy password-sealed payload).
+  const skipUnchanged = !opts.forcePublish;
   await initAutomergeAsync();
 
   try {
@@ -1875,7 +2013,9 @@ export async function performExtensionIpfsAutosave() {
 
   const extra = await chrome.storage.local.get([
   "vaultKeeperSecureDocuments",
-  "vaultKeeperCloudFiles"]
+  "vaultKeeperCloudFiles",
+  "vaultKeeperPrfCredentials",
+  PRF_CREDENTIAL_TOMBSTONES_KEY]
   );
   const documents = Array.isArray(extra.vaultKeeperSecureDocuments) ?
   extra.vaultKeeperSecureDocuments :
@@ -1883,6 +2023,15 @@ export async function performExtensionIpfsAutosave() {
   const cloudFiles = Array.isArray(extra.vaultKeeperCloudFiles) ?
   extra.vaultKeeperCloudFiles :
   [];
+  const prfCredentials = Array.isArray(extra.vaultKeeperPrfCredentials) ?
+  extra.vaultKeeperPrfCredentials :
+  [];
+  const prfCredentialTombstones =
+  extra[PRF_CREDENTIAL_TOMBSTONES_KEY] &&
+  typeof extra[PRF_CREDENTIAL_TOMBSTONES_KEY] === "object" &&
+  !Array.isArray(extra[PRF_CREDENTIAL_TOMBSTONES_KEY]) ?
+  extra[PRF_CREDENTIAL_TOMBSTONES_KEY] :
+  {};
 
   let pwd = await getCachedPasswordAsync();
 
@@ -1902,8 +2051,8 @@ export async function performExtensionIpfsAutosave() {
   }
 
 
-  const snapshot = computeSyncSnapshot(entries, documents, cloudFiles);
-  if (snapshot === lastIpfsUploadSnapshot) {
+  const snapshot = computeSyncSnapshot(entries, documents, cloudFiles, prfCredentials, prfCredentialTombstones);
+  if (skipUnchanged && snapshot === lastIpfsUploadSnapshot) {
     logger.debug("[VK-bg] IPFS upload: snapshot unchanged, skipping");
     notifyUploadResult({ ok: true, state: "saved", cid: null, error: null });
     setGlobalSyncState("idle");
@@ -2199,6 +2348,16 @@ export async function pollCidAndSyncFromTab(opts = {}) {
       return await withVaultWriteLock(async () => {
         const { vaultEntries: localEntries } = await checkSession();
         await restoreIpfsMetadata(dec, addr, writeLocal);
+        const localPrfData = await chrome.storage.local.get([
+        "vaultKeeperPrfCredentials",
+        PRF_CREDENTIAL_TOMBSTONES_KEY]
+        );
+        const localPrfTombstones =
+        localPrfData[PRF_CREDENTIAL_TOMBSTONES_KEY] &&
+        typeof localPrfData[PRF_CREDENTIAL_TOMBSTONES_KEY] === "object" &&
+        !Array.isArray(localPrfData[PRF_CREDENTIAL_TOMBSTONES_KEY]) ?
+        localPrfData[PRF_CREDENTIAL_TOMBSTONES_KEY] :
+        {};
 
 
         const localFolders =
@@ -2228,7 +2387,11 @@ export async function pollCidAndSyncFromTab(opts = {}) {
           cloudFiles: localCloudFiles,
           cloudFolders: localCloudFolders,
 
-          entryTombstones: await getEntryTombstones()
+          entryTombstones: await getEntryTombstones(),
+          prfCredentials: Array.isArray(localPrfData.vaultKeeperPrfCredentials) ?
+          localPrfData.vaultKeeperPrfCredentials :
+          [],
+          prfCredentialTombstones: localPrfTombstones
         };
         const remoteVault = {
           version: dec.version || 1,
@@ -2238,7 +2401,9 @@ export async function pollCidAndSyncFromTab(opts = {}) {
           documents: dec.documents || [],
           cloudFiles: dec.cloudFiles || [],
           cloudFolders: dec.cloudFolders || [],
-          entryTombstones: dec.entryTombstones || {}
+          entryTombstones: dec.entryTombstones || {},
+          prfCredentials: dec.prfCredentials || [],
+          prfCredentialTombstones: dec.prfCredentialTombstones || {}
         };
 
         const mergeBaseData = await chrome.storage.local.get(
@@ -2285,6 +2450,30 @@ export async function pollCidAndSyncFromTab(opts = {}) {
           await writeLocal({
             [ENTRY_TOMBSTONES_KEY]: mergedVault.entryTombstones
           });
+        }
+        const mergedPrfCredentials = Array.isArray(mergedVault.prfCredentials) ?
+        mergedVault.prfCredentials :
+        [];
+        const mergedPrfTombstones =
+        mergedVault.prfCredentialTombstones &&
+        typeof mergedVault.prfCredentialTombstones === "object" ?
+        mergedVault.prfCredentialTombstones :
+        {};
+        const prfLocalUpdates = {};
+        if (
+        mergedPrfCredentials.length > 0 ||
+        Array.isArray(localPrfData.vaultKeeperPrfCredentials))
+        {
+          prfLocalUpdates.vaultKeeperPrfCredentials = mergedPrfCredentials;
+        }
+        if (
+        Object.keys(mergedPrfTombstones).length > 0 ||
+        Object.keys(localPrfTombstones).length > 0)
+        {
+          prfLocalUpdates[PRF_CREDENTIAL_TOMBSTONES_KEY] = mergedPrfTombstones;
+        }
+        if (Object.keys(prfLocalUpdates).length > 0) {
+          await writeLocal(prfLocalUpdates);
         }
         const syncData = {
           vaultCid: apiCid,

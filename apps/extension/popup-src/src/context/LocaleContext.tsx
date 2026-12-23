@@ -23,6 +23,10 @@ const popupMessages = new Map<string, Record<Locale, string>>([
   ["totp.codesForSitePlural", {
     en: "{count} codes for this site",
     fr: "{count} codes pour ce site"
+  }],
+  ["keyJoin.payloadUnverified", {
+    en: "The synced vault could not be verified with this account key, so no code was created. Run Sync now again; if it still fails, export a backup before changing anything.",
+    fr: "Le coffre synchronisé n'a pas pu être vérifié avec la clé de ce compte : aucun code n'a été créé. Relancez Synchroniser maintenant ; si l'échec persiste, exportez une sauvegarde avant toute modification."
   }]
 ]);
 

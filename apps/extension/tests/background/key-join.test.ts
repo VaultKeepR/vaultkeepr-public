@@ -9,6 +9,9 @@ const storage = vi.hoisted(() => ({ cacheOk: true, committedOk: true }));
 const sync = vi.hoisted(() => ({
   pull: { ok: true } as { ok: boolean; error?: string },
   push: { ok: true, skipped: true } as { ok: boolean; error?: string; skipped?: boolean },
+  pushOpts: [] as unknown[],
+  verify: true,
+  verifyCalls: [] as string[],
 }));
 
 vi.mock("../../background-src/storage.js", () => ({
@@ -23,7 +26,14 @@ vi.mock("../../background-src/storage.js", () => ({
 vi.mock("../../background-src/vault-sync.js", () => ({
   getApiOrigin: vi.fn(async () => "https://app.test"),
   pollCidAndSyncFromTab: vi.fn(async () => sync.pull),
-  performExtensionIpfsAutosave: vi.fn(async () => sync.push),
+  performExtensionIpfsAutosave: vi.fn(async (opts?: unknown) => {
+    sync.pushOpts.push(opts);
+    return sync.push;
+  }),
+  verifyJoinPayloadWithAccountKey: vi.fn(async (sk: string) => {
+    sync.verifyCalls.push(sk);
+    return sync.verify;
+  }),
 }));
 
 import { checkImportKey, keyJoinCreate, keyJoinReceive } from "../../background-src/key-join.js";
@@ -60,6 +70,9 @@ beforeEach(() => {
   storage.committedOk = true;
   sync.pull = { ok: true };
   sync.push = { ok: true, skipped: true };
+  sync.pushOpts = [];
+  sync.verify = true;
+  sync.verifyCalls = [];
   server.clear();
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
@@ -79,6 +92,8 @@ describe("key join from the extension background", () => {
     state.deviceKey = SK;
     sync.pull = { ok: false, error: "decrypt-failed" };
     expect(await keyJoinCreate()).toEqual({ ok: false, error: "sync_failed" });
+    expect(sync.pushOpts).toEqual([]);
+    expect(sync.verifyCalls).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -86,6 +101,8 @@ describe("key join from the extension background", () => {
     state.deviceKey = SK;
     sync.push = { ok: false, error: "no-master-password" };
     expect(await keyJoinCreate()).toEqual({ ok: false, error: "sync_failed" });
+    expect(sync.pushOpts).toEqual([{ forcePublish: true }]);
+    expect(sync.verifyCalls).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -102,8 +119,20 @@ describe("key join from the extension background", () => {
     const res = (await keyJoinCreate()) as { ok: boolean; code: string };
     expect(res.ok).toBe(true);
     expect(res.code).toMatch(/^[0-9A-Z-]+$/);
+    expect(sync.pushOpts).toEqual([{ forcePublish: true }]);
+    expect(sync.verifyCalls).toEqual([SK]);
     expect(server.size).toBe(1);
     expect(JSON.stringify([...server.values()])).not.toContain(SK);
+  }, 120_000);
+
+  it("refuses the code when the published vault is not readable with the account key, and posts nothing", async () => {
+    state.deviceKey = SK;
+    sync.verify = false;
+    expect(await keyJoinCreate()).toEqual({ ok: false, error: "payload_unverified" });
+    expect(sync.pushOpts).toEqual([{ forcePublish: true }]);
+    expect(sync.verifyCalls).toEqual([SK]);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(server.size).toBe(0);
   }, 120_000);
 
   it("lets a device without a key join with the code, and keeps the key only sealed", async () => {

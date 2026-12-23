@@ -286,4 +286,19 @@ describe("extension sync keeps the active vault intact", () => {
     expect((await mock.storage.local.get("vaultKeeperPersonalNode")).vaultKeeperPersonalNode)
       .toMatchObject({ ipnsName: nodeKey });
   });
+
+  it("republishes the vault when creating a join code even if the last autosave snapshot is unchanged", async () => {
+    await mock.storage.local.set({ vaultKeeperSecureDocuments: [{ id: "doc-join-code" }] });
+    expect((await performExtensionIpfsAutosave()).ok).toBe(true);
+    const publishedBefore = publishedRequests().length;
+
+    const skipped = await performExtensionIpfsAutosave();
+    expect(skipped).toMatchObject({ ok: true, skipped: true });
+    expect(publishedRequests()).toHaveLength(publishedBefore);
+
+    const forced = await performExtensionIpfsAutosave({ forcePublish: true });
+    expect(forced.ok).toBe(true);
+    expect(forced).not.toHaveProperty("skipped");
+    expect(publishedRequests().length).toBeGreaterThan(publishedBefore);
+  });
 });

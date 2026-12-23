@@ -31,6 +31,19 @@ describe("join steps for the popup", () => {
 
   it("returns the code to show, and an error when this device has no key", async () => {
     expect(await createJoinCode(vi.fn(async () => ({ ok: true, code: CODE })))).toEqual({ kind: "code", code: CODE });
-    expect(await createJoinCode(vi.fn(async () => ({ ok: false, error: "no_key" })))).toEqual({ kind: "error" });
+    expect(await createJoinCode(vi.fn(async () => ({ ok: false, error: "no_key" })))).toEqual({
+      kind: "error",
+      textKey: "common.error"
+    });
+  });
+
+  it("maps a published vault that cannot be verified with the account key to its own message", async () => {
+    expect(
+      await createJoinCode(vi.fn(async () => ({ ok: false, error: "payload_unverified" })))
+    ).toEqual({ kind: "error", textKey: "keyJoin.payloadUnverified" });
+    expect(await createJoinCode(vi.fn(async () => undefined))).toEqual({
+      kind: "error",
+      textKey: "common.error"
+    });
   });
 });

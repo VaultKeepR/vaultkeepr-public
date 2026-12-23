@@ -5,7 +5,7 @@
  */
 import { decideEncryptedImport, joinWithKeyCode, prepareKeyJoin } from "@vaultkeepr/core";
 import { cacheSecretKeyInSession, getStoredSecretKey, isCommittedSecretKeyStored } from "./storage.js";
-import { getApiOrigin, pollCidAndSyncFromTab, performExtensionIpfsAutosave } from "./vault-sync.js";
+import { getApiOrigin, pollCidAndSyncFromTab, performExtensionIpfsAutosave, verifyJoinPayloadWithAccountKey } from "./vault-sync.js";
 import { logger } from "@vaultkeepr/logger";
 
 async function postKeyJoin(origin, id, blob) {
@@ -36,9 +36,17 @@ async function getKeyJoin(origin, id) {
 async function syncBeforeJoinCode() {
   const pulled = await pollCidAndSyncFromTab({ manual: true });
   if (!pulled?.ok && pulled?.error !== "no-remote-vault") return { ok: false, error: "sync_failed" };
-  const pushed = await performExtensionIpfsAutosave();
+  // Force a fresh publication so a legacy payload sealed with the session password is repaired
+  // under the account key instead of being skipped as an unchanged snapshot.
+  const pushed = await performExtensionIpfsAutosave({ forcePublish: true });
   if (!pushed || pushed.ok === false) return { ok: false, error: "sync_failed" };
   return { ok: true };
+}
+
+/** The code carries only the account key: the published vault must open with that key alone. */
+async function verifyBeforeJoinCode(secretKey) {
+  const verified = await verifyJoinPayloadWithAccountKey(secretKey);
+  return verified ? { ok: true } : { ok: false, error: "payload_unverified" };
 }
 
 /** A device that holds the account key creates a code for another device: valid 10 minutes, once. */
@@ -47,6 +55,11 @@ export async function keyJoinCreate() {
   if (!secretKey) return { ok: false, error: "no_key" };
   const synced = await syncBeforeJoinCode();
   if (!synced.ok) return synced;
+  const verified = await verifyBeforeJoinCode(secretKey);
+  if (!verified.ok) {
+    logger.warn("[VK-bg] KEY_JOIN_CREATE refused: published vault is not readable with the account key");
+    return verified;
+  }
   const origin = await getApiOrigin();
   logger.info("[VK-bg] KEY_JOIN_CREATE: sealing the key");
   try {
