@@ -3,7 +3,7 @@
 
   # VaultKeepR
 
-  The open-source SDK, Solidity contracts, and the browser-extension, iOS, Android, web and CLI clients behind VaultKeepR, a zero-knowledge password manager. Everything is public except the hosted backend and the enterprise server.
+  The open-source SDK, Solidity contracts, and the browser-extension, iOS, Android, web and CLI clients behind VaultKeepR, a zero-knowledge password manager.
 
   [**vaultkeepr.xyz**](https://vaultkeepr.xyz/)
 
@@ -24,7 +24,7 @@
 
 VaultKeepR is a password manager. This repository contains its reusable building blocks: the cryptographic SDK packages shared by every VaultKeepR client, and the Solidity contracts that anchor vault locations, recovery fragments, and digital legacy on Base.
 
-It also carries the clients that are developed in the open: the browser extension, the iOS app, the Android app and the Next.js web app under `apps/`, and the command line and agent clients under `packages/`. The hosted backend API and the enterprise server stay in a private repository. Except for the bundled third-party site icons in `packages/site-icons`, which are under CC0 / CC BY 4.0 as applicable and attributed in [`NOTICE.md`](./packages/site-icons/NOTICE.md), everything here is MIT and safe to reuse in your own projects.
+It also carries the clients that are developed in the open: the browser extension, the iOS app, the Android app and the Next.js web app under `apps/`, and the command line and agent clients under `packages/`. Except for the bundled third-party site icons in `packages/site-icons`, which are under CC0 / CC BY 4.0 as applicable and attributed in [`NOTICE.md`](./packages/site-icons/NOTICE.md), everything here is MIT and safe to reuse in your own projects.
 
 ## Get the apps
 
@@ -94,10 +94,10 @@ binary, which speaks MCP over stdio and needs `vaultkeepr-agent` on `PATH` (or
 
 | Client | Path | Scope of the published build |
 |---|---|---|
-| Browser extension | [`apps/extension`](./apps/extension) | Manifest V3. Talks to the private backend API over HTTPS; the server side is not here. |
+| Browser extension | [`apps/extension`](./apps/extension) | Manifest V3. Talks to the backend API over HTTPS. |
 | iOS app | [`apps/ios`](./apps/ios) | Expo/React Native project, with the credential provider extension. |
 | Android app | [`apps/android`](./apps/android) | Expo/React Native project, with the autofill service. |
-| Web app | [`apps/web`](./apps/web) | Next.js web client (vault, pairing, marketing, blog) and its self-hosted API routes. The hosted backend and enterprise server are not here. |
+| Web app | [`apps/web`](./apps/web) | Next.js web client (vault, pairing, marketing, blog) and its self-hosted API routes. |
 
 ## Smart contracts
 
@@ -168,7 +168,7 @@ MIT. See [`LICENSE`](./LICENSE).
 
 VaultKeepR est un gestionnaire de mots de passe. Ce dépôt contient ses briques réutilisables : les packages SDK cryptographiques partagés par tous les clients VaultKeepR, et les contrats Solidity qui ancrent sur Base la localisation des coffres, les fragments de récupération et l'héritage numérique.
 
-Le backend hébergé et le serveur d'entreprise restent dans un dépôt privé. Les clients développés ici (extension navigateur, apps iOS et Android, application web Next.js, CLI et agents) sont sous licence MIT, réutilisables dans vos projets.
+Les clients développés ici (extension navigateur, apps iOS et Android, application web Next.js, CLI et agents) sont sous licence MIT, réutilisables dans vos projets.
 
 ### Obtenir les applications
 
