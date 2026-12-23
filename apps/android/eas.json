@@ -17,7 +17,7 @@
       },
       "env": {
         "NODE_ENV": "production",
-        "EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS": "0xe5bDdC3B25e8df89ABBac1014C1E3bBf33d391D8"
+        "EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS": "0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E"
       }
     },
     "demo": {
@@ -36,7 +36,7 @@
       },
       "env": {
         "NODE_ENV": "production",
-        "EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS": "0xe5bDdC3B25e8df89ABBac1014C1E3bBf33d391D8"
+        "EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS": "0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E"
       }
     }
   },

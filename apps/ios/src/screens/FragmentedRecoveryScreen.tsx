@@ -34,6 +34,7 @@ import { C, R, shadows, useThemedStyles } from "../theme";
 import { useSecureScreen } from "../hooks/useSecureScreen";
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || "https://vaultkeepr.xyz";
+const CONTRACT_ADDRESS = process.env.EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS || "";
 
 function base64ToBytes(b64: string): Uint8Array {
   const binary = atob(b64.replace(/\s/g, ""));
@@ -134,7 +135,7 @@ export default function FragmentedRecoveryScreen() {
       }
 
       const contractConfig: FragmentContractConfig = {
-        contractAddress: process.env.EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS || ""
+        contractAddress: CONTRACT_ADDRESS
       };
       if (isContractConfigured(contractConfig)) {
         const contractPayload = await getFragmentFromChain(lookupIdHash, contractConfig);

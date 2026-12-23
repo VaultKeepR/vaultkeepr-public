@@ -7,7 +7,20 @@ import { createPublicClient, http, hexToBytes, encodeFunctionData } from "viem";
 
 export const FRAGMENT_CONTRACT_CHAIN_ID = base.id;
 
-const ABI = [
+export const FRAGMENT_CONTRACT_ABI = [
+{
+  inputs: [
+  { name: "lookupIdHash", type: "bytes32", internalType: "bytes32" },
+  { name: "encryptedPayload", type: "bytes", internalType: "bytes" },
+  { name: "owner", type: "address", internalType: "address" },
+  { name: "nonce", type: "uint256", internalType: "uint256" },
+  { name: "signature", type: "bytes", internalType: "bytes" }],
+
+  name: "storeFragmentMeta",
+  outputs: [],
+  stateMutability: "nonpayable",
+  type: "function"
+},
 {
   inputs: [
   { name: "lookupIdHash", type: "bytes32", internalType: "bytes32" },
@@ -36,6 +49,13 @@ const ABI = [
   inputs: [{ name: "lookupIdHash", type: "bytes32", internalType: "bytes32" }],
   name: "getFragmentOwner",
   outputs: [{ name: "", type: "address", internalType: "address" }],
+  stateMutability: "view",
+  type: "function"
+},
+{
+  inputs: [{ name: "lookupIdHash", type: "bytes32", internalType: "bytes32" }],
+  name: "fragmentNonce",
+  outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
   stateMutability: "view",
   type: "function"
 }] as
@@ -75,7 +95,7 @@ config: FragmentContractConfig)
   const hash = toBytes32(lookupIdHash);
   const bytes = await publicClient.readContract({
     address: config.contractAddress as `0x${string}`,
-    abi: ABI,
+    abi: FRAGMENT_CONTRACT_ABI,
     functionName: "getFragment",
     args: [hash]
   });
@@ -109,7 +129,7 @@ config: FragmentContractConfig)
 
   const hash = toBytes32(lookupIdHash);
   const data = encodeFunctionData({
-    abi: ABI,
+    abi: FRAGMENT_CONTRACT_ABI,
     functionName: "storeFragment",
     args: [hash, hexPayload]
   });
@@ -137,7 +157,7 @@ config: FragmentContractConfig)
 
   const hash = toBytes32(lookupIdHash);
   const data = encodeFunctionData({
-    abi: ABI,
+    abi: FRAGMENT_CONTRACT_ABI,
     functionName: "deleteFragment",
     args: [hash]
   });
@@ -152,6 +172,31 @@ config: FragmentContractConfig)
 
 
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+
+// Read the current slot nonce before signing a StoreFragmentMeta message:
+// the contract rejects any signature whose nonce is not the stored one, and
+// every successful store/delete increments it.
+export async function getFragmentNonceFromChain(
+lookupIdHash: string,
+config: FragmentContractConfig)
+: Promise<bigint | null> {
+  if (!isContractConfigured(config)) return null;
+
+  const publicClient = createPublicClient({
+    chain: base,
+    transport: http()
+  });
+
+  const hash = toBytes32(lookupIdHash);
+  const nonce = await publicClient.readContract({
+    address: config.contractAddress as `0x${string}`,
+    abi: FRAGMENT_CONTRACT_ABI,
+    functionName: "fragmentNonce",
+    args: [hash]
+  });
+
+  return BigInt(nonce);
+}
 
 // shortcut: the first-write slot race (front-run griefing) has no on-chain fix —
 // both storeFragment and storeFragmentMeta let the caller pick the first owner.
@@ -170,7 +215,7 @@ config: FragmentContractConfig)
   const hash = toBytes32(lookupIdHash);
   const owner = await publicClient.readContract({
     address: config.contractAddress as `0x${string}`,
-    abi: ABI,
+    abi: FRAGMENT_CONTRACT_ABI,
     functionName: "getFragmentOwner",
     args: [hash]
   });

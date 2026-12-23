@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Button, Input, SectionHeader, useToasts } from "@vaultkeepr/ui";
-import { bytesToHex, createEmptyVault, deriveKeyFromPasswordArgon2, hexToBytes, signStoreFragmentMeta, signStoreFragmentMetaWithSigner } from "@vaultkeepr/core";
+import { bytesToHex, createEmptyVault, deriveKeyFromPasswordArgon2, getFragmentDomain, hexToBytes, signStoreFragmentMeta, signStoreFragmentMetaWithSigner } from "@vaultkeepr/core";
 import {
   createFragmentedVault,
   encryptFragmentsForStorage,
   generateRecoveryId,
   DEFAULT_FRAGMENTED_CONFIG,
+  getFragmentNonceFromChain,
   waitForFragmentOwnership
 } from "@vaultkeepr/recovery";
 import { useVault } from "@/lib/vault-web/useVault";
@@ -35,7 +36,9 @@ export function resolveFragmentContractAddress(env: Record<string, string | unde
   return (
     env.NEXT_PUBLIC_FRAGMENT_CONTRACT_ADDRESS ||
     env.NEXT_PUBLIC_FRAGMENT_CONTRACT_ADDRESS_BASE ||
-    "0x5A8E021F38DC302ba727ED9B9355E69C114972e3"
+    // VaultKeeperFragments v2 on Base mainnet (chain 8453), deployed and
+    // verified; see docs/fragment-contract-redeploy.md.
+    "0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E"
   );
 }
 
@@ -214,9 +217,13 @@ export function ShamirSetup({ onBack }: ShamirSetupProps) {
       const backupSigner = backupOwner ? getSyncIdentityAccount() : null;
       if (backupOwner && backupSigner?.address !== backupOwner) throw new Error(t("shamirErrorCreate"));
       const encryptedPrefix = payload.startsWith("0x") ? payload : `0x${utf8ToHex(payload)}`;
+      const contractAddress = resolveFragmentContractAddress();
+      const domain = getFragmentDomain({ chainId: 8453, verifyingContract: contractAddress });
+      const nonce = await getFragmentNonceFromChain(lookupIdHash, { contractAddress });
+      if (nonce === null) throw new Error(t("shamirErrorCreate"));
       const { signature, owner } = backupSigner
-        ? await signStoreFragmentMetaWithSigner(backupSigner, lookupIdHash, encryptedPrefix)
-        : await signStoreFragmentMeta(password, lookupIdHash, encryptedPrefix);
+        ? await signStoreFragmentMetaWithSigner(backupSigner, lookupIdHash, encryptedPrefix, nonce, domain)
+        : await signStoreFragmentMeta(password, lookupIdHash, encryptedPrefix, nonce, domain);
       if (backupSigner && getSyncIdentityAccount() !== backupSigner) throw new Error(t("shamirErrorCreate"));
       const res = await fetch(`${vaultApiBase()}/api/fragmented/relay`, {
         method: "POST",
@@ -225,6 +232,7 @@ export function ShamirSetup({ onBack }: ShamirSetupProps) {
           lookupIdHash,
           encryptedPayload: encryptedPrefix,
           owner,
+          nonce: nonce.toString(),
           signature,
           chainId: 8453
         })
