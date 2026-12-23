@@ -1,9 +1,9 @@
 <div align="center">
   <img src="https://vaultkeepr.xyz/logos/vaultkeepr-shield-og.png" alt="VaultKeepR" width="96" />
 
-  # VaultKeepR Core
+  # VaultKeepR
 
-  The open-source SDK, smart contracts, and the browser-extension, iOS and Android clients behind VaultKeepR, a zero-knowledge password manager.
+  The open-source SDK, Solidity contracts, and the browser-extension, iOS, Android, web and CLI clients behind VaultKeepR, a zero-knowledge password manager. Everything is public except the hosted backend and the enterprise server.
 
   [**vaultkeepr.xyz**](https://vaultkeepr.xyz/)
 
@@ -55,7 +55,7 @@ npm install @vaultkeepr/core
 | [`ipfs`](./packages/ipfs) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/ipfs)](https://www.npmjs.com/package/@vaultkeepr/ipfs) | Content-addressed vault storage: CID handling and multi-gateway fetching with failover |
 | [`recovery`](./packages/recovery) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/recovery)](https://www.npmjs.com/package/@vaultkeepr/recovery) | Fragmented recovery with on-chain contract reads (Base) |
 | [`fragmented-server`](./packages/fragmented-server) | — | Fragmented recovery manifest store and setup HTTP handler for self-hosted servers |
-| [`smart-account`](./packages/smart-account) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/smart-account)](https://www.npmjs.com/package/@vaultkeepr/smart-account) | ERC-4337 account abstraction: identity derivation and on-chain sync |
+| [`smart-account`](./packages/smart-account) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/smart-account)](https://www.npmjs.com/package/@vaultkeepr/smart-account) | ERC-4337 smart account: identity derivation and on-chain sync |
 | [`wallet-messages`](./packages/wallet-messages) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/wallet-messages)](https://www.npmjs.com/package/@vaultkeepr/wallet-messages) | EIP-4361 and delegation message schemas for signed sessions |
 | [`cloud`](./packages/cloud) | — | Zero-knowledge encrypted cloud storage (S3-compatible) |
 | [`alias`](./packages/alias) | — | Email alias forwarding (Postfix/Dovecot integration) |
@@ -104,7 +104,7 @@ binary, which speaks MCP over stdio and needs `vaultkeepr-agent` on `PATH` (or
 | Contract | Description |
 |---|---|
 | [`VaultKeeperCidRegistry`](./contracts/src/VaultKeeperCidRegistry.sol) | On-chain CID registry (deployed; the SDK no longer writes to it) |
-| [`VaultKeeperFragments`](./contracts/src/VaultKeeperFragments.sol) | On-chain storage for recovery fragments |
+| [`VaultKeeperFragments`](./contracts/src/VaultKeeperFragments.sol) | On-chain storage for recovery fragments (v2, per-slot nonce): [`0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E`](https://basescan.org/address/0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E) |
 | [`VaultKeeperLegacy`](./contracts/src/VaultKeeperLegacy.sol) | Time-locked inheritance to named beneficiaries |
 
 All three are deployed on Base L2 and covered by Foundry tests (`forge test`).
@@ -168,7 +168,7 @@ MIT. See [`LICENSE`](./LICENSE).
 
 VaultKeepR est un gestionnaire de mots de passe. Ce dépôt contient ses briques réutilisables : les packages SDK cryptographiques partagés par tous les clients VaultKeepR, et les contrats Solidity qui ancrent sur Base la localisation des coffres, les fragments de récupération et l'héritage numérique.
 
-Le backend hébergé et le serveur d'entreprise restent dans un dépôt privé. Les clients développés ici (extension navigateur, apps iOS et Android, application web Next.js, CLI) sont sous licence MIT, réutilisables dans vos projets.
+Le backend hébergé et le serveur d'entreprise restent dans un dépôt privé. Les clients développés ici (extension navigateur, apps iOS et Android, application web Next.js, CLI et agents) sont sous licence MIT, réutilisables dans vos projets.
 
 ### Obtenir les applications
 
