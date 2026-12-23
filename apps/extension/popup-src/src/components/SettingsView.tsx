@@ -625,7 +625,7 @@ export function SettingsView() {
                       try {
                         const outcome = await createJoinCode((m) => sendMessage(m));
                         if (outcome.kind === "code") setJoinCodeShown(outcome.code);
-                        else toast.error(t("common.error"));
+                        else toast.error(t(outcome.textKey));
                       } finally {
                         setJoinCodeBusy(false);
                       }

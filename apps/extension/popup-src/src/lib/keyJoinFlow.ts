@@ -26,9 +26,17 @@ export async function receiveJoinCode(send: Send, code: string): Promise<JoinCod
   }
 }
 
-export type CreateCodeOutcome = { kind: "code"; code: string } | { kind: "error" };
+export type CreateCodeOutcome =
+  | { kind: "code"; code: string }
+  | { kind: "error"; textKey: "keyJoin.payloadUnverified" | "common.error" };
 
 export async function createJoinCode(send: Send): Promise<CreateCodeOutcome> {
-  const res = (await send({ type: "KEY_JOIN_CREATE" })) as { ok?: boolean; code?: string } | undefined;
-  return res?.ok && typeof res.code === "string" ? { kind: "code", code: res.code } : { kind: "error" };
+  const res = (await send({ type: "KEY_JOIN_CREATE" })) as
+    | { ok?: boolean; code?: string; error?: string }
+    | undefined;
+  if (res?.ok && typeof res.code === "string") return { kind: "code", code: res.code };
+  if (res?.error === "payload_unverified") {
+    return { kind: "error", textKey: "keyJoin.payloadUnverified" };
+  }
+  return { kind: "error", textKey: "common.error" };
 }

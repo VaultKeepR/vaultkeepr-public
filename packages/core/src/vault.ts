@@ -333,7 +333,12 @@ export function serializeVault(vault: Vault): string {
     cloudFiles: vault.cloudFiles ?? undefined,
     cloudFolders: vault.cloudFolders ?? undefined,
     cloudQuotaUsed: vault.cloudQuotaUsed ?? 0,
-    prfCredentials: vault.prfCredentials ?? undefined
+    prfCredentials: vault.prfCredentials ?? undefined,
+    prfCredentialTombstones:
+      vault.prfCredentialTombstones &&
+      Object.keys(vault.prfCredentialTombstones).length > 0 ?
+      vault.prfCredentialTombstones :
+      undefined
   };
   return JSON.stringify(sanitized);
 }

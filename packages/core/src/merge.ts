@@ -306,14 +306,94 @@ fieldMerge?: (b: T, l: T, r: T) => T)
 
 
 
+function prfCredentialTimestamp(cred: PrfCredentialRecord): number {
+  let latest = 0;
+  for (const value of [cred.lastUsedAt, cred.createdAt]) {
+    if (!value) continue;
+    const t = Date.parse(value);
+    if (Number.isFinite(t) && t > latest) latest = t;
+  }
+  return latest;
+}
+
+function pickPrfCredential(
+local: PrfCredentialRecord,
+remote: PrfCredentialRecord)
+: PrfCredentialRecord {
+  const localRpId = typeof local.rpId === "string" ? local.rpId : "";
+  const remoteRpId = typeof remote.rpId === "string" ? remote.rpId : "";
+  // A host-bound local record is authoritative for its credential ID: a stale
+  // remote copy without rpId, or bound to another host, must not overwrite it.
+  if (localRpId && localRpId !== remoteRpId) return local;
+  if (!localRpId && remoteRpId) return remote;
+  const localTime = prfCredentialTimestamp(local);
+  const remoteTime = prfCredentialTimestamp(remote);
+  if (localTime !== remoteTime) return remoteTime > localTime ? remote : local;
+  return deterministicPick(local, remote);
+}
+
 function mergePrfCredentials(
 local: PrfCredentialRecord[],
-remote: PrfCredentialRecord[])
-: PrfCredentialRecord[] {
-  const byId = new Map<string, PrfCredentialRecord>();
-  for (const cred of remote) byId.set(cred.credentialId, cred);
-  for (const cred of local) byId.set(cred.credentialId, cred);
-  return Array.from(byId.values());
+remote: PrfCredentialRecord[],
+baseTombstones: Record<string, number>,
+localTombstones: Record<string, number>,
+remoteTombstones: Record<string, number>,
+now: number)
+: {credentials: PrfCredentialRecord[];tombstones: Record<string, number>;} {
+  const tombstones: Record<string, number> = {};
+  for (const source of [baseTombstones, localTombstones, remoteTombstones]) {
+    for (const [id, t] of Object.entries(source ?? {})) {
+      if (!id || typeof t !== "number" || !Number.isFinite(t)) continue;
+      tombstones[id] = Math.max(tombstones[id] ?? 0, t);
+    }
+  }
+
+  const cleanList = (list: PrfCredentialRecord[]) => {
+    const byId = new Map<string, PrfCredentialRecord>();
+    const order: string[] = [];
+    for (const cred of Array.isArray(list) ? list : []) {
+      if (!cred || typeof cred.credentialId !== "string" || !cred.credentialId) continue;
+      if (!byId.has(cred.credentialId)) order.push(cred.credentialId);
+      byId.set(cred.credentialId, cred);
+    }
+    return { byId, order };
+  };
+  const localClean = cleanList(local);
+  const remoteClean = cleanList(remote);
+
+  // Host-bound local records define which remote records are compatible with
+  // this device. Without a local binding (new or legacy profile), every remote
+  // record stays eligible so old vaults remain readable and syncable.
+  const hostBindings = new Set<string>();
+  for (const cred of localClean.byId.values()) {
+    if (tombstones[cred.credentialId] !== undefined) continue;
+    if (typeof cred.rpId === "string" && cred.rpId) hostBindings.add(cred.rpId);
+  }
+  const isRemoteCompatible = (cred: PrfCredentialRecord): boolean => {
+    if (hostBindings.size === 0) return true;
+    return typeof cred.rpId === "string" && cred.rpId.length > 0 && hostBindings.has(cred.rpId);
+  };
+
+  const credentials: PrfCredentialRecord[] = [];
+  const placed = new Set<string>();
+  for (const id of localClean.order) {
+    if (tombstones[id] !== undefined) continue;
+    const localCred = localClean.byId.get(id)!;
+    const remoteCred = remoteClean.byId.get(id);
+    credentials.push(remoteCred ? pickPrfCredential(localCred, remoteCred) : localCred);
+    placed.add(id);
+  }
+  for (const id of remoteClean.order) {
+    if (placed.has(id) || tombstones[id] !== undefined) continue;
+    const remoteCred = remoteClean.byId.get(id)!;
+    if (!isRemoteCompatible(remoteCred)) continue;
+    credentials.push(remoteCred);
+  }
+
+  for (const [id, t] of Object.entries(tombstones)) {
+    if (now - t > TOMBSTONE_TTL_MS) delete tombstones[id];
+  }
+  return { credentials, tombstones };
 }
 
 function legacyContactKey(c: LegacyContact): string {
@@ -475,6 +555,15 @@ remote: Vault)
     remote.monitoredEmails
   );
 
+  const prfResult = mergePrfCredentials(
+    local.prfCredentials ?? [],
+    remote.prfCredentials ?? [],
+    base ? base.prfCredentialTombstones ?? {} : {},
+    local.prfCredentialTombstones ?? {},
+    remote.prfCredentialTombstones ?? {},
+    Date.now()
+  );
+
   const out: Vault = {
     version: Math.max(local.version, remote.version),
     createdAt: local.createdAt,
@@ -485,11 +574,11 @@ remote: Vault)
     cloudFiles: mergedCloudFiles,
     cloudFolders: mergedCloudFolders,
     cloudQuotaUsed: mergedQuota,
-    prfCredentials: mergePrfCredentials(
-      local.prfCredentials ?? [],
-      remote.prfCredentials ?? []
-    )
+    prfCredentials: prfResult.credentials
   };
+  if (Object.keys(prfResult.tombstones).length > 0) {
+    out.prfCredentialTombstones = prfResult.tombstones;
+  }
   if (Object.keys(mergedFolderTombstones).length > 0) {
     out.folderTombstones = mergedFolderTombstones;
   }

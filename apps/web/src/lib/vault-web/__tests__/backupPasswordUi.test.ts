@@ -9,7 +9,7 @@ import { computeAaLookupIdHash, fragmentedLookupCandidates, resolveLocalIdentity
 import { saveDeviceFragment } from "../fragmentDeviceStore";
 import { VaultLocaleProvider } from "../../../app/vault/i18n";
 import { SettingsPanel } from "../../../app/vault/screens/SettingsPanel";
-import { ShamirSetup } from "../../../app/vault/screens/ShamirSetup";
+import { ShamirSetup, resolveFragmentContractAddress } from "../../../app/vault/screens/ShamirSetup";
 import { defaultSettings } from "../../../app/vault/screens/settingsStore";
 import { VaultContext, type VaultContextValue } from "../VaultProvider";
 
@@ -23,8 +23,13 @@ vi.mock("../syncIdentity", async (importOriginal) => ({
 vi.mock("../fragmentDeviceStore", () => ({ saveDeviceFragment: vi.fn(async () => {}) }));
 vi.mock("@vaultkeepr/recovery", async (importOriginal) => ({
   ...await importOriginal<typeof import("@vaultkeepr/recovery")>(),
-  waitForFragmentOwnership: vi.fn(async () => true)
+  waitForFragmentOwnership: vi.fn(async () => true),
+  getFragmentNonceFromChain: vi.fn(async (): Promise<bigint | null> => BigInt(7))
 }));
+
+import { getFragmentNonceFromChain } from "@vaultkeepr/recovery";
+import { recoverTypedDataAddress } from "viem";
+import { getFragmentDomain, getHiddenWalletFromPassword, FRAGMENT_TYPES } from "@vaultkeepr/core";
 
 interface ContextOptions {
   kdfMode?: "password" | "prf";
@@ -324,8 +329,61 @@ describe("ShamirSetup backup password gate", () => {
 
       await act(async () => view.getByTestId("shamir-onchain-store").click());
       const relayed = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body));
-      expect(relayed).toMatchObject({ owner: account.address, lookupIdHash: hash });
+      expect(relayed).toMatchObject({ owner: account.address, lookupIdHash: hash, nonce: "7" });
+      expect(getFragmentNonceFromChain).toHaveBeenCalledWith(hash, expect.objectContaining({ contractAddress: expect.any(String) }));
+      // The relayed signature must cover the nonce that was read (7), not a
+      // constant: it verifies over nonce 7 and does not verify over nonce 0.
+      const domain = getFragmentDomain({ chainId: 8453, verifyingContract: resolveFragmentContractAddress() });
+      const signedMessage = {
+        // App convention: lookupIdHash travels unprefixed (64 hex chars);
+        // the signer prefixes it, so the recovery must use the same value.
+        lookupIdHash: String(relayed.lookupIdHash).startsWith("0x") ? relayed.lookupIdHash : `0x${relayed.lookupIdHash}`,
+        encryptedPayload: relayed.encryptedPayload,
+        owner: account.address,
+        nonce: BigInt(7)
+      };
+      const recovered = await recoverTypedDataAddress({
+        domain,
+        types: FRAGMENT_TYPES,
+        primaryType: "StoreFragmentMeta",
+        message: signedMessage,
+        signature: relayed.signature
+      });
+      expect(recovered.toLowerCase()).toBe(account.address.toLowerCase());
+      const recoveredStale = await recoverTypedDataAddress({
+        domain,
+        types: FRAGMENT_TYPES,
+        primaryType: "StoreFragmentMeta",
+        message: { ...signedMessage, nonce: BigInt(0) },
+        signature: relayed.signature
+      });
+      expect(recoveredStale.toLowerCase()).not.toBe(account.address.toLowerCase());
       expect(view.getByTestId("shamir-onchain-done")).toBeTruthy();
+    } finally {
+      unmount();
+    }
+  });
+
+  it("fails the on-chain store without relaying when the nonce read comes back empty", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.mocked(getFragmentNonceFromChain).mockResolvedValueOnce(null);
+    const account = resolveLocalIdentity("01".repeat(32)).account;
+    const { container, unmount } = mount(setup, {
+      ...legacyPasskeyVault,
+      getSyncIdentityAccount: () => account,
+      verifyBackupPassword: vi.fn(async () => true)
+    });
+
+    try {
+      await submit(container);
+      await act(async () => within(container).getByTestId("shamir-onchain-store").click());
+      const urls = fetchMock.mock.calls.map((call) => String(call[0]));
+      expect(urls).toEqual(["/api/fragmented/setup"]);
+      // The guard's own message is displayed (not a downstream viem error):
+      // removing the guard changes the message and fails this assertion (T15).
+      const errorText = within(container).getByTestId("shamir-onchain-error").textContent ?? "";
+      expect(errorText).toContain("Fragment creation failed.");
     } finally {
       unmount();
     }
@@ -386,4 +444,87 @@ describe("ShamirSetup backup password gate", () => {
     });
     container.remove();
   });
+
+  it("password path (no backup owner): reads the current nonce before signing and the relayed signature covers it", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const password = "Synthetic backup password";
+    const base = stubContext({});
+    const contextValue = {
+      ...base,
+      state: { ...base.state, vault: { ...createEmptyVault(), version: 2, secretKey: "ab".repeat(32) } }
+    } as unknown as VaultContextValue;
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root: Root = createRoot(container);
+    act(() => {
+      root.render(
+        React.createElement(
+          VaultLocaleProvider,
+          null,
+          React.createElement(
+            VaultContext.Provider,
+            { value: contextValue },
+            React.createElement(ToastProvider, { children: React.createElement(ShamirSetup, { onBack: () => undefined }) })
+          )
+        )
+      );
+    });
+
+    try {
+      const view = within(container);
+      fireEvent.change(view.getByTestId("shamir-password"), { target: { value: password } });
+      await act(async () => view.getByTestId("shamir-create").click());
+      // The create flow includes a real Argon2 identity derivation: poll until done.
+      for (let i = 0; i < 200 && !container.querySelector('[data-testid="shamir-lookup-stored"]'); i++) {
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 100));
+        });
+      }
+      expect(container.querySelector('[data-testid="shamir-lookup-stored"]')).not.toBeNull();
+
+      await act(async () => view.getByTestId("shamir-onchain-store").click());
+      for (let i = 0; i < 200 && fetchMock.mock.calls.length < 2; i++) {
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 100));
+        });
+      }
+      expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2);
+      const relayed = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body));
+      expect(relayed.nonce).toBe("7");
+
+      // Password path owner: the hidden wallet derived from the form password.
+      const expectedOwner = (await getHiddenWalletFromPassword(password)).address;
+      expect(String(relayed.owner).toLowerCase()).toBe(expectedOwner.toLowerCase());
+
+      // The relayed signature must cover the nonce that was read (7), not a constant.
+      const domain = getFragmentDomain({ chainId: 8453, verifyingContract: resolveFragmentContractAddress() });
+      const message = {
+        lookupIdHash: String(relayed.lookupIdHash).startsWith("0x") ? relayed.lookupIdHash : `0x${relayed.lookupIdHash}`,
+        encryptedPayload: relayed.encryptedPayload,
+        owner: relayed.owner,
+        nonce: BigInt(7)
+      };
+      const recovered = await recoverTypedDataAddress({
+        domain,
+        types: FRAGMENT_TYPES,
+        primaryType: "StoreFragmentMeta",
+        message,
+        signature: relayed.signature
+      });
+      expect(recovered.toLowerCase()).toBe(expectedOwner.toLowerCase());
+      const recoveredStale = await recoverTypedDataAddress({
+        domain,
+        types: FRAGMENT_TYPES,
+        primaryType: "StoreFragmentMeta",
+        message: { ...message, nonce: BigInt(0) },
+        signature: relayed.signature
+      });
+      expect(recoveredStale.toLowerCase()).not.toBe(expectedOwner.toLowerCase());
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+    }
+  }, 60_000);
+
 });

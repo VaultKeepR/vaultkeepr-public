@@ -9,9 +9,9 @@ vi.mock("viem", () => ({
   encodeFunctionData: () => "0x"
 }));
 
-import { getFragmentOwnerFromChain, waitForFragmentOwnership } from "./contract-fragment";
+import { getFragmentOwnerFromChain, getFragmentNonceFromChain, waitForFragmentOwnership } from "./contract-fragment";
 
-const config = { contractAddress: "0x5A8E021F38DC302ba727ED9B9355E69C114972e3" };
+const config = { contractAddress: "0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E" };
 const hash = `0x${"ab".repeat(32)}`;
 const victim = `0x${"ab".repeat(20)}`;
 const attacker = `0x${"12".repeat(20)}`;
@@ -55,5 +55,22 @@ describe("contract-fragment ownership read-back (front-run detection)", () => {
   it("waitForFragmentOwnership refuses to run without owner or contract config", async () => {
     expect(await waitForFragmentOwnership(hash, "", config)).toBe(false);
     expect(await waitForFragmentOwnership(hash, victim, { contractAddress: "" })).toBe(false);
+  });
+});
+
+describe("getFragmentNonceFromChain (read-before-sign)", () => {
+  beforeEach(() => {
+    readContractMock.mockReset();
+  });
+
+  it("reads the current slot nonce as a bigint via fragmentNonce", async () => {
+    readContractMock.mockResolvedValue(5n);
+    expect(await getFragmentNonceFromChain(hash, config)).toBe(5n);
+    expect(readContractMock).toHaveBeenCalledWith(expect.objectContaining({ functionName: "fragmentNonce" }));
+  });
+
+  it("returns null without calling the chain when the contract is not configured", async () => {
+    expect(await getFragmentNonceFromChain(hash, { contractAddress: "" })).toBeNull();
+    expect(readContractMock).not.toHaveBeenCalled();
   });
 });

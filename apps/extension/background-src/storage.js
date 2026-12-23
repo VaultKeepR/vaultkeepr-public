@@ -553,7 +553,7 @@ export const pendingSecretKeyStorage = createPendingKeyAdapter();
 
 /** True when the committed key is stored durably on this device: its encrypted copy decrypts to it. */
 export async function isCommittedSecretKeyStored(secretKey) {
-  if (!isSecretKeyHex(secretKey)) return false;
+  if (!isAccountKeyShape(secretKey)) return false;
   try {
     const r = await chrome.storage.local.get(STORAGE_KEYS.SECRET_KEY);
     const envelope = r?.[STORAGE_KEYS.SECRET_KEY];

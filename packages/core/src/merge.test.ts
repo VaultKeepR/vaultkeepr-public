@@ -11,7 +11,8 @@ import {
   deleteCloudFolder,
   deleteVaultEntry } from
 "./merge.js";
-import type { Vault, VaultEntry, SecureDocument, CloudFile, LegacyContact } from "./types.js";
+import type { Vault, VaultEntry, SecureDocument, CloudFile, LegacyContact, PrfCredentialRecord } from "./types.js";
+import { parseVault, serializeVault } from "./vault.js";
 
 
 
@@ -688,5 +689,182 @@ describe("merge — optional list fields preserved (legacyContacts, monitoredEma
     const remote = makeVault();
     const merged = threeWayMerge(base, local, remote);
     expect("secretKey" in merged).toBe(false);
+  });
+});
+
+const CANONICAL_RP = "chrome-extension://test-extension-id";
+
+function makeCred(
+  id: string,
+  over: Partial<PrfCredentialRecord> = {}
+): PrfCredentialRecord {
+  return {
+    credentialId: id,
+    prfSalt: `salt-${id}`,
+    authenticatorType: "platform",
+    deviceName: "Touch ID",
+    createdAt: "2026-06-27T12:00:00.000Z",
+    lastUsedAt: null,
+    passwordHash: "0".repeat(64),
+    ...over
+  };
+}
+
+describe("merge — PRF credential reconciliation", () => {
+  it("retires replaced credentials via tombstones and keeps the host-bound replacement", () => {
+    const oldCred = makeCred("old-cred");
+    const newCred = makeCred("new-cred", {
+      createdAt: "2026-12-20T18:15:46.038Z",
+      rpId: CANONICAL_RP
+    });
+    const ts = Date.now() - 1_000;
+    const base = makeVault({ prfCredentials: [oldCred] });
+    const local = makeVault({
+      prfCredentials: [newCred],
+      prfCredentialTombstones: { "old-cred": ts }
+    });
+    const remote = makeVault({ prfCredentials: [oldCred] });
+
+    const merged = threeWayMerge(base, local, remote);
+
+    expect(merged.prfCredentials?.map((c) => c.credentialId)).toEqual(["new-cred"]);
+    expect(merged.prfCredentials?.[0].rpId).toBe(CANONICAL_RP);
+    expect(merged.prfCredentialTombstones?.["old-cred"]).toBe(ts);
+  });
+
+  it("keeps an explicit deletion retired across stale pulls and out-of-order merges", () => {
+    const deleted = makeCred("deleted-cred");
+    const compatibleNew = makeCred("other-device", { rpId: CANONICAL_RP });
+    const ts = Date.now() - 500;
+    const localAfterDelete = makeVault({
+      prfCredentials: [],
+      prfCredentialTombstones: { "deleted-cred": ts }
+    });
+    const staleRemote = makeVault({
+      prfCredentials: [deleted, compatibleNew]
+    });
+
+    const first = threeWayMerge(null, localAfterDelete, staleRemote);
+    expect(first.prfCredentials?.map((c) => c.credentialId)).toEqual(["other-device"]);
+    expect(first.prfCredentialTombstones?.["deleted-cred"]).toBe(ts);
+
+    const repeated = threeWayMerge(null, localAfterDelete, staleRemote);
+    expect(repeated.prfCredentials?.map((c) => c.credentialId)).toEqual(["other-device"]);
+
+    // The deletion tombstone also propagates from remote to a device that still has it.
+    const remoteTombstone = makeVault({
+      prfCredentials: [compatibleNew],
+      prfCredentialTombstones: { "deleted-cred": ts }
+    });
+    const localStillHasIt = makeVault({ prfCredentials: [deleted] });
+    const second = threeWayMerge(null, localStillHasIt, remoteTombstone);
+    expect(second.prfCredentials?.map((c) => c.credentialId)).toEqual(["other-device"]);
+    expect(second.prfCredentialTombstones?.["deleted-cred"]).toBe(ts);
+  });
+
+  it("does not let a remote record without rpId or with a foreign rpId overwrite the local host-bound record", () => {
+    const localBound = makeCred("same-cred", {
+      rpId: CANONICAL_RP,
+      deviceName: "Local Touch ID",
+      createdAt: "2026-12-20T18:00:00.000Z"
+    });
+    const legacyRemote = makeCred("same-cred", {
+      deviceName: "Legacy remote",
+      createdAt: "2026-06-27T12:00:00.000Z"
+    });
+    const foreignRemote = makeCred("same-cred", {
+      rpId: "chrome-extension://other-extension-id",
+      deviceName: "Foreign host"
+    });
+
+    for (const remoteCred of [legacyRemote, foreignRemote]) {
+      const merged = threeWayMerge(
+        null,
+        makeVault({ prfCredentials: [localBound] }),
+        makeVault({ prfCredentials: [remoteCred] })
+      );
+      expect(merged.prfCredentials).toHaveLength(1);
+      expect(merged.prfCredentials?.[0].rpId).toBe(CANONICAL_RP);
+      expect(merged.prfCredentials?.[0].deviceName).toBe("Local Touch ID");
+    }
+  });
+
+  it("does not invent an rpId and keeps legacy unbound records readable", () => {
+    const legacyA = makeCred("legacy-a");
+    const legacyB = makeCred("legacy-b");
+    const merged = threeWayMerge(
+      null,
+      makeVault({ prfCredentials: [legacyA] }),
+      makeVault({ prfCredentials: [legacyB] })
+    );
+    expect(merged.prfCredentials?.map((c) => c.credentialId)).toEqual(["legacy-a", "legacy-b"]);
+    expect(merged.prfCredentials?.every((c) => c.rpId === undefined)).toBe(true);
+  });
+
+  it("retires a stale legacy remote record when local is host-bound (pre-fix profile)", () => {
+    const localBound = makeCred("replacement", { rpId: CANONICAL_RP });
+    const oldLegacy = makeCred("old-legacy");
+    const merged = threeWayMerge(
+      null,
+      makeVault({ prfCredentials: [localBound] }),
+      makeVault({ prfCredentials: [oldLegacy] })
+    );
+    expect(merged.prfCredentials?.map((c) => c.credentialId)).toEqual(["replacement"]);
+    expect(merged.prfCredentials?.[0].rpId).toBe(CANONICAL_RP);
+  });
+
+  it("still syncs a genuinely new compatible record from another device", () => {
+    const localBound = makeCred("local-cred", { rpId: CANONICAL_RP });
+    const otherDevice = makeCred("remote-new-cred", {
+      rpId: CANONICAL_RP,
+      createdAt: "2026-12-20T19:00:00.000Z"
+    });
+    const merged = threeWayMerge(
+      null,
+      makeVault({ prfCredentials: [localBound] }),
+      makeVault({ prfCredentials: [otherDevice] })
+    );
+    expect(merged.prfCredentials?.map((c) => c.credentialId)).toEqual([
+      "local-cred",
+      "remote-new-cred"
+    ]);
+    expect(merged.prfCredentials?.every((c) => c.rpId === CANONICAL_RP)).toBe(true);
+  });
+
+  it("still syncs remote records when local has no host binding (new device / legacy profile)", () => {
+    const remoteLegacy = makeCred("remote-legacy");
+    const merged = threeWayMerge(
+      null,
+      makeVault({ prfCredentials: [] }),
+      makeVault({ prfCredentials: [remoteLegacy] })
+    );
+    expect(merged.prfCredentials?.map((c) => c.credentialId)).toEqual(["remote-legacy"]);
+    expect(merged.prfCredentials?.[0].rpId).toBeUndefined();
+  });
+
+  it("serializes and parses PRF tombstones while old vaults stay readable", () => {
+    const ts = Date.now() - 1_000;
+    const cred = makeCred("bound-cred", { rpId: CANONICAL_RP });
+    const vault = makeVault({
+      prfCredentials: [cred],
+      prfCredentialTombstones: { "old-cred": ts }
+    });
+    const roundTripped = parseVault(serializeVault(vault));
+    expect(roundTripped.prfCredentials?.[0].rpId).toBe(CANONICAL_RP);
+    expect(roundTripped.prfCredentialTombstones?.["old-cred"]).toBe(ts);
+
+    const legacyJson = JSON.stringify({
+      version: 1,
+      createdAt: "2026-06-27T12:00:00.000Z",
+      entries: [],
+      folders: [],
+      prfCredentials: [makeCred("legacy-cred")]
+    });
+    const legacy = parseVault(legacyJson);
+    expect(legacy.prfCredentials?.[0].credentialId).toBe("legacy-cred");
+    expect(legacy.prfCredentialTombstones).toBeUndefined();
+    const serializedLegacy = JSON.parse(serializeVault(legacy));
+    expect(serializedLegacy.prfCredentialTombstones).toBeUndefined();
+    expect(serializedLegacy.prfCredentials[0].rpId).toBeUndefined();
   });
 });

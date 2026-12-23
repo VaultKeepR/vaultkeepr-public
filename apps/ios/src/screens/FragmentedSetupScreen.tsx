@@ -14,13 +14,14 @@ import {
   DEFAULT_FRAGMENTED_CONFIG,
   isContractConfigured,
   getStoreFragmentTxParams,
+  getFragmentNonceFromChain,
   waitForFragmentOwnership,
   type FragmentContractConfig } from
 "@vaultkeepr/recovery";
 import { saveDeviceFragment } from "../storage/fragmentStorage";
 import { hasBackupRecoveryEnvelope } from "../storage/backupRecoveryStorage";
 import { copyWithAutoClear } from "../lib/secureClipboard";
-import { signStoreFragmentMeta } from "@vaultkeepr/core";
+import { getFragmentDomain, signStoreFragmentMeta } from "@vaultkeepr/core";
 import { getStoredSecretKey } from "../storage/secretKeyStorage";
 import { C, R, shadows, useThemedStyles } from "../theme";
 import { useSecureScreen } from "../hooks/useSecureScreen";
@@ -142,7 +143,10 @@ export default function FragmentedSetupScreen() {
         const encryptedPrefix = smartcontractPayload.startsWith("0x") ? smartcontractPayload : `0x${Buffer.from(smartcontractPayload).toString("hex")}`;
 
         const sk = await getStoredSecretKey();
-        const { signature, owner } = await signStoreFragmentMeta(password, lookupIdHash, encryptedPrefix, sk || undefined);
+        const nonce = await getFragmentNonceFromChain(lookupIdHash, contractConfig);
+        if (nonce === null) throw new Error("fragment nonce unavailable");
+        const domain = getFragmentDomain({ chainId: 8453, verifyingContract: CONTRACT_ADDRESS });
+        const { signature, owner } = await signStoreFragmentMeta(password, lookupIdHash, encryptedPrefix, nonce, domain, sk || undefined);
 
         const res = await fetch(`${API_BASE}/api/fragmented/relay`, {
           method: "POST",
@@ -151,6 +155,7 @@ export default function FragmentedSetupScreen() {
             lookupIdHash,
             encryptedPayload: encryptedPrefix,
             owner,
+            nonce: nonce.toString(),
             signature,
             chainId: 8453
           })

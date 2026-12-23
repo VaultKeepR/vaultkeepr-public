@@ -22,6 +22,7 @@ export default defineConfig({
     pool: "threads"
   },
   resolve: {
+    dedupe: ["react", "react-dom"],
     alias: {
       "@": path.resolve(__dirname, "src"),
       "@vaultkeepr/core": path.resolve(__dirname, "../../packages/core/src"),

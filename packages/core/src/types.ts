@@ -278,6 +278,8 @@ export interface Vault {
 
   prfCredentials?: PrfCredentialRecord[];
 
+  prfCredentialTombstones?: Record<string, number>;
+
 
 
 
@@ -299,6 +301,8 @@ export interface PrfCredentialRecord {
   createdAt: string;
   lastUsedAt: string | null;
   passwordHash: string;
+  rpId?: string;
+  unavailableAt?: string | null;
 }
 
 

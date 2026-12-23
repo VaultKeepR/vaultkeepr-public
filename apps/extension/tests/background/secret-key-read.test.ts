@@ -26,7 +26,7 @@ const session = mem();
   runtime: { getURL: (p: string) => `chrome-extension://test/${p}`, id: "test" },
 };
 
-import { cacheSecretKeyInSession, getStoredSecretKey } from "../../background-src/storage.js";
+import { cacheSecretKeyInSession, getStoredSecretKey, isCommittedSecretKeyStored } from "../../background-src/storage.js";
 
 // Storage key names, as defined in storage.js.
 const SECRET_KEY = "vaultKeeperSecretKey";
@@ -98,8 +98,10 @@ const LEGACY_KEY = "legacy_account_key_" + "a1B2c3".repeat(8);
 describe("account keys in the format of older clients", () => {
   it("stores and reads back such a key exactly as given", async () => {
     expect(await cacheSecretKeyInSession(LEGACY_KEY)).toBe(true);
+    expect(await isCommittedSecretKeyStored(LEGACY_KEY)).toBe(true);
     session.m.clear();
     expect(await getStoredSecretKey()).toBe(LEGACY_KEY);
+    expect(await isCommittedSecretKeyStored(LEGACY_KEY)).toBe(true);
   });
 
   it("stores a key that contains spaces exactly as given", async () => {
@@ -117,8 +119,10 @@ describe("account keys in the format of older clients", () => {
   it("stores an account key in the iPhone export format (iv and data fields) exactly as given", async () => {
     const exported = '{"iv":"' + "A".repeat(24) + '","data":"' + "B".repeat(260) + '"}';
     expect(await cacheSecretKeyInSession(exported)).toBe(true);
+    expect(await isCommittedSecretKeyStored(exported)).toBe(true);
     session.m.clear();
     expect(await getStoredSecretKey()).toBe(exported);
+    expect(await isCommittedSecretKeyStored(exported)).toBe(true);
   });
 
   it("refuses PGP armour as a key", async () => {
@@ -129,5 +133,39 @@ describe("account keys in the format of older clients", () => {
   it("refuses a value shorter than 32 characters", async () => {
     expect(await cacheSecretKeyInSession("short-key-123")).toBe(false);
     expect(local.m.has(SECRET_KEY)).toBe(false);
+  });
+
+  it("keeps the standard 64-hex key durable and readable after the session is gone", async () => {
+    expect(await cacheSecretKeyInSession(SK)).toBe(true);
+    expect(await isCommittedSecretKeyStored(SK)).toBe(true);
+    session.m.clear();
+    expect(await getStoredSecretKey()).toBe(SK);
+    expect(await isCommittedSecretKeyStored(SK)).toBe(true);
+  });
+
+  it("requires exact equality with the stored key, never a prefix or another key", async () => {
+    expect(await isCommittedSecretKeyStored(LEGACY_KEY)).toBe(false);
+    expect(await cacheSecretKeyInSession(LEGACY_KEY)).toBe(true);
+    expect(await isCommittedSecretKeyStored("legacy_account_key_" + "a1B2c3".repeat(7))).toBe(false);
+    expect(await isCommittedSecretKeyStored(SK)).toBe(false);
+    const exported = '{"iv":"' + "A".repeat(24) + '","data":"' + "B".repeat(260) + '"}';
+    expect(await isCommittedSecretKeyStored(exported)).toBe(false);
+  });
+
+  it("stays closed when the committed copy cannot be decrypted or the value is not a key shape", async () => {
+    expect(await cacheSecretKeyInSession(LEGACY_KEY)).toBe(true);
+    local.m.set(DEVICE_KEY, OTHER_DEVICE_KEY);
+    expect(await isCommittedSecretKeyStored(LEGACY_KEY)).toBe(false);
+    session.m.clear();
+    expect(await getStoredSecretKey()).toBeNull();
+
+    local.m.clear();
+    session.m.clear();
+    expect(await cacheSecretKeyInSession(SK)).toBe(true);
+    expect(await isCommittedSecretKeyStored("short-key-123")).toBe(false);
+    expect(await isCommittedSecretKeyStored("-----BEGIN PGP MESSAGE-----" + "A".repeat(40))).toBe(false);
+    expect(await isCommittedSecretKeyStored('{"v":1,"iv":"AAAAAAAAAAAAAAAA","ct":"AAAA"}')).toBe(false);
+    expect(await isCommittedSecretKeyStored("x".repeat(4097))).toBe(false);
+    expect(await cacheSecretKeyInSession("x".repeat(4097))).toBe(false);
   });
 });
