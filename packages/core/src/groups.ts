@@ -1,6 +1,6 @@
 import type { FolderNode, VaultEntry } from "./types";
 
-export const ENTRY_GROUP_IDS = ["identifiants", "cartes", "notes", "identites", "seeds"] as const;
+export const ENTRY_GROUP_IDS = ["identifiants", "cartes", "notes", "identites", "seeds", "api"] as const;
 export type EntryGroupId = (typeof ENTRY_GROUP_IDS)[number];
 
 export const ENTRY_GROUP_LABELS: Record<EntryGroupId, string> = {
@@ -8,7 +8,8 @@ export const ENTRY_GROUP_LABELS: Record<EntryGroupId, string> = {
   cartes: "Cartes bancaires",
   notes: "Notes",
   identites: "Identités",
-  seeds: "Crypto Seeds"
+  seeds: "Crypto Seeds",
+  api: "Clés API"
 };
 
 export const DEFAULT_ENTRY_GROUP: EntryGroupId = "identifiants";
@@ -20,6 +21,7 @@ export const BUILTIN_FOLDER_IDS: Record<EntryGroupId | "passkeys", string> = {
   notes: "builtin-notes",
   identites: "builtin-identites",
   seeds: "builtin-seeds",
+  api: "builtin-api",
   passkeys: "builtin-passkeys"
 };
 
@@ -30,7 +32,8 @@ export const BUILTIN_FOLDER_NODES: FolderNode[] = [
 { id: BUILTIN_FOLDER_IDS.notes, name: "Notes", parentId: null, sortOrder: 2, createdAt: 0 },
 { id: BUILTIN_FOLDER_IDS.identites, name: "Identités", parentId: null, sortOrder: 3, createdAt: 0 },
 { id: BUILTIN_FOLDER_IDS.seeds, name: "Crypto Seeds", parentId: null, sortOrder: 4, createdAt: 0 },
-{ id: BUILTIN_FOLDER_IDS.passkeys, name: "Passkeys", parentId: null, sortOrder: 5, createdAt: 0 }];
+{ id: BUILTIN_FOLDER_IDS.api, name: "Clés API", parentId: null, sortOrder: 5, createdAt: 0 },
+{ id: BUILTIN_FOLDER_IDS.passkeys, name: "Passkeys", parentId: null, sortOrder: 6, createdAt: 0 }];
 
 
 export function getEntryGroupLabel(folder: string | undefined): string {
