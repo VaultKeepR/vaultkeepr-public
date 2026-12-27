@@ -1,6 +1,7 @@
 import { slmEngine, getOnnxEngine } from "./slm-engine";
 
 import { logger } from "@vaultkeepr/logger";
+import { stripMarkup } from "./lib/html-text";
 
 
 
@@ -16,16 +17,8 @@ typeof chrome.offscreen.hasDocument !== "undefined";
 // HTML-to-text fallback so it does not bundle Readability twice.
 function extractTextWithReadability(html: string, url: string): string {
   void url;
-  logger.debug("[SLM] Using regex text extraction in background");
-  return html.
-  replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "").
-  replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "").
-  replace(/<nav[^>]*>[\s\S]*?<\/nav>/gi, "").
-  replace(/<header[^>]*>[\s\S]*?<\/header>/gi, "").
-  replace(/<footer[^>]*>[\s\S]*?<\/footer>/gi, "").
-  replace(/<[^>]+>/g, " ").
-  replace(/\s+/g, " ").
-  trim();
+  logger.debug("[SLM] Using tag scanner text extraction in background");
+  return stripMarkup(html);
 }
 
 
