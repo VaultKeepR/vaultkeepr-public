@@ -2,6 +2,20 @@ import { slmEngine, getOnnxEngine } from "./slm-engine";
 
 import { logger } from "@vaultkeepr/logger";
 import { stripMarkup } from "./lib/html-text";
+import type { TosAnalysisResult } from "./tos-types";
+
+type OffscreenPingResponse = { ready?: boolean };
+type OffscreenTosAnalysisResponse = {
+  success?: boolean;
+  error?: string;
+  data?: TosAnalysisResult;
+};
+type OffscreenModelResponse = { modelReady?: boolean };
+type OffscreenExtractTextResponse = {
+  success?: boolean;
+  error?: string;
+  text?: string;
+};
 
 
 
@@ -79,7 +93,7 @@ async function waitForOffscreenReady(timeoutMs: number): Promise<void> {
   let lastErr: unknown = null;
   while (Date.now() < deadline) {
     try {
-      const res = await new Promise<any>((resolve, reject) => {
+      const res = await new Promise<OffscreenPingResponse | undefined>((resolve, reject) => {
         chrome.runtime.sendMessage(
           { type: "PING_SLM", target: "offscreen" },
           (r) => {
@@ -109,7 +123,7 @@ async function waitForOffscreenReady(timeoutMs: number): Promise<void> {
 
 
 
-export async function analyzeTOSWithSLM(tosText: string, lang: string = "en"): Promise<any> {
+export async function analyzeTOSWithSLM(tosText: string, lang: string = "en"): Promise<TosAnalysisResult> {
 
   try {
     const r = await chrome.storage.local.get("vk_tos_analysis_enabled");
@@ -133,7 +147,7 @@ export async function analyzeTOSWithSLM(tosText: string, lang: string = "en"): P
 
     for (let i = 0; i < maxRetries; i++) {
       try {
-        const response = await new Promise<any>((resolve, reject) => {
+        const response = await new Promise<OffscreenTosAnalysisResponse | undefined>((resolve, reject) => {
           chrome.runtime.sendMessage({
             type: "ANALYZE_TOS",
             target: "offscreen",
@@ -151,12 +165,13 @@ export async function analyzeTOSWithSLM(tosText: string, lang: string = "en"): P
         if (!response.success) {
           throw new Error(response.error || "Unknown SLM Error");
         }
-        if (response.data) {
-          logger.info(
-            `[SLM] analysis mode=${response.data.mode} risk=${response.data.riskScore} ` +
-            `flags=${JSON.stringify(response.data.flags)}`
-          );
+        if (!response.data) {
+          throw new Error(response.error || "No TOS analysis result returned");
         }
+        logger.info(
+          `[SLM] analysis mode=${response.data.mode} risk=${response.data.riskScore} ` +
+          `flags=${JSON.stringify(response.data.flags)}`
+        );
         return response.data;
       } catch (err) {
         lastError = err;
@@ -196,7 +211,7 @@ async function ensureModelInOffscreen(): Promise<boolean> {
   const onnx = getOnnxEngine();
   if (offscreenModelEnsured && onnx && onnx.isReady()) return true;
   try {
-    const res = await new Promise<any>((resolve, reject) => {
+    const res = await new Promise<OffscreenModelResponse | undefined>((resolve, reject) => {
       chrome.runtime.sendMessage(
         { type: "ENSURE_TOS_MODEL", target: "offscreen" },
         (r) => {
@@ -254,7 +269,7 @@ async function extractText(html: string, url: string): Promise<string> {
     await setupOffscreenDocument();
     await new Promise((r) => setTimeout(r, 100));
 
-    const response = await new Promise<any>((resolve, reject) => {
+    const response = await new Promise<OffscreenExtractTextResponse | undefined>((resolve, reject) => {
       chrome.runtime.sendMessage({
         type: "EXTRACT_TOS_TEXT",
         target: "offscreen",
@@ -365,7 +380,7 @@ async function fetchTosPage(url: string, lang: string): Promise<Response> {
   }
 }
 
-export async function analyzeTOSUrlWithSLM(url: string, lang: string = "en"): Promise<any> {
+export async function analyzeTOSUrlWithSLM(url: string, lang: string = "en"): Promise<TosAnalysisResult> {
   const res = await fetchTosPage(url, lang);
   if (!res.ok) throw new Error(`Failed to fetch TOS: ${res.status}`);
   const html = await res.text();
@@ -377,7 +392,7 @@ export async function analyzeTOSHtmlWithSLM(
   html: string,
   url: string,
   lang: string = "en"
-): Promise<any> {
+): Promise<TosAnalysisResult> {
   let text: string;
   try {
     text = await extractText(html, url);
