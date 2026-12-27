@@ -20,7 +20,7 @@ This is a security-focused SDK for a password manager. The rules here override g
 ## Data Handling
 
 - Vault storage is content-addressed (CID) on IPFS; the chain stores location pointers only, never keys.
-- Recovery re-derives the master key on-device (password + wallet signature); beneficiaries receive location pointers, never derived keys.
+- Recovery re-derives the master key on-device (password + account signature). Digital inheritance prepares an encrypted envelope for each beneficiary; the contract keeps a reference and the delays, and the encrypted envelope is stored off the blockchain.
 - Fuzz oracle for parser changes: a `TypeError`/`RangeError` escaping a parser on malformed input is a bug; clean `Error` rejections are expected.
 
 ## Dependency Policy

@@ -23,7 +23,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`checkout:${ip}`, { max: 5, windowMs: 60_000 });
+  const rl = await checkRateLimit(`checkout:${ip}`, { max: 5, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
   if (!process.env.STRIPE_SECRET_KEY) {
     return NextResponse.json({ error: "Stripe non configuré" }, { status: 500 });

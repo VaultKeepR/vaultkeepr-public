@@ -295,7 +295,7 @@
   <div class="wrap">
     <div class="kicker"><span class="num">2</span>FONCTIONNALITÉS</div>
     <h2 class="sec-title">Un coffre-fort numérique complet, pas seulement des mots de passe.</h2>
-    <p class="sec-sub">Mots de passe, cartes, identités, notes, seed phrases, passkeys, TOTP, documents chiffrés, cloud décentralisé et héritage numérique (encore en développement). Tout dans un seul coffre chiffré de bout en bout.</p>
+    <p class="sec-sub">Mots de passe, cartes, identités, notes, seed phrases, passkeys, TOTP, documents chiffrés, cloud décentralisé et héritage numérique (Premium). Tout dans un seul coffre chiffré de bout en bout.</p>
 
     <div style="margin-top:40px;">
 
@@ -320,14 +320,14 @@
         <div class="grid g3">
           <div class="card"><h3>Sync CRDT (Automerge)</h3><p>Fusion sans conflit champ par champ, convergence déterministe, tombstones purgés après 30 jours, migration automatique des anciens formats.</p></div>
           <div class="card"><h3>Récupération Shamir 3-sur-5</h3><p>5 fragments chiffrés répartis (appareil, IPFS, contact de confiance, smart contract, API) : 3 suffisent pour récupérer le coffre, sans email de « mot de passe oublié ».</p></div>
-          <div class="card"><h3>Appairage par QR Code</h3><p>Transfert inter-appareils via ECDH P-256 + XChaCha20 (URI <span class="mono">vk-pair://</span>), inclut coffre, licence premium et Secret Key.</p></div>
+          <div class="card"><h3>Appairage par QR Code</h3><p>Transfert inter-appareils via ECDH P-256 + XChaCha20-Poly1305 (URI <span class="mono">vk-pair://</span>), inclut coffre, licence premium et Secret Key.</p></div>
         </div>
       </div>
 
       <div class="feat-block">
         <h4>Partage sécurisé</h4>
         <div class="grid g2">
-          <div class="card"><h3>Secure Share v2 (zero-knowledge)</h3><p>HKDF(PIN) + XChaCha20, code PIN à 6 chiffres transmis hors bande, clé privée éphémère uniquement dans le fragment d'URL (jamais envoyée au serveur). TTL 1h / 24h / 7j, 5 Mo max, domaine dédié <span class="mono">secret.vaultkeepr.xyz</span>.</p></div>
+          <div class="card"><h3>Secure Share v2 (zero-knowledge)</h3><p>HKDF(PIN) + XChaCha20-Poly1305, code PIN à 6 chiffres transmis hors bande, clé privée éphémère uniquement dans le fragment d'URL (jamais envoyée au serveur). TTL 1h / 24h / 7j, 5 Mo max, domaine dédié <span class="mono">secret.vaultkeepr.xyz</span>.</p></div>
           <div class="card"><h3>Quick Share</h3><p>Module autonome disponible sur web, extension, iOS et Android : liens, notes et fichiers jusqu'à 50 Mo (fichiers en Premium).</p></div>
         </div>
       </div>
@@ -335,17 +335,17 @@
       <div class="feat-block">
         <h4>Cloud décentralisé &amp; documents</h4>
         <div class="grid g3">
-          <div class="card"><h3>Cloud VaultKeepR</h3><p>Photos et documents chiffrés E2EE (XChaCha20), fragmentés sur IPFS, dossiers avec tombstones, partage de fichiers, vignettes chiffrées, quotas et allowlist MIME.</p></div>
+          <div class="card"><h3>Cloud VaultKeepR</h3><p>Photos et documents chiffrés E2EE (XChaCha20-Poly1305), fragmentés sur IPFS, dossiers avec tombstones, partage de fichiers, vignettes chiffrées, quotas et allowlist MIME.</p></div>
           <div class="card"><h3>Documents sécurisés (Premium)</h3><p>CNI, passeport, permis, RIB, assurance… fragmentés sur IPFS, aperçu flouté avec révélation minutée (15s), vérification OCR + NFC biométrique (PACE).</p></div>
           <div class="card"><h3>Registre CID on-chain</h3><p>Correspondance adresse ↔ CID enregistrée sur smart contract (Base L2), remplaçant toute API centralisée. Chaque adresse ne gère que son propre CID.</p></div>
         </div>
       </div>
 
       <div class="feat-block">
-        <h4>Héritage numérique : différenciateur unique (en développement)</h4>
+        <h4>Héritage numérique (Premium) : différenciateur unique</h4>
         <div class="grid g2">
-          <div class="card"><h3>Digital Legacy (Dead Man's Switch)</h3><p>Heartbeat automatique (réinitialisé à chaque sync IPFS, anti-rebond 24h) et manuel. Inactivité configurable (30 jours – 2 ans), période de grâce 3–30 jours.</p></div>
-          <div class="card"><h3>Bénéficiaires &amp; transmission</h3><p>Jusqu'à 5 bénéficiaires, chacun identifié par un identifiant de compte, une enveloppe ECIES par bénéficiaire (ECDH secp256k1 + HKDF + XChaCha20), révocation silencieuse, notifications bilingues FR/EN. L'héritage numérique reste en développement et n'est pas encore utilisable de bout en bout.</p></div>
+          <div class="card"><h3>Digital Legacy (Dead Man's Switch, Premium)</h3><p>Heartbeat automatique (réinitialisé à chaque sync IPFS, anti-rebond 24h) et manuel. Inactivité configurable (30 jours – 2 ans), période de grâce 3–30 jours.</p></div>
+          <div class="card"><h3>Bénéficiaires &amp; transmission</h3><p>Jusqu'à 5 bénéficiaires, chacun désigné par un e-mail ou un identifiant de compte. Une enveloppe chiffrée est préparée pour chaque bénéficiaire (ECDH secp256k1 + HKDF + XChaCha20-Poly1305), avec révocation silencieuse et notifications bilingues FR/EN. Le contrat garde une référence et les délais ; l'enveloppe chiffrée est stockée hors de la blockchain. L'héritage numérique est disponible avec Premium : vous désignez un bénéficiaire, qui peut réclamer l'accès après votre délai d'inactivité, avec son compte enregistré ou avec le lien reçu par e-mail. Selon le mode de désignation, des frais de réseau peuvent rester à la charge du bénéficiaire.</p></div>
         </div>
         <p class="note">Aucun concurrent du marché ne propose actuellement d'héritage numérique auto-souverain intégré au gestionnaire de mots de passe.</p>
       </div>
@@ -429,7 +429,7 @@
       <div class="card">
         <span class="tag">Smart contracts</span>
         <h3>3 contrats Solidity (Base L2)</h3>
-        <p><span class="mono">VaultKeeperFragments</span> (fragments Shamir), <span class="mono">VaultKeeperCidRegistry</span> (registre CID), <span class="mono">VaultKeeperLegacy</span> (héritage numérique). ReentrancyGuard, Pausable, Ownable, EIP-712 gasless.</p>
+        <p><span class="mono">VaultKeeperFragments</span> (fragments Shamir), <span class="mono">VaultKeeperCidRegistry</span> (registre CID), <span class="mono">VaultKeeperLegacy</span> (héritage numérique, Premium). ReentrancyGuard, Pausable, Ownable, signatures EIP-712.</p>
       </div>
       <div class="card">
         <span class="tag">Conformité</span>
@@ -560,7 +560,7 @@
       <div class="card">
         <span class="tag">Tarification (RFC-03)</span>
         <h3>3 paliers, prix fixe + par siège</h3>
-        <p>Startup 299 €/an + 7 €/siège/mois · Business 1 499 €/an + 10 €/siège/mois · Enterprise sur devis + 12 €/siège/mois. Positionnement volontairement au-dessus de Bitwarden, entre 1Password Business et Enterprise, justifié par l'Account Abstraction unique par personne, la sync décentralisée et l'héritage numérique.</p>
+        <p>Startup 299 €/an + 7 €/siège/mois · Business 1 499 €/an + 10 €/siège/mois · Enterprise sur devis + 12 €/siège/mois. Positionnement volontairement au-dessus de Bitwarden, entre 1Password Business et Enterprise, justifié par l'Account Abstraction unique par personne, la sync décentralisée et l'héritage numérique (Premium).</p>
       </div>
       <div class="card">
         <span class="tag">API</span>
@@ -624,7 +624,7 @@
         <tr><td>Compte requis (email)</td><td><span class="cross">Oui</span></td><td class="strong"><span class="check">Non</span></td></tr>
         <tr><td>Stockage du coffre</td><td><span class="cross">Serveurs centralisés propriétaires</span></td><td class="strong"><span class="check">IPFS décentralisé</span></td></tr>
         <tr><td>Récupération de compte</td><td><span class="cross">Email / support client</span></td><td class="strong"><span class="check">Shamir 3-sur-5, on-chain, sans tiers</span></td></tr>
-        <tr><td>Héritage numérique auto-souverain</td><td><span class="cross">Absent</span></td><td class="strong"><span class="check">Oui, Dead Man's Switch on-chain</span></td></tr>
+        <tr><td>Héritage numérique auto-souverain</td><td><span class="cross">Absent</span></td><td class="strong"><span class="check">Oui, Dead Man's Switch on-chain (Premium)</span></td></tr>
         <tr><td>Cœur cryptographique open-source</td><td><span class="cross">Fermé ou partiel</span></td><td class="strong"><span class="check">MIT, package public @vaultkeepr/core</span></td></tr>
         <tr><td>Seed phrases + passkeys + comptes crypto dans le même coffre</td><td><span class="cross">Non</span></td><td class="strong"><span class="check">Oui</span></td></tr>
         <tr><td>Paiement anonyme (crypto)</td><td><span class="cross">Non</span></td><td class="strong"><span class="check">Oui (BTC/ETH/SOL/USDC)</span></td></tr>

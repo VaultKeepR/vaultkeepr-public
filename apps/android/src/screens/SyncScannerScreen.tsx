@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { AlertButton, Linking, Platform, View, Text, StyleSheet, Alert, TouchableOpacity, ActivityIndicator } from "react-native";
+import { AlertButton, View, Text, StyleSheet, Alert, TouchableOpacity, ActivityIndicator } from "react-native";
 import { CameraView, Camera } from "expo-camera";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -12,6 +12,11 @@ import { useWallet } from "../context/WalletContext";
 import { usePremium } from "../context/PremiumContext";
 import { useSecureScreen } from "../hooks/useSecureScreen";
 import { logger } from "@vaultkeepr/logger";
+import {
+  openBiometricSettings,
+  resolvePostImportBiometricNotice,
+  type PostImportBiometricNotice
+} from "../lib/postImportBiometric";
 import {
   isPairUri,
   isPairSendUri,
@@ -29,55 +34,6 @@ import {
 type Props = NativeStackScreenProps<RootStackParamList, "SyncScanner">;
 
 const API_BASE = "https://app.vaultkeepr.xyz";
-
-type BiometricNotice = { kind: "enabled"; message: string } | { kind: "setup"; message: string };
-
-type Translate = (key: string) => string;
-
-async function resolveBiometricMethod(t: Translate): Promise<{ available: boolean; label: string }> {
-  try {
-    const LocalAuthentication = await import("expo-local-authentication");
-    const hasHardware = await LocalAuthentication.hasHardwareAsync();
-    const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-    if (hasHardware && isEnrolled) {
-      const types = await LocalAuthentication.supportedAuthenticationTypesAsync();
-      if (types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)) {
-        return { available: true, label: Platform.OS === "ios" ? t("pair.biometricFaceId") : t("pair.biometricFaceUnlock") };
-      }
-      if (types.includes(LocalAuthentication.AuthenticationType.FINGERPRINT)) {
-        return { available: true, label: Platform.OS === "ios" ? t("pair.biometricTouchId") : t("pair.biometricFingerprint") };
-      }
-      if (types.includes(LocalAuthentication.AuthenticationType.IRIS)) {
-        return { available: true, label: t("pair.biometricIris") };
-      }
-    }
-  } catch {}
-  return { available: false, label: t("pair.biometricGeneric") };
-}
-
-async function resolveBiometricNotice(t: Translate): Promise<BiometricNotice | null> {
-  try {
-    const { isBiometricPrefEnabled } = await import("../storage/vaultStorage");
-    const [prefEnabled, biometric] = await Promise.all([
-      isBiometricPrefEnabled(),
-      resolveBiometricMethod(t)
-    ]);
-    if (prefEnabled && biometric.available) {
-      return { kind: "enabled", message: t("pair.biometricEnabledNotice").replace("{method}", biometric.label) };
-    }
-    return { kind: "setup", message: t("pair.biometricSetupNotice").replace("{method}", biometric.label) };
-  } catch {
-    return null;
-  }
-}
-
-function openBiometricSettings(): void {
-  if (Platform.OS === "android") {
-    Linking.sendIntent("android.settings.SECURITY_SETTINGS").catch(() => {});
-  } else {
-    Linking.openSettings().catch(() => {});
-  }
-}
 
 export default function SyncScannerScreen({ navigation }: Props) {
   const { t } = useLocale();
@@ -297,7 +253,7 @@ export default function SyncScannerScreen({ navigation }: Props) {
       }
 
 
-      let biometricNotice: BiometricNotice | null = null;
+      let biometricNotice: PostImportBiometricNotice | null = null;
       if (payload.vault && payload.masterPassword) {
         const rawVault = payload.vault as any;
         const normalizedVault = {
@@ -310,7 +266,7 @@ export default function SyncScannerScreen({ navigation }: Props) {
           cloudFolders: rawVault.cloudFolders ?? []
         };
         logger.debug("[SyncScanner] importing vault:", normalizedVault.entries.length, "entries");
-        await unlockWithVault(normalizedVault as any, payload.masterPassword);
+        await unlockWithVault(normalizedVault as any, payload.masterPassword, undefined, { offerBiometric: true });
 
 
         try {
@@ -327,7 +283,7 @@ export default function SyncScannerScreen({ navigation }: Props) {
           logger.error("[SyncScanner] Identity re-init failed:", idErr?.message || idErr);
         }
 
-        biometricNotice = await resolveBiometricNotice(t);
+        biometricNotice = await resolvePostImportBiometricNotice(t);
       }
 
 
@@ -359,9 +315,9 @@ export default function SyncScannerScreen({ navigation }: Props) {
       const alertButtons: AlertButton[] = [];
       if (biometricNotice?.kind === "setup") {
         alertButtons.push({
-          text: t("pair.biometricSettingsAction"),
+          text: t("postImportReenroll.action"),
           onPress: () => {
-            openBiometricSettings();
+            void openBiometricSettings();
             navigation.reset({ index: 0, routes: [{ name: "MainTabs" }] });
           }
         });
@@ -373,7 +329,9 @@ export default function SyncScannerScreen({ navigation }: Props) {
           }
       });
       Alert.alert(
-        t("common.success") || "Succès",
+        biometricNotice?.kind === "setup"
+          ? t("postImportReenroll.titleBiometric")
+          : (t("common.success") || "Succès"),
         successMessage,
         alertButtons
       );

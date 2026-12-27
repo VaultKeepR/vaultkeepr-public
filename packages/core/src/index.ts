@@ -11,6 +11,7 @@ export {
 "./kdf-argon2";
 export * from "./cryptoAgility";
 export * from "./pq/base64";
+export * from "./pq/bench";
 export * from "./pq/hybrid";
 export * from "./pq/hybridEnvelope";
 export * from "./pq/hybridPayload";

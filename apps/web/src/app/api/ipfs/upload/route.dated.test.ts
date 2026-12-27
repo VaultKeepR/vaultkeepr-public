@@ -26,7 +26,7 @@ vi.mock("viem", async (importOriginal) => {
 // Pinning, backups and the fragment register are stubbed: no network, no disk outside the test directory.
 vi.mock("../pinata", () => ({ pinataPinByHash: vi.fn(async () => {}), pinataUnpin: vi.fn(async () => {}) }));
 vi.mock("../unpin", () => ({ unpinCid: vi.fn(async () => {}) }));
-vi.mock("../fragment-pins", () => ({ recordFragmentPin: vi.fn(), isFragmentPinOwner: vi.fn(() => false) }));
+vi.mock("../fragment-pins", () => ({ recordFragmentPin: vi.fn(), isFragmentPinOwner: vi.fn(() => false), countDocumentPinsForWallet: vi.fn(() => 0), removeFragmentPin: vi.fn() }));
 vi.mock("@/lib/s3Storage", () => ({
   uploadVaultBackup: vi.fn(async () => {}),
   uploadCloudFragment: vi.fn(async () => "bafyCloud"),

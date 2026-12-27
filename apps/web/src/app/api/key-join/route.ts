@@ -19,7 +19,7 @@ export async function OPTIONS(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   const headers = corsHeaders(request);
-  const rl = checkRateLimit(`key-join-post:${getClientIp(request.headers)}`, { max: 20, windowMs: 60_000 });
+  const rl = await checkRateLimit(`key-join-post:${getClientIp(request.headers)}`, { max: 20, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
 /** Returns the blob once, then forgets it: a second read, or an expired blob, gives 404. */
 export async function GET(request: NextRequest) {
   const headers = corsHeaders(request);
-  const rl = checkRateLimit(`key-join-get:${getClientIp(request.headers)}`, { max: 30, windowMs: 60_000 });
+  const rl = await checkRateLimit(`key-join-get:${getClientIp(request.headers)}`, { max: 30, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const id = request.nextUrl.searchParams.get("id") ?? "";

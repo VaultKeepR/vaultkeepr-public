@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from "fs";
 import { getDeviceLimitForTier } from "@vaultkeepr/premium";
-import { makeRoomForDevice } from "./device-slots";
 import { join } from "path";
 import { logger } from "@vaultkeepr/logger";
 
@@ -280,8 +279,8 @@ label?: string)
 
 
   if (devices.length >= maxDevices) {
-    // Limite atteinte : on remplace l'appareil vu le moins récemment au lieu de refuser.
-    devices.splice(0, devices.length, ...makeRoomForDevice(devices, maxDevices));
+    // Limite atteinte : on refuse le nouvel appareil. Les appareils déjà activés gardent l'accès.
+    return { ok: false, error: "max_devices" };
   }
 
   devices.push({

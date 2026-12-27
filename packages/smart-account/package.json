@@ -42,7 +42,8 @@
     "@types/react": "^19.0.0"
   },
   "files": [
-    "dist"
+    "dist",
+    "src"
   ],
   "repository": {
     "type": "git",

@@ -143,7 +143,7 @@ async function verifyAndroidForPlatform(
 export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`activate-iap:${ip}`, { max: 5, windowMs: 60_000 });
+  const rl = await checkRateLimit(`activate-iap:${ip}`, { max: 5, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {receipt?: string;deviceId?: string;label?: string;platform?: string;productId?: string;};

@@ -13,9 +13,9 @@ import {
 import { createEmptyVault } from "@vaultkeepr/core";
 import { saveDeviceFragment } from "../lib/fragmentStorage";
 import { copyWithAutoClear } from "../lib/secureClipboard";
-import { getTranslations } from "@vaultkeepr/i18n";
 import { useLocale } from "../context/LocaleContext";
 import { FragmentHint } from "./FragmentHint";
+import { sendMessage } from "../lib/chromeMessaging";
 import type { VaultEntry } from "../types";
 
 const API_BASE =
@@ -28,6 +28,32 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+type FragmentedSetupAuth = {
+  walletAddress: string;
+  ownerAddress?: string;
+  signature: string;
+};
+
+async function requestFragmentedSetupAuth(): Promise<FragmentedSetupAuth | null> {
+  try {
+    const r = await sendMessage<{
+      ok?: boolean;
+      walletAddress?: string;
+      ownerAddress?: string;
+      signature?: string;
+    }>({ type: "FRAGMENTED_SETUP_AUTH" });
+    if (!r?.ok || !r.walletAddress || !r.signature) return null;
+    const auth: FragmentedSetupAuth = {
+      walletAddress: r.walletAddress,
+      signature: r.signature
+    };
+    if (r.ownerAddress) auth.ownerAddress = r.ownerAddress;
+    return auth;
+  } catch {
+    return null;
+  }
+}
+
 export interface FragmentedSetupPanelProps {
   entries: VaultEntry[];
   onClose: () => void;
@@ -35,22 +61,19 @@ export interface FragmentedSetupPanelProps {
 }
 
 export function FragmentedSetupPanel({ entries, onClose, onDone }: FragmentedSetupPanelProps) {
-  const { locale, t } = useLocale();
-  const fragTr = getTranslations(locale).fragmented;
+  const { t } = useLocale();
   const [recoveryId, setRecoveryId] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [contactFragmentB64, setContactFragmentB64] = useState<string | null>(null);
   const [lookupIdHash, setLookupIdHash] = useState<string | null>(null);
   const [smartcontractPayload, setSmartcontractPayload] = useState<string | null>(null);
-  const [storeOnChainLoading] = useState(false);
-  const [storeOnChainDone] = useState(false);
-  const [storeTxHash] = useState<string | null>(null);
+  const [storeOnChainLoading, setStoreOnChainLoading] = useState(false);
+  const [storeOnChainDone, setStoreOnChainDone] = useState(false);
+  const [storeTxHash, setStoreTxHash] = useState<string | null>(null);
   const [contractConfig, setContractConfig] = useState<FragmentContractConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [fragmentTxUri] = useState<string | null>(null);
   const qrCanvasRef = useRef<HTMLCanvasElement>(null);
-  const wcTxQrCanvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     fetch(chrome.runtime.getURL("config.json")).
@@ -63,12 +86,6 @@ export function FragmentedSetupPanel({ entries, onClose, onDone }: FragmentedSet
       QRCode.toCanvas(qrCanvasRef.current, contactFragmentB64, { width: 180, margin: 2 }).catch(() => {});
     }
   }, [contactFragmentB64]);
-
-  useEffect(() => {
-    if (fragmentTxUri && wcTxQrCanvasRef.current) {
-      QRCode.toCanvas(wcTxQrCanvasRef.current, fragmentTxUri, { width: 248, margin: 2 }).catch(() => {});
-    }
-  }, [fragmentTxUri]);
 
 
 
@@ -92,13 +109,6 @@ export function FragmentedSetupPanel({ entries, onClose, onDone }: FragmentedSet
         recoveryId.trim(),
         DEFAULT_FRAGMENTED_CONFIG
       );
-      saveDeviceFragment(
-        fragments[config.distribution.device],
-        config.distribution.device,
-        lookupIdHash,
-        config.threshold,
-        config.total
-      );
       const encryptedParts = encryptFragmentsForStorage(
         fragments,
         recoveryId.trim(),
@@ -109,6 +119,8 @@ export function FragmentedSetupPanel({ entries, onClose, onDone }: FragmentedSet
         nonce: encryptedVault.nonce,
         commitment: encryptedVault.commitment
       });
+      const auth = await requestFragmentedSetupAuth();
+      if (!auth) throw new Error(t("fragmented.errorSetupAuth"));
       const res = await fetch(`${API_BASE}/api/fragmented/setup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -117,13 +129,25 @@ export function FragmentedSetupPanel({ entries, onClose, onDone }: FragmentedSet
           encryptedVault: encryptedVaultJson,
           encryptedParts,
           threshold: config.threshold,
-          total: config.total
+          total: config.total,
+          ...auth
         })
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data?.error || `${res.status}`);
+        const serverError = typeof data?.error === "string" ? data.error : "";
+        if (res.status === 403 && /premium/i.test(serverError)) {
+          throw new Error(t("fragmented.errorPremiumRequired"));
+        }
+        throw new Error(serverError || `${res.status}`);
       }
+      saveDeviceFragment(
+        fragments[config.distribution.device],
+        config.distribution.device,
+        lookupIdHash,
+        config.threshold,
+        config.total
+      );
       const contactIdx = config.distribution.contact;
       const contactFragment = fragments[contactIdx];
       setContactFragmentB64(bytesToBase64(contactFragment));
@@ -141,10 +165,42 @@ export function FragmentedSetupPanel({ entries, onClose, onDone }: FragmentedSet
   const handleCopyContactFragment = () => contactFragmentB64 && copyWithAutoClear(contactFragmentB64);
 
   const handleStoreOnChain = async () => {
-    if (!lookupIdHash || !smartcontractPayload || !contractConfig?.contractAddress) return;
-
-
-    setError(t("fragmented.onChainDeprecated"));
+    if (
+      !lookupIdHash ||
+      !smartcontractPayload ||
+      storeOnChainLoading ||
+      !isContractConfigured(contractConfig ?? { contractAddress: "" })) return;
+    setStoreOnChainLoading(true);
+    setError(null);
+    try {
+      const r = await sendMessage<{
+        ok?: boolean;
+        txHash?: string | null;
+        error?: string;
+      }>({
+        type: "FRAGMENTED_STORE_ONCHAIN",
+        lookupIdHash,
+        smartcontractPayload
+      });
+      if (!r?.ok) {
+        const code = typeof r?.error === "string" ? r.error : "failed";
+        const errorKey =
+          code === "premium-required" ? "fragmented.errorPremiumRequired" :
+          code === "verify-failed" ? "fragmented.storeVerifyFailed" :
+          code === "missing-signer" ? "fragmented.errorSetupAuth" :
+          code === "nonce-unavailable" ? "fragmented.storeNonceUnavailable" :
+          code === "not-configured" ? "fragmented.storeOnChainConfigHint" :
+          "fragmented.storeRelayFailed";
+        setError(t(errorKey));
+        return;
+      }
+      setStoreTxHash(typeof r.txHash === "string" ? r.txHash : null);
+      setStoreOnChainDone(true);
+    } catch {
+      setError(t("fragmented.storeRelayFailed"));
+    } finally {
+      setStoreOnChainLoading(false);
+    }
   };
 
   return (
@@ -237,6 +293,7 @@ export function FragmentedSetupPanel({ entries, onClose, onDone }: FragmentedSet
                   </button>
                 </div>
               }
+              {error && <p style={{ fontSize: 12, color: "var(--vk-destructive)" }}>{error}</p>}
               {lookupIdHash && smartcontractPayload && !storeOnChainDone && (
               isContractConfigured(contractConfig ?? { contractAddress: "" }) ?
               <>
@@ -245,7 +302,7 @@ export function FragmentedSetupPanel({ entries, onClose, onDone }: FragmentedSet
                     type="button"
                     className="btn-fill"
                     onClick={handleStoreOnChain}
-                    disabled={storeOnChainLoading || !!fragmentTxUri}
+                    disabled={storeOnChainLoading}
                     style={{ fontSize: 12, flex: 1, minWidth: 0 }}>
               
                       {storeOnChainLoading ? t("common.loading") : t("fragmented.storeOnChain")}
@@ -282,49 +339,6 @@ export function FragmentedSetupPanel({ entries, onClose, onDone }: FragmentedSet
         </div>
       </div>
     </div>
-    {fragmentTxUri &&
-      <div
-        key={locale}
-        lang={locale === "fr" ? "fr" : "en"}
-        style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 50000,
-          background: "#000",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 14,
-          padding: 20,
-          boxSizing: "border-box"
-        }}
-        role="dialog"
-        aria-modal="true"
-        aria-label={fragTr.storeOnChain}
-        onClick={(e) => e.stopPropagation()}>
-      
-        <p style={{ color: "#fff", fontSize: 13, fontWeight: 600, margin: 0, textAlign: "center" }}>
-          {fragTr.storeOnChain}
-        </p>
-        <canvas
-          ref={wcTxQrCanvasRef}
-          style={{
-            display: "block",
-            background: "#fff",
-            padding: 12,
-            borderRadius: 10,
-            maxWidth: "min(268px, 92vw)"
-          }} />
-      
-        <p style={{ color: "#d4d4d4", fontSize: 11, textAlign: "center", margin: 0, maxWidth: 288, lineHeight: 1.45 }}>
-          {fragTr.storeOnChainQrHint}
-        </p>
-        <p style={{ color: "#9ca3af", fontSize: 11, textAlign: "center", margin: 0, maxWidth: 288, lineHeight: 1.45 }}>
-          {fragTr.storeOnChainSecondPrompt}
-        </p>
-      </div>
-      }
     </>);
 
 }

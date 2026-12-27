@@ -108,7 +108,7 @@ async function open(): Promise<Tab> {
   const i18n: any = await import("@/app/vault/i18n");
   const el = document.createElement("div"); document.body.appendChild(el);
   const root = createRoot(el);
-  let node: any = React.createElement(LegacySwitchPanel);
+  let node: any = React.createElement(LegacySwitchPanel, { premium: { isPremium: true } });
   if (i18n.VaultLocaleProvider) node = React.createElement(i18n.VaultLocaleProvider, null, node);
   await act(async () => { root.render(node); });
   await tick(5, 500);
@@ -251,7 +251,7 @@ describe("LegacySwitchPanel operations that outlive the panel and recoverable ch
       (state as any).vault = { ...old, walletAddress: O2, getSyncIdentityAccount: () => ({ address: O2, signMessage: async () => "0x" + "5".repeat(130) }) };
       const { LegacySwitchPanel } = await import("@/app/vault/screens/LegacySwitchPanel");
       const i18n: any = await import("@/app/vault/i18n");
-      let node: any = React.createElement(LegacySwitchPanel);
+      let node: any = React.createElement(LegacySwitchPanel, { premium: { isPremium: true } });
       if (i18n.VaultLocaleProvider) node = React.createElement(i18n.VaultLocaleProvider, null, node);
       await act(async () => { t.root.render(node); });
       release();

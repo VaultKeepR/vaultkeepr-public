@@ -1,3 +1,8 @@
+vi.mock("@/app/api/premium/checkPremium", () => ({
+  getWalletTier: () => "premium",
+  isWalletPremium: () => true,
+  isAnyWalletPremium: () => true,
+}));
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,6 +23,7 @@ import {
 // D6 behaviour: refused before the claim, refused to another beneficiary, served after their own valid claim.
 const TMP_DIR = mkdtempSync(join(tmpdir(), "vk-legacy-d8-"));
 process.env.VAULT_CID_STORE_DIR = TMP_DIR;
+process.env.PREMIUM_STORE_DIR = TMP_DIR;
 process.env.LEGACY_CONTRACT_ADDRESS = "0x3333333333333333333333333333333333333333";
 process.env.NEXT_PUBLIC_LEGACY_CONTRACT_ADDRESS = "0x3333333333333333333333333333333333333333";
 
@@ -62,9 +68,11 @@ vi.mock("viem", async (importOriginal) => {
 import { GET, POST } from "./route";
 import { fetchLegacyPart } from "@/lib/legacyPart";
 import { formatProofMessage } from "@/lib/proofMessage";
+import { grantLegacyPremium } from "@/lib/__tests__/legacyPremiumTestUtils";
 
 const ownerKey = generatePrivateKey();
 const owner = privateKeyToAccount(ownerKey);
+grantLegacyPremium(owner.address);
 
 afterAll(() => {
   rmSync(TMP_DIR, { recursive: true, force: true });

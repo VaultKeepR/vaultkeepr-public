@@ -10,7 +10,9 @@ import FormData from "form-data";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { getCidStore, persistCidStore, getCidForWallet, setCidForWallet, pointerMoved } from "@/app/api/vault-cid/store";
 import { legacyWriteDecision } from "@/lib/walletMove";
-import { recordFragmentPin } from "../fragment-pins";
+import { recordFragmentPin, isFragmentPinOwner, countDocumentPinsForWallet } from "../fragment-pins";
+import { getMaxSecureDocumentsForTier } from "@vaultkeepr/premium";
+import { getWalletTier } from "@/app/api/premium/checkPremium";
 import { checkWalletAccess, extractWalletCredentials, verifyDelegationForAuth, verifyLegacyMessageSafe } from "@/lib/walletAuth";
 import { OWNER_ACTIONS, checkDatedOwnerProof, isDatedMessage } from "@/lib/ownerProof";
 import { verifyPasskeyEcdsaIf } from "@/lib/passkeyAuth";
@@ -121,7 +123,7 @@ export async function OPTIONS(request: NextRequest) {
 export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`ipfs-upload:${ip}`, { max: 30, windowMs: 60_000 });
+  const rl = await checkRateLimit(`ipfs-upload:${ip}`, { max: 30, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const headers = corsHeaders(request);
@@ -308,9 +310,24 @@ export async function POST(request: NextRequest) {
 
 
 
+  if (isFragment && body.isDocumentFragment && !isFragmentPinOwner(cid, walletAddress)) {
+    const documentLimit = getMaxSecureDocumentsForTier(getWalletTier(walletAddress));
+    if (countDocumentPinsForWallet(walletAddress) >= documentLimit) {
+      unpinCid(cid).catch((e) => logger.warn("[web] unpin rejected document failed:", (e as Error)?.message));
+      return NextResponse.json(
+        {
+          error: "Limite de documents sécurisés atteinte",
+          code: "document_limit_reached",
+          limit: documentLimit
+        },
+        { status: 403, headers }
+      );
+    }
+  }
+
   pinataPinByHash(cid, isFragment ? "cloud-fragment" : "vault").catch((e) => logger.warn("[web] pin cid (Pinata) failed:", (e as Error)?.message));
   if (isFragment) {
-    recordFragmentPin(cid, walletAddress);
+    recordFragmentPin(cid, walletAddress, body.isDocumentFragment ? "document" : body.isCloudFragment ? "cloud" : "other");
   }
   return NextResponse.json({ cid, updatedAt: Date.now() }, { headers });
 }

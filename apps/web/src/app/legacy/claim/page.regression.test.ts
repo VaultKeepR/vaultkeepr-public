@@ -1,4 +1,9 @@
 // @vitest-environment jsdom
+vi.mock("@/app/api/premium/checkPremium", () => ({
+  getWalletTier: () => "premium",
+  isWalletPremium: () => true,
+  isAnyWalletPremium: () => true,
+}));
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -20,6 +25,7 @@ import { addEntry } from "@vaultkeepr/core";
 const TMP_DIR = mkdtempSync(join(tmpdir(), "vk-legacy-d5-page-"));
 const IPFS_ORIGIN = "http://127.0.0.1:9";
 process.env.VAULT_CID_STORE_DIR = TMP_DIR;
+process.env.PREMIUM_STORE_DIR = TMP_DIR;
 process.env.LEGACY_CONTRACT_ADDRESS = "0x3333333333333333333333333333333333333333";
 process.env.NEXT_PUBLIC_LEGACY_CONTRACT_ADDRESS = "0x3333333333333333333333333333333333333333";
 process.env.IPFS_API_URL = IPFS_ORIGIN;
@@ -102,6 +108,7 @@ import { buildSyncPayload } from "@/lib/vault-web/syncPayload";
 import { createVaultWithPassword } from "@/lib/vault-web/cryptoOrchestration";
 import { claimPublicKey, createEnvelopeBundle, generateClaimLink, generateClaimSecret } from "@vaultkeepr/legacy";
 import { formatProofMessage } from "@/lib/proofMessage";
+import { grantLegacyPremium } from "@/lib/__tests__/legacyPremiumTestUtils";
 import LegacyClaimPage from "./page";
 
 let root: Root | null = null;
@@ -201,6 +208,7 @@ async function armAndOpen(input: {
   beneficiary: { email: string } | { address: string };
 }): Promise<void> {
   const owner = privateKeyToAccount(generatePrivateKey());
+  grantLegacyPremium(owner.address);
   const created = await createVaultWithPassword(PASSWORD);
   const vault = addEntry({ ...created.vault, secretKey: created.secretKey }, {
     url: "https://example.test",
@@ -295,6 +303,7 @@ describe("legacy claim page shows the arm-again message for an unlinked envelope
   async function mountUnlinkedAndOpen(language: string): Promise<HTMLDivElement> {
     Object.defineProperty(navigator, "language", { value: language, configurable: true });
     const owner = privateKeyToAccount(generatePrivateKey());
+  grantLegacyPremium(owner.address);
     const heir = privateKeyToAccount(generatePrivateKey());
     const secret = generateClaimSecret();
     const bundle = JSON.stringify(

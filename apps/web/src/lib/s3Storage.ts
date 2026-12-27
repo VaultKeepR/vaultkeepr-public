@@ -14,7 +14,8 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
-  DeleteObjectsCommand } from
+  DeleteObjectsCommand,
+  ListObjectsV2Command } from
 "@aws-sdk/client-s3";
 import { createHash } from "crypto";
 
@@ -63,6 +64,34 @@ export function isS3Cid(id: string): boolean {
 
 
 
+
+export function cloudFragmentKey(walletAddress: string, contentId: string): string {
+  return `cloud/${walletAddress.toLowerCase()}/${contentId}`;
+}
+
+export async function getWalletCloudUsage(
+  walletAddress: string
+): Promise<{ totalBytes: number; sizes: Map<string, number> }> {
+  const prefix = `cloud/${walletAddress.toLowerCase()}/`;
+  let totalBytes = 0;
+  const sizes = new Map<string, number>();
+  let continuationToken: string | undefined;
+  do {
+    const result = await s3.send(new ListObjectsV2Command({
+      Bucket: BUCKET,
+      Prefix: prefix,
+      ...(continuationToken ? { ContinuationToken: continuationToken } : {})
+    }));
+    for (const item of result.Contents ?? []) {
+      if (!item.Key) continue;
+      const size = item.Size ?? 0;
+      sizes.set(item.Key, size);
+      totalBytes += size;
+    }
+    continuationToken = result.IsTruncated ? result.NextContinuationToken : undefined;
+  } while (continuationToken);
+  return { totalBytes, sizes };
+}
 
 export async function uploadCloudFragment(
 content: string,

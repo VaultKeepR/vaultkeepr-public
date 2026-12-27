@@ -11,7 +11,7 @@ import { aliasDbErrorResponse } from "../alias-db-error";
 export async function PATCH(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`alias-main:${ip}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`alias-main:${ip}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {

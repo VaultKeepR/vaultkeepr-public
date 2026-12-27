@@ -18,7 +18,7 @@ request: NextRequest,
 {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`alias-mod:${ip}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`alias-mod:${ip}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const { id } = await params;
@@ -88,7 +88,7 @@ request: NextRequest,
 {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`alias-mod:${ip}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`alias-mod:${ip}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const { id } = await params;

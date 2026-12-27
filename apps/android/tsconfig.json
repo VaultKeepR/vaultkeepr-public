@@ -1,7 +1,13 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true
+    "strict": true,
+    "baseUrl": ".",
+    "paths": {
+      "@vaultkeepr/*": ["../../packages/*/src/index.ts"],
+      "vitest": ["../web/node_modules/vitest"],
+      "vitest/config": ["../web/node_modules/vitest/config.d.ts"]
+    }
   },
   "include": [
     "**/*.ts",

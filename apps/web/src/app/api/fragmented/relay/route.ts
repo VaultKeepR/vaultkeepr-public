@@ -6,6 +6,7 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit"
 import { getCorsHeaders, normalizeAndValidateAddress } from "@/lib/cors";
 import { FRAGMENT_RELAY_ABI } from "@/lib/fragmentContractAbi";
 import { isInvalidNonceRevert } from "@/lib/fragmentRelayError";
+import { isAnyWalletPremium } from "@/app/api/premium/checkPremium";
 
 function corsHeaders(request?: NextRequest | null): Record<string, string> {
   const origin = request?.headers?.get("origin") ?? null;
@@ -31,7 +32,7 @@ function parseFragmentNonce(raw: unknown): bigint | null {
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`fragmented-relay:${ip}`, { max: 5, windowMs: 60_000 });
+  const rl = await checkRateLimit(`fragmented-relay:${ip}`, { max: 5, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {
@@ -62,6 +63,9 @@ export async function POST(request: NextRequest) {
   const nonce = parseFragmentNonce(body.nonce);
   if (nonce === null) {
     return NextResponse.json({ error: "Invalid nonce" }, { status: 400, headers: corsHeaders(request) });
+  }
+  if (!isAnyWalletPremium(owner)) {
+    return NextResponse.json({ error: "Premium requis pour le Shamir." }, { status: 403, headers: corsHeaders(request) });
   }
 
   // Clients send lookupIdHash unprefixed (64 hex chars, app convention);

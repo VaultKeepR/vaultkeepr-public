@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   combineFragmentsAndDecrypt,
-  computeLookupIdHash,
   decryptFragment,
   getFragmentFromChain,
   isContractConfigured,
@@ -11,6 +10,7 @@ import {
 "@vaultkeepr/recovery";
 import { fetchFromStorage } from "@vaultkeepr/ipfs";
 import { getDeviceFragment } from "../lib/fragmentStorage";
+import { resolveExtensionFragmentedManifest } from "../lib/fragmentedLookup";
 import { useLocale } from "../context/LocaleContext";
 import { FragmentHint } from "./FragmentHint";
 import { sendMessage } from "../lib/chromeMessaging";
@@ -27,15 +27,6 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
-interface FragmentedManifest {
-  version: 5;
-  lookupIdHash: string;
-  vaultCid: string;
-  threshold: number;
-  total: number;
-  partCids: Record<number, string>;
-  updatedAt: number;
-}
 
 interface EncryptedVaultPayload {
   ciphertext: string;
@@ -51,6 +42,7 @@ export interface FragmentedRecoveryFormProps {
 export function FragmentedRecoveryForm({ onRecovered, onBack }: FragmentedRecoveryFormProps) {
   const { t } = useLocale();
   const [recoveryId, setRecoveryId] = useState("");
+  const [accountAddress, setAccountAddress] = useState("");
   const [password, setPassword] = useState("");
   const [contactFragmentB64, setContactFragmentB64] = useState("");
   const [loading, setLoading] = useState(false);
@@ -75,20 +67,25 @@ export function FragmentedRecoveryForm({ onRecovered, onBack }: FragmentedRecove
     setLoading(true);
     setError(null);
     try {
-      const lookupIdHash = computeLookupIdHash(rid);
-      const manifestRes = await fetch(`${API_BASE}/api/fragmented/${lookupIdHash}`);
-      if (!manifestRes.ok) {
-        const data = await manifestRes.json().catch(() => ({}));
-        throw new Error(data?.error || `Manifest: ${manifestRes.status}`);
-      }
-      const manifest = (await manifestRes.json()) as FragmentedManifest;
-      const [vaultJson, deviceResult] = await Promise.all([
-      fetchFromStorage(manifest.vaultCid),
-      getDeviceFragment(lookupIdHash)]
+      const lookup = await resolveExtensionFragmentedManifest(rid, accountAddress, (lookupIdHash) =>
+        fetch(`${API_BASE}/api/fragmented/${lookupIdHash}`)
       );
+      if (!lookup.ok) {
+        if (lookup.reason === "http-error") throw new Error(lookup.error || `Manifest: ${lookup.status}`);
+        throw new Error("Manifest: 404");
+      }
+      const { manifest, lookupIdHash, candidates } = lookup;
+      const [vaultJson, ...deviceResults] = await Promise.all([
+        fetchFromStorage(manifest.vaultCid),
+        ...candidates.map(async (candidate) => ({
+          candidate,
+          device: await getDeviceFragment(candidate).catch(() => null)
+        }))
+      ]);
       const encryptedVault = JSON.parse(vaultJson) as EncryptedVaultPayload;
       const fragments: Uint8Array[] = [];
-      if (deviceResult) fragments.push(deviceResult.fragment);
+      const deviceResult = deviceResults.find((entry) => entry.device);
+      if (deviceResult?.device) fragments.push(deviceResult.device.fragment);
       if (contactFragmentB64.trim()) {
         try {
           fragments.push(base64ToBytes(contactFragmentB64.trim()));
@@ -155,7 +152,25 @@ export function FragmentedRecoveryForm({ onRecovered, onBack }: FragmentedRecove
           style={{ width: "100%", fontFamily: "monospace", fontSize: 12 }}
           disabled={loading}
           autoComplete="off" />
-        
+
+      </div>
+      <div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+          <label className="detail-field-label" style={{ fontSize: 11, margin: 0 }}>
+            {t("fragmented.accountAddressLabel")}
+          </label>
+          <FragmentHint text={t("fragmented.accountAddressHint")} />
+        </div>
+        <input
+          type="text"
+          className="add-input"
+          value={accountAddress}
+          onChange={(e) => {setAccountAddress(e.target.value);setError(null);}}
+          placeholder={t("fragmented.accountAddressPlaceholder")}
+          style={{ width: "100%", fontFamily: "monospace", fontSize: 12 }}
+          disabled={loading}
+          autoComplete="off" />
+
       </div>
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>

@@ -110,8 +110,8 @@ export function buildClaimEmailHtml(claimLink: string, locale: "fr" | "en"): str
 
           <p style="margin:0 0 28px;font-size:14px;color:#bbbbbb;line-height:1.7;text-align:left;">
             ${isFr ?
-  "L'heritage numerique dont vous etes beneficiaire est reclamable. Ouvrez le lien prive ci-dessous : il envoie la reclamation ; une fois la reclamation validee, notre serveur vous laisse ouvrir et dechiffrer la part qui vous est destinee. VaultKeepR paie les frais reseau, il n'y a rien a payer et rien a installer." :
-  "The digital legacy you are a beneficiary of is claimable. Open the private link below: it sends the claim; once the claim is validated, our server lets you open and decrypt the part set aside for you. VaultKeepR pays the network fee, so there is nothing to pay and nothing to install."}
+  "L'heritage numerique dont vous etes beneficiaire est reclamable. Ouvrez le lien prive ci-dessous : il envoie la reclamation ; une fois la reclamation validee, notre serveur vous laisse ouvrir et dechiffrer la part qui vous est destinee. Selon le mode de designation, des frais reseau peuvent rester a la charge du beneficiaire." :
+  "The digital legacy you are a beneficiary of is claimable. Open the private link below: it sends the claim; once the claim is validated, our server lets you open and decrypt the part set aside for you. Depending on how the beneficiary is designated, network fees may remain the beneficiary's responsibility."}
           </p>
 
           <!-- CTA Button -->

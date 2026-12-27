@@ -19,7 +19,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`cloud-share-meta:${ip}`, { max: 30, windowMs: 60_000 });
+  const rl = await checkRateLimit(`cloud-share-meta:${ip}`, { max: 30, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const { id } = await params;
@@ -55,7 +55,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`cloud-share-download:${ip}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`cloud-share-download:${ip}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: { pinHash?: string };

@@ -1,3 +1,7 @@
+// Argon2id derivations run at production parameters (t=3, m=64 MiB): far above the 5 s default
+// on a loaded runner. Timeout is raised per file, not globally, so other tests keep the default.
+import { vi as __vitestConfig } from "vitest";
+__vitestConfig.setConfig({ testTimeout: 60_000 });
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // A fresh phone: nothing is ever read back, and every write is recorded to prove there is none.

@@ -55,7 +55,7 @@ Comment votre téléphone obtient-il le CID du coffre-fort que votre ordinateur 
 Les applications Web3 classiques exigent de connecter un signataire tiers, de signer une transaction et de payer des frais de réseau (gas) pour inscrire des données sur la blockchain. VaultKeepR évite cela pour la synchro quotidienne : le coffre chiffré vit sur IPFS et votre appareil authentifie la recherche du pointeur avec une signature de sa clé dérivée localement :
 
 - **Recherche de pointeur signée** : votre appareil signe un message avec la clé dérivée de votre mot de passe maître ou de votre clé secrète, et le service de synchronisation ne renvoie le CID courant de votre adresse de compte qu'après vérification de cette signature.
-- **Aucune transaction par modification** : la synchro ne demande ni transaction on-chain ni jeton. L'adresse de compte ERC-4337 est votre identifiant ; le compte on-chain n'est utilisé que pour l'héritage numérique, encore en développement.
+- **Aucune transaction par modification** : la synchro ne demande ni transaction on-chain ni jeton. L'adresse de compte ERC-4337 est votre identifiant ; le compte on-chain n'est utilisé que pour l'héritage numérique, qui est disponible avec Premium.
 - **Fusion côté client** : les CRDT Automerge fusionnent localement les modifications concurrentes avant de republier le coffre chiffré.
 - **Confidentialité** : le service de synchronisation stocke le pointeur chiffré et des métadonnées de chiffrement, jamais les mots de passe en clair.
 

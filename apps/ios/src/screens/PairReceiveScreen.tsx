@@ -1,6 +1,6 @@
 import { logger } from "@vaultkeepr/logger";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { View, Text, StyleSheet, Alert, TouchableOpacity, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, Alert, TouchableOpacity, ActivityIndicator, type AlertButton } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/RootNavigator";
@@ -21,6 +21,11 @@ import {
   type PairPayload } from
 "@vaultkeepr/core";
 import { setStoredSecretKey } from "../storage/secretKeyStorage";
+import {
+  openBiometricSettings,
+  resolvePostImportBiometricNotice,
+  type PostImportBiometricNotice
+} from "../lib/postImportBiometric";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PairReceive">;
 
@@ -118,11 +123,15 @@ export default function PairReceiveScreen({ navigation }: Props) {
             }
 
 
+            let biometricNotice: PostImportBiometricNotice | null = null;
             if (payload.vault && payload.masterPassword) {
               await unlockWithVault(
                 payload.vault as any,
-                payload.masterPassword
+                payload.masterPassword,
+                undefined,
+                { offerBiometric: true }
               );
+              biometricNotice = await resolvePostImportBiometricNotice(t);
             }
 
 
@@ -137,10 +146,24 @@ export default function PairReceiveScreen({ navigation }: Props) {
               }
             }
 
+            const baseSuccess = t("pair.success") || "Vault synchronized!";
+            const alertButtons: AlertButton[] = [];
+            if (biometricNotice?.kind === "setup") {
+              alertButtons.push({
+                text: t("postImportReenroll.action"),
+                onPress: () => {
+                  void openBiometricSettings();
+                  navigation.goBack();
+                }
+              });
+            }
+            alertButtons.push({ text: "OK", onPress: () => navigation.goBack() });
             Alert.alert(
-              t("common.success") || "Success",
-              t("pair.success") || "Vault synchronized!",
-              [{ text: "OK", onPress: () => navigation.goBack() }]
+              biometricNotice?.kind === "setup"
+                ? t("postImportReenroll.titleBiometric")
+                : (t("common.success") || "Success"),
+              biometricNotice ? `${baseSuccess}\n\n${biometricNotice.message}` : baseSuccess,
+              alertButtons
             );
           }
         } catch {

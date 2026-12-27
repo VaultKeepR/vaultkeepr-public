@@ -15,7 +15,7 @@ import { isAddress } from "viem";
 export async function GET(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`legacy-status:${ip}`, {
+  const rl = await checkRateLimit(`legacy-status:${ip}`, {
     max: 30,
     windowMs: 60_000
   });

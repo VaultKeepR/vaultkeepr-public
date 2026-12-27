@@ -1089,7 +1089,7 @@ export function VaultProvider({ children, storeKind = "indexeddb" }: { children:
       guardRef.current!.setKey(restored.masterKey);
       await persist(restored.vault, payloadRef.current);
       await persistSyncMeta(restored.syncBaseJson, restored.syncLastUpdatedAt);
-      dispatch({ type: "VAULT_IMPORTED", vault: restored.vault });
+      dispatch({ type: "VAULT_IMPORTED", vault: restored.vault, source: "join-code" });
       void performSync(true);
       return { ok: true };
     } catch (e) {

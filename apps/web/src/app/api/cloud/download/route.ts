@@ -24,7 +24,7 @@ export async function OPTIONS(request: NextRequest) {
 export async function GET(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`cloud-download:${ip}`, { max: 60, windowMs: 60_000 });
+  const rl = await checkRateLimit(`cloud-download:${ip}`, { max: 60, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const headers = corsHeaders(request);

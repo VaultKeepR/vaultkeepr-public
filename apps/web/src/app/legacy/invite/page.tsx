@@ -22,7 +22,7 @@ const MESSAGES = {
     check: "Check",
     checking: "Checking…",
     claimReady:
-      "This legacy is claimable. The claim itself is sent from the account identifier registered for you: the transaction data below is what your account signs. VaultKeepR pays the network fee, so the claim costs you nothing. Once the claim is validated, use the private link the owner handed you to open the encrypted part.",
+      "This legacy is claimable. The claim itself is sent from the account identifier registered for you: the transaction data below is what your account signs. Depending on how the beneficiary is designated, network fees may remain the beneficiary's responsibility. Once the claim is validated, use the private link the owner handed you to open the encrypted part.",
     calldataLabel: "Transaction data",
     envelopeLabel: "Encrypted envelope (content identifier)",
     copy: "Copy",
@@ -52,7 +52,7 @@ const MESSAGES = {
     check: "Vérifier",
     checking: "Vérification…",
     claimReady:
-      "Cet héritage est réclamable. La réclamation est envoyée depuis l'identifiant de compte enregistré pour vous : les données ci-dessous sont ce que votre compte signe. VaultKeepR paie les frais réseau, la réclamation ne vous coûte donc rien. Une fois la réclamation validée, utilisez le lien privé que le propriétaire vous a remis pour ouvrir la part chiffrée.",
+      "Cet héritage est réclamable. La réclamation est envoyée depuis l'identifiant de compte enregistré pour vous : les données ci-dessous sont ce que votre compte signe. Selon le mode de désignation, des frais de réseau peuvent rester à la charge du bénéficiaire. Une fois la réclamation validée, utilisez le lien privé que le propriétaire vous a remis pour ouvrir la part chiffrée.",
     calldataLabel: "Données de transaction",
     envelopeLabel: "Enveloppe chiffrée (identifiant de contenu)",
     copy: "Copier",

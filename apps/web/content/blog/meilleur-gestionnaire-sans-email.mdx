@@ -105,13 +105,13 @@ Trois approches existent aujourd'hui. Elles ne se valent pas.
 
 ### Approche 1 : identité locale et Smart Account en arrière-plan
 
-VaultKeepR dérive l'identité du coffre à partir de votre mot de passe maître et de votre Secret Key, localement. En parallèle, un Smart Account ERC-4337 est créé sur Base L2 pour vous, sans aucune configuration de votre part. Les frais d'opérations on-chain sont pris en charge par un paymaster (Pimlico).
+VaultKeepR dérive l'identité du coffre à partir de votre mot de passe maître et de votre Secret Key, localement. En parallèle, un Smart Account ERC-4337 est créé sur Base L2 pour vous, sans aucune configuration de votre part. Les opérations d'héritage numérique du propriétaire sont sponsorisées par un paymaster (Pimlico) ; selon le mode de désignation, des frais de réseau peuvent rester à la charge du bénéficiaire.
 
 Avantages :
 
 - Aucune adresse email demandée.
 - Rien à installer, à financer ni à sauvegarder séparément.
-- Pas de frais de gas à payer.
+- Pas de frais de gas pour l'usage quotidien.
 
 Inconvénients :
 
@@ -181,7 +181,7 @@ Supprimer l'email crée un problème nouveau : comment récupérer l'accès si v
 
 ### Shamir Secret Sharing, seuil 3 sur 5
 
-VaultKeepR propose une récupération par Shamir Secret Sharing, seuil 3 sur 5, dans son offre Premium. La clé de récupération est découpée en cinq fragments. Trois fragments suffisent à la reconstituer (voir [le fonctionnement du partage de secret de Shamir](/blog/shamir-secret-sharing-password-manager)). Le projet indique que les fragments se répartissent sur cinq canaux distincts, sans tiers de confiance.
+VaultKeepR propose une récupération par Shamir Secret Sharing, seuil 3 sur 5, dans son offre Premium. La clé de récupération est découpée en cinq fragments. Trois fragments suffisent à la reconstituer (voir [le fonctionnement du partage de secret de Shamir](/blog/shamir-secret-sharing-explained)). Le projet indique que les fragments se répartissent sur cinq canaux distincts, sans tiers de confiance.
 
 Répartissez les fragments entre des lieux qui ne tombent pas tous en même temps. Un fragment dans le même tiroir qu'un autre, ou dans le même cloud qu'un autre, ne compte que pour un.
 
@@ -219,7 +219,7 @@ Oui, si son inscription et sa récupération ne reposent pas sur une adresse. Va
 
 ### Faut-il un compte blockchain pour utiliser VaultKeepR ?
 
-Non. Un Smart Account ERC-4337 est créé automatiquement en arrière-plan, et les frais de gas sont pris en charge. Vous n'avez rien à installer ni à financer.
+Non. Un Smart Account ERC-4337 est créé automatiquement en arrière-plan ; les opérations d'héritage numérique du propriétaire sont sponsorisées par un paymaster, et selon le mode de désignation, des frais de réseau peuvent rester à la charge du bénéficiaire. Vous n'avez rien à installer pour l'usage quotidien.
 
 ### Que se passe-t-il si je perds mon téléphone ?
 

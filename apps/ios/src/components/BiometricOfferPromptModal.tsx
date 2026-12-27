@@ -1,10 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Modal, View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Fingerprint } from "lucide-react-native";
 import { C, R, useThemedStyles } from "../theme";
 import { useLocale } from "../context/LocaleContext";
 import { useVault } from "../context/VaultContext";
-import { clearPendingBiometricOffer } from "../lib/postCreateBiometricOffer";
+import { clearPendingBiometricOffer, getPendingBiometricOfferKind, type BiometricOfferKind } from "../lib/postCreateBiometricOffer";
 import { ButtonPrimary } from "./ButtonPrimary";
 
 interface BiometricOfferPromptModalProps {
@@ -18,6 +18,18 @@ export function BiometricOfferPromptModal({ visible, onDone }: BiometricOfferPro
   const { masterPassword, setBiometricEnabled } = useVault();
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
+  const [kind, setKind] = useState<BiometricOfferKind>("create");
+
+  useEffect(() => {
+    if (!visible) return;
+    let cancelled = false;
+    void getPendingBiometricOfferKind().then((pendingKind) => {
+      if (!cancelled) setKind(pendingKind);
+    });
+    return () => { cancelled = true; };
+  }, [visible]);
+
+  const isImport = kind === "import";
 
   const handleLater = async () => {
     await clearPendingBiometricOffer();
@@ -45,11 +57,15 @@ export function BiometricOfferPromptModal({ visible, onDone }: BiometricOfferPro
           <View style={s.iconWrap}>
             <Fingerprint size={30} color={C.accent} strokeWidth={1.8} />
           </View>
-          <Text style={s.title}>{t("biometricOffer.title")}</Text>
-          <Text style={s.body}>{t("biometricOffer.body")}</Text>
+          <Text style={s.title}>
+            {t(isImport ? "postImportReenroll.titleBiometric" : "biometricOffer.title")}
+          </Text>
+          <Text style={s.body}>
+            {t(isImport ? "postImportReenroll.bodyBiometric" : "biometricOffer.body")}
+          </Text>
           {error ? <Text style={s.errorText}>{error}</Text> : null}
           <ButtonPrimary
-            label={working ? t("common.loading") : t("biometricOffer.enable")}
+            label={working ? t("common.loading") : t(isImport ? "postImportReenroll.action" : "biometricOffer.enable")}
             onPress={() => { void handleEnable(); }}
             loading={working} />
           <TouchableOpacity

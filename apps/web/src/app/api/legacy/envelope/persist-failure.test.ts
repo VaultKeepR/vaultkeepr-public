@@ -1,3 +1,9 @@
+import { vi } from "vitest";
+vi.mock("@/app/api/premium/checkPremium", () => ({
+  getWalletTier: () => "premium",
+  isWalletPremium: () => true,
+  isAnyWalletPremium: () => true,
+}));
 import { describe, it, expect, afterAll } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,11 +15,13 @@ import { createEnvelopeBundle, envelopeCidFor, getPublicKeyFromPrivate } from "@
 import { POST } from "./route";
 import { getEnvelope } from "./store";
 import { formatProofMessage } from "@/lib/proofMessage";
+import { grantLegacyPremium } from "@/lib/__tests__/legacyPremiumTestUtils";
 
 const TMP_DIR = mkdtempSync(join(tmpdir(), "vk-legacy-persist-"));
 const BLOCKER = join(TMP_DIR, "not-a-directory");
 writeFileSync(BLOCKER, "x");
 process.env.VAULT_CID_STORE_DIR = BLOCKER;
+process.env.PREMIUM_STORE_DIR = TMP_DIR;
 
 const MASTER_KEY = "0x" + "ab".repeat(32);
 
@@ -25,6 +33,7 @@ afterAll(() => {
 describe("legacy envelope persistence before arming", () => {
   it("fails the store request instead of claiming the envelope was published when the write failed", async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
+    grantLegacyPremium(owner.address);
     const heirKey = generatePrivateKey();
     const heir = privateKeyToAccount(heirKey);
     const bundle = JSON.stringify(

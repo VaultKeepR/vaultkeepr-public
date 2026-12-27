@@ -139,6 +139,8 @@ To store encrypted payload shards on tamper-evident hardware tags, read our guid
 
 **Popular solutions**: Gnosis Safe, Casa, Unchained Capital
 
+Each signing device still needs its own backup: multi-sig spreads the storage problem rather than removing it. It suits organizations better than most individuals.
+
 ### 5. Distributed Geographic Storage
 
 **How it works**: Split your seed phrase into parts and store each part in a different geographic location (home safe, bank vault, trusted family member, lawyer's office).
@@ -207,9 +209,16 @@ To store encrypted payload shards on tamper-evident hardware tags, read our guid
 | NFC/QR backup | ***** | ***** | Hardware cost | Fast recovery, tech-savvy |
 | Decentralized storage | ***** | ***** | Varies | Maximum decentralization |
 
+## What to Do Now
+
+1. **Audit current storage**: List where you keep seed phrases now
+2. **Test recovery process**: Try restoring from backups before you need to
+3. **Document access procedures**: Write down the steps for emergency recovery
+4. **Set up redundancy**: Never rely on single storage locations
+
 ## The VaultKeepR Approach: Defense in Depth
 
-Ensure your heirs can recover lost keys without leaking them: read our blueprint for [crypto inheritance and succession planning](/blog/digital-inheritance-web3).
+Ensure your heirs can recover lost keys without leaking them: read our blueprint for [crypto inheritance and succession planning](/blog/digital-inheritance-password-manager).
 
 VaultKeepR combines multiple methods for maximum security:
 
@@ -269,7 +278,7 @@ VaultKeepR aims for a practical balance: strong encryption with simple daily use
 ## Keep Reading
 
 - [What Is a Zero-Knowledge Password Manager?](/blog/what-is-zero-knowledge-encryption)
-- [Best Password Manager Without Email in 2026](/blog/best-password-manager-without-email)
+- [Best Password Manager Without Email in 2026](/blog/password-manager-without-email-or-phone)
 - [VaultKeepR vs Bitwarden — The Complete Privacy Comparison](/blog/vaultkeepr-vs-bitwarden)
 - [The Case for Decentralized Password Storage](/blog/decentralized-password-storage)
 

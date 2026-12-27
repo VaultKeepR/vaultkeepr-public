@@ -14,7 +14,7 @@ const VALID_COUPONS: Record<string, {discountPercent: number;label: string;}> = 
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(ip, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(ip, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs, "crypto/coupon");
 
   try {

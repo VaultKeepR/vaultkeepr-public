@@ -21,12 +21,20 @@ async function licenseKeyLookupResponse(key: string, deviceId: string | null): P
   const { findLicenseByKey, addDeviceToLicense } = await import("./store");
   const found = findLicenseByKey(key);
   if (!found) {
-    return NextResponse.json({ premiumUntil: null, devices: [] });
+    return NextResponse.json({ ok: false, premiumUntil: null, devices: [] });
   }
-  if (deviceId && found.record.devices?.some((d) => d.deviceId === deviceId)) {
-    addDeviceToLicense(key, deviceId, found.record.devices.find((d) => d.deviceId === deviceId)!.platform);
+  const device = deviceId
+    ? found.record.devices?.find((d) => d.deviceId === deviceId)
+    : undefined;
+  if (!deviceId || !device) {
+    return NextResponse.json(
+      { ok: false, error: "device_required", premiumUntil: null, devices: [] },
+      { status: 403 }
+    );
   }
+  addDeviceToLicense(key, deviceId, device.platform);
   return NextResponse.json({
+    ok: true,
     premiumUntil: found.record.premiumUntil,
     tier: found.record.tier || "premium",
     devices: found.record.devices ?? [],
@@ -37,7 +45,7 @@ async function licenseKeyLookupResponse(key: string, deviceId: string | null): P
 export async function GET(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`premium-get:${ip}`, { max: 20, windowMs: 60_000 });
+  const rl = await checkRateLimit(`premium-get:${ip}`, { max: 20, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const userId = request.nextUrl.searchParams.get("userId");
@@ -130,7 +138,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`premium-post:${ip}`, { max: 5, windowMs: 60_000 });
+  const rl = await checkRateLimit(`premium-post:${ip}`, { max: 5, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const auth = request.headers.get("authorization");

@@ -5,7 +5,14 @@ const ADDRESS = "0x" + "ab".repeat(20);
 
 describe("popupOwnerProof: the actions the popup may ask a proof for", () => {
   it("are the cloud, unpin, legacy and licence actions", () => {
-    expect([...POPUP_PROOF_ACTIONS].sort()).toEqual(["cloud-delete", "cloud-upload", "legacy-beneficiaries", "licence", "unpin", "upload"]);
+    expect([...POPUP_PROOF_ACTIONS].sort()).toEqual(["cloud-delete", "cloud-upload", "legacy-beneficiaries", "legacy-invite", "licence", "unpin", "upload"]);
+  });
+
+  it("signs a legacy-invite proof for the wallet address", async () => {
+    const ownerProof = vi.fn(async (address: string, action: string) => ({ signature: "0xs", message: `VaultKeepR:${address}:${action}:1` }));
+    const r = await popupOwnerProof(ADDRESS, "legacy-invite", ownerProof);
+    expect(r).toEqual({ ok: true, signature: "0xs", message: `VaultKeepR:${ADDRESS}:legacy-invite:1` });
+    expect(ownerProof).toHaveBeenCalledWith(ADDRESS, "legacy-invite");
   });
 
   it("signs an allowed action for the account in the session", async () => {

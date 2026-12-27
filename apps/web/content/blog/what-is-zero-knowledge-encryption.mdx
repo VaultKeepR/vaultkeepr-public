@@ -117,7 +117,45 @@ Zero-knowledge isn't all upside. There's a fundamental trade-off:
 
 There's no "forgot password" email, no support ticket that can magically restore access. This is by design — the same property that protects you from attackers also means you must take responsibility for your own security.
 
-VaultKeepR offers **Shamir Secret Sharing** as an opt-in Premium feature, configured in advance with a backup password, to mitigate this risk. Your recovery key can be split into fragments (e.g., 3-of-5), distributed across your device, IPFS, a trusted guardian, an on-chain timelock, and an encrypted relay. You need a threshold of fragments to recover - but no single entity (including VaultKeepR) holds enough to access your vault.
+VaultKeepR offers **Shamir Secret Sharing** as an opt-in Premium feature, configured in advance with a backup password, to mitigate this risk. Your recovery key can be split into fragments (e.g., 3-of-5), distributed across your device, IPFS, a trusted guardian, the `VaultKeeperFragments` contract on Base, and the VaultKeepR API. You need a threshold of fragments to recover - but no single entity (including VaultKeepR) holds enough to access your vault.
+
+## Zero-Knowledge Password Manager: The Practical Constraints
+
+A zero-knowledge password manager does the work on your side, and that has a price.
+
+- **Recovery takes preparation.** The provider cannot reset what it never had, so any recovery method has to be set up before you need it.
+- **Unlocking costs compute.** Key derivation and encryption run on your device and use battery and CPU. Argon2id is slow on purpose, to make brute force expensive.
+- **The server cannot help with your content.** It only holds ciphertext, so it cannot search or organize your entries for you.
+
+### Encrypting in the browser: a generic example
+
+WebCrypto makes browser-side encryption practical, but it offers neither XChaCha20 nor Argon2id. The snippet below is a generic AES-GCM example, not VaultKeepR's vault format, which uses the @noble libraries:
+
+```typescript
+// Generate vault encryption key
+const keyMaterial = await window.crypto.subtle.importKey(
+  'raw',
+  derivedKey,
+  { name: 'HKDF' },
+  false,
+  ['deriveKey']
+);
+
+const vaultKey = await window.crypto.subtle.deriveKey(
+  {
+    name: 'HKDF',
+    info: new TextEncoder().encode('vault-encryption'),
+    salt: vaultSalt,
+    hash: 'SHA-256'
+  },
+  keyMaterial,
+  { name: 'AES-GCM', length: 256 },
+  false,
+  ['encrypt', 'decrypt']
+);
+```
+
+This runs natively in browsers without plugins or extensions.
 
 ## How to Verify Zero-Knowledge Claims
 
@@ -141,7 +179,7 @@ Yes. VaultKeepR is a zero knowledge password manager that encrypts passwords loc
 
 ### How does a zero knowledge password manager differ from a traditional one?
 
-Traditional password managers can access your metadata, vault structure, and sometimes derive keys server-side. A zero knowledge architecture ensures encryption happens client-side, the server stores only ciphertext, and the provider cannot reset your master password. Read our [comparison with traditional password managers](/blog/best-password-manager-without-email) for a deeper breakdown.
+Traditional password managers can access your metadata, vault structure, and sometimes derive keys server-side. A zero knowledge architecture ensures encryption happens client-side, the server stores only ciphertext, and the provider cannot reset your master password. Read our [comparison with traditional password managers](/blog/password-manager-without-email-or-phone) for a deeper breakdown.
 
 ### Is zero-knowledge the same as end-to-end encryption?
 
@@ -184,8 +222,6 @@ In a zero-knowledge model:
 This is not a policy or a promise — it's a mathematical consequence of the architecture. The provider physically cannot decrypt your data because the decryption key is never transmitted.
 
 ## Zero-Knowledge Architecture: Comparison Across Password Managers
-
-Explore client-side key derivation, blinded tokens, and zero-leakage models in our blueprint on [zero-knowledge architecture for modern vaults](/blog/zero-knowledge-architecture).
 
 Not all password managers implement zero-knowledge the same way. Here's how the major players compare:
 
@@ -257,7 +293,7 @@ The password manager landscape has shifted dramatically:
 - [Decentralized Sync with CRDT and IPFS](/blog/decentralized-sync-crdt-ipfs)
 - [VaultKeepR vs 1Password — Full Comparison](/blog/vaultkeepr-vs-1password)
 - [VaultKeepR vs Bitwarden — Full Comparison](/blog/vaultkeepr-vs-bitwarden)
-- [Best Password Manager Without Email in 2026](/blog/best-password-manager-without-email)
+- [Best Password Manager Without Email in 2026](/blog/password-manager-without-email-or-phone)
 - [Keeper Alternatives — Best Secure Password Managers 2026](/blog/keeper-alternatives)
 - [LastPass Migration Guide — Switch to VaultKeepR](/blog/how-to-migrate-from-lastpass)
 - [Compare VaultKeepR vs 1Password](/compare/1password)

@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
 
 
   const rlKey = `contact:${getClientIp(request.headers)}`;
-  const rl = checkRateLimit(rlKey, { max: 3, windowMs: 60_000 });
+  const rl = await checkRateLimit(rlKey, { max: 3, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
 

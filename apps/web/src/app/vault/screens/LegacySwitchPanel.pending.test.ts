@@ -135,7 +135,7 @@ async function mount() {
   el = document.createElement("div");
   document.body.appendChild(el);
   root = createRoot(el);
-  let node: any = React.createElement(LegacySwitchPanel);
+  let node: any = React.createElement(LegacySwitchPanel, { premium: { isPremium: true } });
   if (i18n.VaultLocaleProvider) node = React.createElement(i18n.VaultLocaleProvider, null, node);
   await act(async () => {
     root?.render(node);

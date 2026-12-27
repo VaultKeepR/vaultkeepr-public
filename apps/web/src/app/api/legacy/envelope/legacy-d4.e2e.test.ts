@@ -1,3 +1,8 @@
+vi.mock("@/app/api/premium/checkPremium", () => ({
+  getWalletTier: () => "premium",
+  isWalletPremium: () => true,
+  isAnyWalletPremium: () => true,
+}));
 import { describe, it, expect, afterAll, beforeEach, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,6 +20,7 @@ import type { Address } from "viem";
 const TMP_DIR = mkdtempSync(join(tmpdir(), "vk-legacy-d4-"));
 const IPFS_ORIGIN = "http://127.0.0.1:9";
 process.env.VAULT_CID_STORE_DIR = TMP_DIR;
+process.env.PREMIUM_STORE_DIR = TMP_DIR;
 process.env.LEGACY_CONTRACT_ADDRESS = "0x3333333333333333333333333333333333333333";
 process.env.IPFS_API_URL = IPFS_ORIGIN;
 
@@ -55,6 +61,7 @@ import { POST as uploadPost } from "@/app/api/ipfs/upload/route";
 import { armWebLegacy } from "@/lib/legacyArmClient";
 import * as legacyPart from "@/lib/legacyPart";
 import { formatProofMessage } from "@/lib/proofMessage";
+import { grantLegacyPremium } from "@/lib/__tests__/legacyPremiumTestUtils";
 import { buildSyncPayload } from "@/lib/vault-web/syncPayload";
 import { createVaultWithPassword } from "@/lib/vault-web/cryptoOrchestration";
 
@@ -185,6 +192,7 @@ async function fetchRaw(cid: string): Promise<string> {
 describe("legacy D4 (latest synced vault after arming)", () => {
   it("finds an entry added after arming through the real managed sync pointer, for every beneficiary", async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
+    grantLegacyPremium(owner.address);
     const heir1 = privateKeyToAccount(generatePrivateKey());
     const heir2 = privateKeyToAccount(generatePrivateKey());
     const created = await createVaultWithPassword(PASSWORD);
@@ -268,6 +276,7 @@ describe("legacy D4 (latest synced vault after arming)", () => {
 
   it("keeps the arm-time CID when the owner never synced again", async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
+    grantLegacyPremium(owner.address);
     const heir = privateKeyToAccount(generatePrivateKey());
     const created = await createVaultWithPassword(PASSWORD);
     const vault = addEntry({ ...created.vault, secretKey: created.secretKey }, {
@@ -310,6 +319,7 @@ describe("legacy D4 (latest synced vault after arming)", () => {
 
   it("personal-node update records the synced CID with an owner proof, and a failed lookup falls back with a warning", async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
+    grantLegacyPremium(owner.address);
     const heir = privateKeyToAccount(generatePrivateKey());
     const created = await createVaultWithPassword(PASSWORD);
     const vault = addEntry({ ...created.vault, secretKey: created.secretKey }, {

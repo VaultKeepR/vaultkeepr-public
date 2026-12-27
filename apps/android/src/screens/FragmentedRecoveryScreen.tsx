@@ -20,7 +20,6 @@ import { useArgon2 } from "../sync/Argon2WebView";
 import { IconChevronLeft } from "../components/Icons";
 import {
   combineFragmentsAndDecrypt,
-  computeLookupIdHash,
   decryptFragment,
   getFragmentFromChain,
   isContractConfigured,
@@ -32,6 +31,7 @@ import type { DeriveKeyPasswordFn } from "../storage/vaultStorage";
 import type { EncryptedFragmentPayload } from "@vaultkeepr/core";
 import { C, R, shadows, useThemedStyles } from "../theme";
 import { useSecureScreen } from "../hooks/useSecureScreen";
+import { resolveFragmentedRecoveryManifest } from "../sync/fragmentedLookup";
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || "https://vaultkeepr.xyz";
 const CONTRACT_ADDRESS = process.env.EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS || "";
@@ -45,15 +45,6 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
-interface FragmentedManifest {
-  version: 5;
-  lookupIdHash: string;
-  vaultCid: string;
-  threshold: number;
-  total: number;
-  partCids: Record<number, string>;
-  updatedAt: number;
-}
 
 interface EncryptedVaultPayload {
   ciphertext: string;
@@ -71,6 +62,7 @@ export default function FragmentedRecoveryScreen() {
   const goBack = () => navigation.goBack();
 
   const [recoveryId, setRecoveryId] = useState("");
+  const [accountAddress, setAccountAddress] = useState("");
   const [password, setPassword] = useState("");
   const [contactFragmentB64, setContactFragmentB64] = useState("");
   const [loading, setLoading] = useState(false);
@@ -103,26 +95,30 @@ export default function FragmentedRecoveryScreen() {
     setLoading(true);
     setError(null);
     try {
-      const lookupIdHash = computeLookupIdHash(rid);
-
-      const manifestRes = await fetch(`${API_BASE}/api/fragmented/${lookupIdHash}`);
-      if (!manifestRes.ok) {
-        const data = await manifestRes.json().catch(() => ({}));
-        throw new Error(data?.error || `Manifest: ${manifestRes.status}`);
-      }
-      const manifest = (await manifestRes.json()) as FragmentedManifest;
-
-      const [vaultJson, deviceResult] = await Promise.all([
-      fetchFromStorage(manifest.vaultCid),
-      getDeviceFragment(lookupIdHash)]
+      const lookup = await resolveFragmentedRecoveryManifest(rid, accountAddress, (lookupIdHash) =>
+        fetch(`${API_BASE}/api/fragmented/${lookupIdHash}`)
       );
+      if (!lookup.ok) {
+        if (lookup.reason === "http-error") throw new Error(lookup.error || `Manifest: ${lookup.status}`);
+        throw new Error("Manifest: 404");
+      }
+      const { manifest, lookupIdHash, candidates } = lookup;
+
+      const [vaultJson, ...deviceResults] = await Promise.all([
+        fetchFromStorage(manifest.vaultCid),
+        ...candidates.map(async (candidate) => ({
+          candidate,
+          device: await getDeviceFragment(candidate).catch(() => null)
+        }))
+      ]);
 
       const encryptedVault = JSON.parse(vaultJson) as EncryptedVaultPayload;
 
       const fragments: Uint8Array[] = [];
 
-      if (deviceResult) {
-        fragments.push(deviceResult.fragment);
+      const deviceResult = deviceResults.find((entry) => entry.device);
+      if (deviceResult?.device) {
+        fragments.push(deviceResult.device.fragment);
       }
 
       if (contactFragmentB64.trim()) {
@@ -170,7 +166,7 @@ export default function FragmentedRecoveryScreen() {
         manifest.threshold
       );
 
-      await unlockWithVault(vault, pwd, deriveKeyPwdViaWebView);
+      await unlockWithVault(vault, pwd, deriveKeyPwdViaWebView, { offerBiometric: true });
       setViewState("list");
       Alert.alert(t("common.success"), t("fragmented.recoverySuccessBody"));
     } catch (e) {
@@ -217,7 +213,20 @@ export default function FragmentedRecoveryScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             editable={!loading} />
-          
+
+          <View style={s.labelRow}>
+            <Text style={s.labelInline}>{t("fragmented.accountAddressLabel")}</Text>
+            <FragmentHint text={t("fragmented.accountAddressHint")} title={t("common.details")} />
+          </View>
+          <TextInput
+            style={s.input}
+            value={accountAddress}
+            onChangeText={setAccountAddress}
+            placeholder={t("fragmented.accountAddressPlaceholder")}
+            placeholderTextColor={C.textMuted}
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!loading} />
 
           <View style={s.labelRow}>
             <Text style={s.labelInline}>{t("common.masterPassword")}</Text>
@@ -232,7 +241,6 @@ export default function FragmentedRecoveryScreen() {
             secureTextEntry
             autoCapitalize="none"
             editable={!loading} />
-          
 
           <View style={s.labelRow}>
             <Text style={s.labelInline}>{t("fragmented.contactPartLabel")}</Text>

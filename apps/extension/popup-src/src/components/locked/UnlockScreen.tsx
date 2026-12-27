@@ -23,10 +23,12 @@ import { usePremium } from "../../hooks/usePremium";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { sendMessage } from "../../lib/chromeMessaging";
 import { receiveJoinCode } from "../../lib/keyJoinFlow";
+import { markPostSyncPending } from "../PostSyncPrfPrompt";
 import { sanitizeSvg } from "../../utils/sanitizeSvg";
 import { isPasskeyPrfAvailable } from "../../lib/uiHelpers";
 import { buildAllowCredentials, buildPrfGetOptions, buildPrfSalt, getCanonicalExtensionRpId } from "../../lib/prfWebauthn";
 import { mapPrfUnlockError, selectPrfUnlockCredentials, summarizePrfCredentials, type PrfCredentialLike } from "../../lib/prfPasskeyState";
+import { evaluatePairPrfCoverageFromStorage } from "../../lib/pairPrfCoverage";
 
 interface UnlockScreenProps {
   onBack: () => void;
@@ -90,9 +92,23 @@ export function UnlockScreen({
         const data = await chrome.storage.session.get(["vaultEntries", "vaultLocked"]);
         const raw = data?.vaultEntries;
         if (Array.isArray(raw) && data?.vaultLocked === false) {
+          let passkeyCovered = false;
+          try {
+            const coverage = await evaluatePairPrfCoverageFromStorage({
+              authType: "password",
+              masterPassword: joinPassword
+            });
+            passkeyCovered = coverage.covered;
+          } catch {
+            passkeyCovered = false;
+          }
           await setEntries(migrateEntries(raw as VaultEntry[]));
+          if (!passkeyCovered) {
+            await markPostSyncPending("reenroll");
+          }
           await setLocked(false);
           toast.success(t("keyJoin.joined"));
+          if (passkeyCovered) toast.info(t("postImportReenroll.staysActivePasskey"));
           return;
         }
         setJoinError(t("keyJoin.unlockFailed"));
@@ -584,9 +600,28 @@ export function UnlockScreen({
         }
       }
 
+      let passkeyCovered = false;
+      if (payload.masterPassword) {
+        try {
+          const coverage = await evaluatePairPrfCoverageFromStorage({
+            authType: payload.authType,
+            masterPassword: payload.masterPassword
+          });
+          passkeyCovered = coverage.covered;
+        } catch {
+          passkeyCovered = false;
+        }
+      }
+
       closeQrOverlay();
       toast.success(t("pair.success"));
+      if (!passkeyCovered) {
+        await markPostSyncPending("reenroll");
+      }
       await setLocked(false);
+      if (passkeyCovered) {
+        toast.info(t("postImportReenroll.staysActivePasskey"));
+      }
     } catch (e: any) {
       console.error("[LockView-QRSync] Import error:", e);
       setUnlockStatus(t("common.error"));
@@ -667,11 +702,25 @@ export function UnlockScreen({
         error?: string;
       }>({ type: "RESTORE_FROM_BACKUP", password: pwd });
       if (res?.ok && Array.isArray(res.entries)) {
+        let passkeyCovered = false;
+        try {
+          const coverage = await evaluatePairPrfCoverageFromStorage({
+            authType: "password",
+            masterPassword: pwd
+          });
+          passkeyCovered = coverage.covered;
+        } catch {
+          passkeyCovered = false;
+        }
         await setEntries(migrateEntries(res.entries as VaultEntry[]));
+        if (!passkeyCovered) {
+          await markPostSyncPending("reenroll");
+        }
         await setLocked(false);
         setRestorePassword("");
         setRestoreStatus("");
         setShowRestoreModal(false);
+        if (passkeyCovered) toast.info(t("postImportReenroll.staysActivePasskey"));
       } else {
         setRestoreStatus(res?.error || t("common.error"));
         setRestoreError(true);
@@ -701,6 +750,7 @@ export function UnlockScreen({
           <FragmentedRecoveryForm
             onRecovered={async (entries) => {
               await setEntries(migrateEntries(entries));
+              await markPostSyncPending("reenroll");
               await setLocked(false);
               setShowFragmentedRecovery(false);
             }}

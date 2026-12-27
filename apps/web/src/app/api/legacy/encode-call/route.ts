@@ -13,8 +13,10 @@
 
 
 import { NextResponse } from "next/server";
-import { encodeFunctionData } from "viem";
+import { encodeFunctionData, isAddress } from "viem";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
+import { OWNER_ACTIONS, checkDatedOwnerProof } from "@/lib/ownerProof";
+import { hasLegacyPremium, LEGACY_PREMIUM_REQUIRED_ERROR } from "@/lib/legacyPremium";
 
 const LEGACY_ABI = [
 {
@@ -59,12 +61,41 @@ const ALLOWED_FUNCTIONS = new Set(LEGACY_ABI.map((f) => f.name));
 
 export async function POST(req: Request) {
   const ip = getClientIp(req.headers);
-  const rl = checkRateLimit(ip, { max: 20, windowMs: 60_000 });
+  const rl = await checkRateLimit(ip, { max: 20, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs, "legacy/encode-call");
 
   try {
     const body = await req.json();
-    const { functionName, args } = body;
+    const {
+      functionName,
+      args,
+      walletAddress,
+      ownerAddress,
+      signature = "",
+      message = "",
+    } = body;
+
+    if (!walletAddress || !isAddress(walletAddress)) {
+      return NextResponse.json({ error: "Invalid wallet address" }, { status: 400 });
+    }
+    if (ownerAddress !== undefined && (typeof ownerAddress !== "string" || !isAddress(ownerAddress))) {
+      return NextResponse.json({ error: "Invalid owner address" }, { status: 400 });
+    }
+    if (!signature || !message) {
+      return NextResponse.json({ error: "preuve requise" }, { status: 403 });
+    }
+    const proof = await checkDatedOwnerProof({
+      owner: walletAddress,
+      signature,
+      message,
+      allowed: OWNER_ACTIONS.legacyEncode,
+    });
+    if (!proof.ok) {
+      return NextResponse.json({ error: "preuve invalide" }, { status: 403 });
+    }
+    if (!hasLegacyPremium(walletAddress, ownerAddress)) {
+      return NextResponse.json({ error: LEGACY_PREMIUM_REQUIRED_ERROR }, { status: 403 });
+    }
 
     if (!functionName || !ALLOWED_FUNCTIONS.has(functionName)) {
       return NextResponse.json(

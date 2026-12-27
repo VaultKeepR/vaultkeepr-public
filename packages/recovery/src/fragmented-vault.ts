@@ -176,3 +176,75 @@ export function generateRecoveryId(): string {
   const bytes = randomBytes(16);
   return bytesToHex(bytes);
 }
+
+export interface FragmentedManifest {
+  version: number;
+  lookupIdHash: string;
+  vaultCid: string;
+  threshold: number;
+  total: number;
+  partCids: Record<number, string>;
+  updatedAt: number;
+}
+
+export function computeAaLookupIdHash(recoveryId: string, aaAddress: string): string {
+  return computeLookupIdHash(`${recoveryId}:${aaAddress.toLowerCase()}`);
+}
+
+export function fragmentedLookupCandidates(
+recoveryId: string,
+aaAddress: string | null | undefined)
+: string[] {
+  const legacy = computeLookupIdHash(recoveryId);
+  if (!aaAddress?.trim()) return [legacy];
+  const aa = computeAaLookupIdHash(recoveryId, aaAddress.trim());
+  return aa === legacy ? [aa] : [aa, legacy];
+}
+
+const AA_ADDRESS_RE = /^0x[0-9a-f]{40}$/;
+
+export function fragmentedLookupCandidatesForAddresses(
+recoveryId: string,
+aaAddresses: Array<string | null | undefined>)
+: string[] {
+  const seen = new Set<string>();
+  const candidates: string[] = [];
+  for (const raw of aaAddresses) {
+    const normalized = raw?.trim().toLowerCase() ?? "";
+    if (!AA_ADDRESS_RE.test(normalized)) continue;
+    const hash = computeAaLookupIdHash(recoveryId, normalized);
+    if (seen.has(hash)) continue;
+    seen.add(hash);
+    candidates.push(hash);
+  }
+  const legacy = computeLookupIdHash(recoveryId);
+  if (!seen.has(legacy)) candidates.push(legacy);
+  return candidates;
+}
+
+export type FragmentedManifestLookupResult =
+  | { ok: true; lookupIdHash: string; manifest: FragmentedManifest; candidates: string[] }
+  | { ok: false; reason: "not-found"; candidates: string[] }
+  | { ok: false; reason: "http-error"; status: number; error: string; lookupIdHash: string; candidates: string[] };
+
+export async function findFragmentedManifest(
+candidates: string[],
+fetchManifest: (lookupIdHash: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>)
+: Promise<FragmentedManifestLookupResult> {
+  for (const lookupIdHash of candidates) {
+    const res = await fetchManifest(lookupIdHash);
+    if (res.ok) {
+      const manifest = await res.json() as FragmentedManifest;
+      return { ok: true, lookupIdHash, manifest, candidates };
+    }
+    if (res.status !== 404) {
+      let error = "";
+      try {
+        const data = await res.json() as { error?: unknown };
+        if (typeof data?.error === "string") error = data.error;
+      } catch {}
+      return { ok: false, reason: "http-error", status: res.status, error, lookupIdHash, candidates };
+    }
+  }
+  return { ok: false, reason: "not-found", candidates };
+}

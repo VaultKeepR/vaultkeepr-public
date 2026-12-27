@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkDatedOwnerProof, OWNER_ACTIONS } from "@/lib/ownerProof";
+import { hasLegacyPremium, LEGACY_PREMIUM_REQUIRED_ERROR } from "@/lib/legacyPremium";
 import { getCorsHeaders, normalizeAndValidateAddress } from "@/lib/cors";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { recordLegacyLatestForWallet, isStoredVaultCid } from "../relay";
+import { getLatestEnvelopeForWallet } from "../../envelope/store";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +25,7 @@ export async function OPTIONS(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const headers = corsHeaders(request);
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`legacy-latest-update:${ip}`, { max: 30, windowMs: 60_000 });
+  const rl = await checkRateLimit(`legacy-latest-update:${ip}`, { max: 30, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {
@@ -58,6 +60,10 @@ export async function POST(request: NextRequest) {
   });
   if (!proof.ok) {
     return NextResponse.json({ error: "preuve invalide" }, { status: 403, headers });
+  }
+  const current = getLatestEnvelopeForWallet(walletAddress);
+  if (!hasLegacyPremium(walletAddress, current?.entry.owner)) {
+    return NextResponse.json({ error: LEGACY_PREMIUM_REQUIRED_ERROR }, { status: 403, headers });
   }
   const updated = recordLegacyLatestForWallet(walletAddress, cid, Date.now());
   if (!updated) {

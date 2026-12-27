@@ -26,6 +26,9 @@ export interface PrfEnrollOptions {
 
   /** Existing credentials this explicit re-enrollment is replacing. */
   replaceCredentialIds?: string[];
+
+  /** Add a credential for a vault not covered yet while preserving every existing one. */
+  allowExistingCredentials?: boolean;
 }
 
 export interface PrfEnrollResult {
@@ -97,7 +100,11 @@ opts: PrfEnrollOptions = {})
     const replaceIds = Array.isArray(opts.replaceCredentialIds)
       ? opts.replaceCredentialIds.filter(Boolean)
       : [];
-    if (existingCreds.length > 0 && replaceIds.length === 0) {
+    if (
+      existingCreds.length > 0 &&
+      replaceIds.length === 0 &&
+      !opts.allowExistingCredentials
+    ) {
       return {
         ok: false,
         error: "A passkey is already enrolled. Re-enroll it explicitly from Settings → Passkey so the old entry is replaced."

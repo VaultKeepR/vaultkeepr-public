@@ -68,7 +68,7 @@ export async function OPTIONS(request: NextRequest) {
 export async function GET(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`vault-cid-get:${ip}`, { max: 20, windowMs: 60_000 });
+  const rl = await checkRateLimit(`vault-cid-get:${ip}`, { max: 20, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const walletAddress = request.nextUrl.searchParams.get("wallet");
@@ -182,7 +182,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`vault-cid-post:${ip}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`vault-cid-post:${ip}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {
@@ -376,7 +376,7 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`vault-cid-del:${ip}`, { max: 5, windowMs: 60_000 });
+  const rl = await checkRateLimit(`vault-cid-del:${ip}`, { max: 5, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {walletAddress?: string;signature?: string;};

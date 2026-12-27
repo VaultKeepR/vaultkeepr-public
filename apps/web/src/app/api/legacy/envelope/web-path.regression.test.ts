@@ -1,3 +1,8 @@
+vi.mock("@/app/api/premium/checkPremium", () => ({
+  getWalletTier: () => "premium",
+  isWalletPremium: () => true,
+  isAnyWalletPremium: () => true,
+}));
 import { describe, it, expect, afterAll, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,6 +17,7 @@ import type { Address } from "viem";
 // straight to a function that reads an object. This file fails on either defect.
 const TMP_DIR = mkdtempSync(join(tmpdir(), "vk-legacy-web-path-"));
 process.env.VAULT_CID_STORE_DIR = TMP_DIR;
+process.env.PREMIUM_STORE_DIR = TMP_DIR;
 process.env.LEGACY_CONTRACT_ADDRESS = "0x3333333333333333333333333333333333333333";
 
 let claimedBy = "0x0000000000000000000000000000000000000000";
@@ -50,6 +56,7 @@ import { GET, POST } from "./route";
 import { armWebLegacy } from "@/lib/legacyArmClient";
 import { fetchLegacyPart } from "@/lib/legacyPart";
 import { deriveLegacyLatestKey } from "@vaultkeepr/legacy";
+import { grantLegacyPremium } from "@/lib/__tests__/legacyPremiumTestUtils";
 
 const MASTER_KEY = "0x" + "ab".repeat(32);
 const VAULT_SECRET_KEY = "cd".repeat(32);
@@ -88,6 +95,7 @@ function installEnvelopeFetchAdapter(): () => void {
 describe("legacy web path (arm then claim then open)", () => {
   it("arms with the real web client and opens the heir's part through the real GET and page path", async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
+    grantLegacyPremium(owner.address);
     const heir = privateKeyToAccount(generatePrivateKey());
 
     const userOps: Array<{ calls: Array<{ to: Address; data: `0x${string}`; value: bigint }> }> = [];

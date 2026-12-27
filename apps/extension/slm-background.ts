@@ -1,9 +1,6 @@
-import { Readability } from "@mozilla/readability";
 import { slmEngine, getOnnxEngine } from "./slm-engine";
 
 import { logger } from "@vaultkeepr/logger";
-import { readableArticleText } from "./lib/tos-text";
-import { stripMarkup } from "./lib/html-text";
 
 
 
@@ -14,26 +11,21 @@ typeof chrome.offscreen.hasDocument !== "undefined";
 
 
 
+// The MV3 service worker has no DOMParser: Readability extraction runs in the
+// offscreen document (offscreen.ts). Keep the service worker on the lightweight
+// HTML-to-text fallback so it does not bundle Readability twice.
 function extractTextWithReadability(html: string, url: string): string {
-  try {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, "text/html");
-    const base = doc.createElement("base");
-    base.href = url;
-    doc.head.prepend(base);
-
-    const reader = new Readability(doc, { charThreshold: 100 });
-    const article = reader.parse();
-
-    if (article?.content) {
-      return readableArticleText(article.content);
-    }
-  } catch (e) {
-    logger.warn("[SLM] Readability extraction failed, using tag scanner fallback:", e);
-  }
-
-
-  return stripMarkup(html);
+  void url;
+  logger.debug("[SLM] Using regex text extraction in background");
+  return html.
+  replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "").
+  replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "").
+  replace(/<nav[^>]*>[\s\S]*?<\/nav>/gi, "").
+  replace(/<header[^>]*>[\s\S]*?<\/header>/gi, "").
+  replace(/<footer[^>]*>[\s\S]*?<\/footer>/gi, "").
+  replace(/<[^>]+>/g, " ").
+  replace(/\s+/g, " ").
+  trim();
 }
 
 

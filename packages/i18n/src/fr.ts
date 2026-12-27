@@ -513,6 +513,24 @@ export const fr: Translations = {
     later: "Plus tard",
     failed: "Impossible d'activer le déverrouillage biométrique. Vous pouvez réessayer dans les réglages.",
   },
+  postImportReenroll: {
+    titleBiometric: "Réactivez la biométrie après l'import",
+    titlePasskey: "Réactivez votre passkey après l'import",
+    bodyBiometric:
+      "Cet import demande un réenrôlement de la biométrie sur cet appareil : c'est un simple rafraîchissement après l'import. Votre mot de passe maître ouvre toujours le coffre.",
+    bodyPasskey:
+      "Cet import demande un réenrôlement de votre passkey dans ce navigateur : c'est un simple rafraîchissement après l'import. Votre mot de passe maître ouvre toujours le coffre.",
+    action: "Réenrôler",
+    later: "Plus tard",
+    doneBiometric: "Biométrie réenrôlée sur cet appareil.",
+    donePasskey: "Passkey réenrôlée dans ce navigateur.",
+    refreshedBiometric:
+      "Biométrie réenrôlée après l'import : le déverrouillage biométrique ({method}) a été rafraîchi pour ce coffre. Votre mot de passe maître ouvre toujours le coffre.",
+    staysActiveBiometric:
+      "Import terminé. Le déverrouillage biométrique reste actif pour ce coffre.",
+    staysActivePasskey:
+      "Import terminé. Votre passkey reste active pour ce coffre.",
+  },
   keyImport: {
     refusedKeyless: "Ce fichier ne contient pas la clé de ce compte. Importez un export qui la contient. Rien n'a été modifié.",
     refusedOtherAccount: "Ce fichier appartient à un autre compte. Rien n'a été modifié.",
@@ -1239,6 +1257,9 @@ export const fr: Translations = {
     recoveryDesc:
       "Récupérez votre coffre avec la Recovery ID et au moins 3 parts (device, contact ou IPFS).",
     recoveryIdLabel: "Recovery ID (32 hex)",
+    accountAddressLabel: "Adresse du compte (facultatif)",
+    accountAddressPlaceholder: "0x...",
+    accountAddressHint: "Facultatif. Indiquez l'adresse du compte affichée sur l'appareil où ce setup a été créé si elle n'est pas disponible ici.",
     generateRecoveryId: "Générer",
     saveRecoveryId: "Enregistrer la Recovery ID",
     devicePartSaved: "Part device enregistrée",
@@ -1257,6 +1278,10 @@ export const fr: Translations = {
     contactPartLabel: "Part contact (base64, optionnel)",
     contactPartPlaceholder: "Collez la part reçue du contact",
     errorRecoveryIdRequired: "Entrez la Recovery ID (32 hex).",
+    errorPremiumRequired:
+      "La configuration du coffre fragmenté nécessite un abonnement Premium actif.",
+    errorSetupAuth:
+      "Impossible de signer la demande de configuration du coffre fragmenté. Déverrouillez le coffre et réessayez.",
     recoveryIdCopiedAlert: "Recovery ID copiée. Conservez-la en lieu sûr.",
     contactPartCopiedAlert:
       "Part contact copiée. Envoyez-la à un proche de confiance.",
@@ -1275,11 +1300,10 @@ export const fr: Translations = {
     storeOnChainConfigHint:
       "Pour activer le stockage on-chain, déployez le contrat et ajoutez fragmentContractAddress dans config.json.",
     viewTransaction: "Voir la transaction",
-    connectWalletToStore: "Connectez le wallet pour stocker on-chain",
-    storeOnChainQrHint:
-      "Scannez ce QR avec votre wallet pour cette transaction uniquement. Approuvez Ethereum et Base, puis validez la transaction sur l’appareil.",
-    storeOnChainSecondPrompt:
-      "Après la connexion : gardez l’app wallet ouverte : une deuxième demande doit apparaître pour signer la transaction sur Base (ce n’est pas seulement la connexion).",
+    storeNonceUnavailable:
+      "Impossible de lire l’emplacement on-chain du fragment. Réessayez plus tard.",
+    storeRelayFailed:
+      "Le relais de stockage on-chain a refusé la demande. Réessayez plus tard.",
     tooltipRecoveryIdSetup:
       "Gardez cette Recovery ID secrète et sauvegardée (papier ou gestionnaire de mots de passe de confiance). Elle sert à récupérer le coffre sur un autre appareil. Ce n'est ni l'adresse de votre compte ni le mot de passe maître. Elle dérive les clés qui déchiffrent les parts stockées : la perdre peut rendre la récupération impossible même s’il reste des parts.",
     tooltipRecoveryIdAfterSetup:
@@ -1287,7 +1311,7 @@ export const fr: Translations = {
     tooltipContactPart:
       "Ce QR est une part Shamir (3 sur 5). Ne la donnez qu’à un contact de confiance pour la récupération. Elle ne révèle ni le mot de passe maître ni le coffre complet sans les autres parts et votre Recovery ID.",
     tooltipStoreOnChain:
-      "Le stockage on-chain n'est plus proposé : une part chiffrée reste sur le relais VaultKeepR. Vous aurez toujours besoin de cette Recovery ID et du mot de passe maître pour ouvrir le coffre plus tard.",
+      "Stocke une part chiffrée sur Base via le relais signé VaultKeepR. La part n’est confirmée qu’après acceptation par le serveur et la chaîne. La Recovery ID et le mot de passe maître restent nécessaires pour récupérer le coffre.",
     tooltipActivate3of5:
       "Crée 5 parts chiffrées ; 3 suffisent pour reconstituer la clé. Les parts partent vers IPFS, cet appareil, le contact, optionnellement Base, et le canal API. Lancez l’activation seulement si la Recovery ID est sauvegardée : la changer impose de refaire le setup.",
     tooltipRecoveryIdRecover:
@@ -1297,8 +1321,6 @@ export const fr: Translations = {
     tooltipContactPartRecover:
       "Optionnel si vous avez déjà assez de parts (appareil, IPFS, chaîne). Collez la part base64 reçue du contact quand il vous faut une part de plus pour atteindre le seuil (ex. 3 sur 5).",
     recoverySuccessBody: "Votre coffre fragmenté a été restauré.",
-    onChainDeprecated:
-      "Le stockage on-chain des fragments n'est plus disponible. Les parts restent sur le relais VaultKeepR.",
   },
   nfcSetup: {
     title: "Configurer une Puce NFC",
@@ -2067,7 +2089,7 @@ export const fr: Translations = {
     proCol: "Cloud Pro",
     featPrice: "Tarif",
     priceFree: "0 €",
-    pricePremium: "14,99 € / an · 2,49 € / mois",
+    pricePremium: "17,99 € / an · 2,49 € / mois",
     priceUltimate: "69,99 € / an · 6,99 € / mois",
     pricePro: "39,99 € / an · 3,99 € / mois",
     billingLabel: "Formule",
@@ -2682,10 +2704,10 @@ export const fr: Translations = {
     importing: "Import du vault...",
     encrypting: "Chiffrement et envoi...",
     biometricEnabledNotice:
-      "Déverrouillage biométrique ({method}) activé pour ce coffre.",
+      "Biométrie réenrôlée après l'import : le déverrouillage biométrique ({method}) a été rafraîchi pour ce coffre. Votre mot de passe maître ouvre toujours le coffre.",
     biometricSetupNotice:
-      "Activez {method} dans les réglages de l'appareil pour déverrouiller ce coffre.",
-    biometricSettingsAction: "Ouvrir les réglages",
+      "Cet import demande un réenrôlement de la biométrie : activez {method} dans les réglages de l'appareil, c'est un simple rafraîchissement après l'import. Votre mot de passe maître ouvre toujours le coffre.",
+    biometricSettingsAction: "Réenrôler",
     biometricFaceId: "Face ID",
     biometricTouchId: "Touch ID",
     biometricFingerprint: "Empreinte digitale",
@@ -2747,7 +2769,9 @@ export const fr: Translations = {
   legacy: {
     title: "Héritage Numérique",
     description:
-      "Désignez des bénéficiaires qui pourront accéder à votre coffre après une période d'inactivité.",
+      "Désignez des bénéficiaires par e-mail ou identifiant de compte qui pourront réclamer votre héritage après une période d'inactivité : l'armement prépare une enveloppe chiffrée par bénéficiaire, et le lien privé que vous remettez déchiffre leur part. Le contrat garde une référence et les délais ; l'enveloppe chiffrée est stockée hors de la blockchain.",
+    linkNotice:
+      "Le lien héritier donne accès au coffre : ne le confiez qu'à une personne de confiance. Notre serveur refuse l'accès tant que la réclamation n'est pas validée, mais c'est une protection assurée par notre serveur, pas une garantie de chiffrement : un détenteur du lien qui obtiendrait l'enveloppe par un autre canal pourrait déchiffrer.",
     setup: "Configurer l'héritage",
     setupDescription:
       "Configurez votre héritage numérique avec des bénéficiaires et un délai d'inactivité.",
@@ -2755,7 +2779,7 @@ export const fr: Translations = {
     beneficiaries: "Bénéficiaires",
     addBeneficiary: "Ajouter un bénéficiaire",
     removeBeneficiary: "Supprimer",
-    beneficiaryAddress: "Adresse Smart Account",
+    beneficiaryAddress: "Identifiant de compte",
     beneficiaryLabel: "Libellé (optionnel)",
     delay: "Délai d'inactivité",
     delayDescription:
@@ -2790,10 +2814,12 @@ export const fr: Translations = {
     premiumRequired: "Premium requis",
     premiumRequiredDescription:
       "L'héritage numérique est disponible sur les plans Premium, Cloud Pro et Ultimate.",
+    premiumExistingReadOnly:
+      "Votre héritage existant reste consultable et peut toujours être révoqué. Le modifier, le réarmer ou envoyer un heartbeat nécessite Premium.",
     days: "jours",
     activate: "Activer l'héritage",
     activateConfirm:
-      "Activer votre héritage numérique ? Votre coffre sera accessible aux bénéficiaires après la période d'inactivité configurée.",
+      "Activer votre héritage numérique ? Une enveloppe chiffrée est préparée pour chaque bénéficiaire, et vos bénéficiaires sont enregistrés on-chain avec le délai d'inactivité que vous avez configuré. Le contrat garde une référence et les délais ; l'enveloppe chiffrée est stockée hors de la blockchain.",
     errorTooManyBeneficiaries: "Maximum 5 bénéficiaires autorisés.",
     errorInvalidDelay: "Le délai doit être entre 30 jours et 2 ans.",
     errorAlreadyActive: "Un héritage est déjà actif. Révoquez-le d'abord.",
@@ -2805,16 +2831,23 @@ export const fr: Translations = {
     statusRed: "Critique : l'héritage se déclenchera bientôt.",
     contactEmail: "Email",
     contactTelegram: "Pseudo Telegram",
-    contactAddress: "Adresse Smart Account",
-    contactRequired: "Au moins une méthode de contact est requise",
+    contactAddress: "Identifiant de compte",
+    contactRequired: "Au moins une méthode de contact est requise : un e-mail ou un identifiant de compte",
     statusPending: "En attente",
     statusConfirmed: "Confirmé",
     inviteSent: "Invitation envoyée",
+    inviteErrorPremium:
+      "Invitation non envoyée : un forfait Premium actif est requis pour l'héritage numérique.",
+    inviteErrorProof:
+      "Invitation non envoyée : la preuve du propriétaire a été refusée ou a expiré. Déverrouillez votre compte et réessayez.",
+    inviteErrorGeneric: "Invitation non envoyée. Veuillez réessayer.",
     inviteEmailSubject: "Vous êtes bénéficiaire d'un héritage numérique",
     telegramBotRequired:
       "Le bénéficiaire doit d'abord envoyer /start à @VaultKeepRBot sur Telegram",
     errorSmartAccountNotReady: "Votre Smart Account n'est pas encore prêt.",
     errorActivation: "Une erreur est survenue lors de l'activation.",
+    armFromWeb:
+      "Votre héritage doit pour l'instant être armé depuis app.vaultkeepr.xyz : seule l'application web prépare l'enveloppe chiffrée que vos héritiers ouvriront et la stocke hors de la blockchain. Votre liste de bénéficiaires ici est conservée.",
     errorRevocation: "Une erreur est survenue lors de la révocation.",
     heartbeatCooldown:
       "Un heartbeat a été envoyé récemment. Le cooldown est actif.",

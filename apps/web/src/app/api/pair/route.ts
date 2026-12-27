@@ -23,7 +23,7 @@ export async function OPTIONS(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`pair-create:${ip}`, { max: 5, windowMs: 60_000 });
+  const rl = await checkRateLimit(`pair-create:${ip}`, { max: 5, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {publicKeyHex: string;deviceName?: string;mode?: "receive" | "send";request?: unknown;};

@@ -19,6 +19,7 @@ import {
 import { fetchVaultStorage } from "@/lib/vault-web/storageClient";
 import { parseShardInput } from "@/lib/vault-web/shamirHelpers";
 import { useVaultLocale } from "../i18n";
+import { requestPostImportOffer } from "@/lib/vault-web/postImportNotice";
 import { resolveFragmentContractAddress } from "./ShamirSetup";
 import { logger } from "@vaultkeepr/logger";
 
@@ -176,6 +177,7 @@ export function ShamirRecovery({ onBack, onAdopted }: ShamirRecoveryProps) {
         folders: recoveredVault.folders
       };
       await saveVault(adopted);
+      requestPostImportOffer("postImportNoticeCreated");
       onAdopted?.();
     } catch {
       setAdoptError(t("shamirErrorAdopt"));

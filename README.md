@@ -22,7 +22,7 @@
 
 ## What this repository is
 
-VaultKeepR is a password manager. This repository contains its reusable building blocks: the cryptographic SDK packages shared by every VaultKeepR client, and the Solidity contracts that anchor vault locations, recovery fragments, and digital legacy on Base.
+VaultKeepR is a password manager. This repository contains its reusable building blocks: the cryptographic SDK packages shared by every VaultKeepR client, and the Solidity contracts that anchor vault locations, recovery fragments, and digital inheritance (Premium) on Base.
 
 It also carries the clients that are developed in the open: the browser extension, the iOS app, the Android app and the Next.js web app under `apps/`, and the command line and agent clients under `packages/`. Except for the bundled third-party site icons in `packages/site-icons`, which are under CC0 / CC BY 4.0 as applicable and attributed in [`NOTICE.md`](./packages/site-icons/NOTICE.md), everything here is MIT and safe to reuse in your own projects.
 
@@ -65,7 +65,7 @@ npm install @vaultkeepr/core
 | [`ui`](./packages/ui) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/ui)](https://www.npmjs.com/package/@vaultkeepr/ui) | Shared React components (Tailwind + shadcn) |
 | [`site-icons`](./packages/site-icons) | — | Bundled site icons with third-party attribution ([NOTICE](./packages/site-icons/NOTICE.md)) |
 | [`sentry`](./packages/sentry) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/sentry)](https://www.npmjs.com/package/@vaultkeepr/sentry) | Error tracking adapters (browser, React Native) |
-| [`legacy`](./packages/legacy) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/legacy)](https://www.npmjs.com/package/@vaultkeepr/legacy) | Digital inheritance types and beneficiary management |
+| [`legacy`](./packages/legacy) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/legacy)](https://www.npmjs.com/package/@vaultkeepr/legacy) | Digital inheritance (Premium) types and beneficiary management |
 | [`ocr-native`](./packages/ocr-native) | — | Native OCR module (VisionKit on iOS, ML Kit on Android) |
 | [`cli`](./packages/cli) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/cli)](https://www.npmjs.com/package/@vaultkeepr/cli) | Command line client: unlock, list, read and edit a vault from a terminal |
 | [`agent-cli`](./packages/agent-cli) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/agent-cli)](https://www.npmjs.com/package/@vaultkeepr/agent-cli) | Agent command line client: holds a mandate and acts on the vault within its scope |
@@ -105,7 +105,7 @@ binary, which speaks MCP over stdio and needs `vaultkeepr-agent` on `PATH` (or
 |---|---|
 | [`VaultKeeperCidRegistry`](./contracts/src/VaultKeeperCidRegistry.sol) | On-chain CID registry (deployed; the SDK no longer writes to it) |
 | [`VaultKeeperFragments`](./contracts/src/VaultKeeperFragments.sol) | On-chain storage for recovery fragments (v2, per-slot nonce): [`0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E`](https://basescan.org/address/0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E) |
-| [`VaultKeeperLegacy`](./contracts/src/VaultKeeperLegacy.sol) | Time-locked inheritance to named beneficiaries |
+| [`VaultKeeperLegacy`](./contracts/src/VaultKeeperLegacy.sol) | Time-locked digital inheritance (Premium): keeps a reference and the delays; encrypted envelopes are stored off the blockchain |
 
 All three are deployed on Base L2 and covered by Foundry tests (`forge test`).
 

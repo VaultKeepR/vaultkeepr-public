@@ -295,7 +295,7 @@
   <div class="wrap">
     <div class="kicker"><span class="num">2</span>FEATURES</div>
     <h2 class="sec-title">A complete digital vault, not just passwords.</h2>
-    <p class="sec-sub">Passwords, cards, identities, notes, seed phrases, passkeys, TOTP, encrypted documents, decentralized cloud, and digital inheritance (still in development). All in one end-to-end encrypted vault.</p>
+    <p class="sec-sub">Passwords, cards, identities, notes, seed phrases, passkeys, TOTP, encrypted documents, decentralized cloud, and digital inheritance (Premium). All in one end-to-end encrypted vault.</p>
 
     <div style="margin-top:40px;">
 
@@ -320,14 +320,14 @@
         <div class="grid g3">
           <div class="card"><h3>CRDT sync (Automerge)</h3><p>Conflict-free field-level merging, deterministic convergence, tombstones purged after 30 days, automatic migration of legacy formats.</p></div>
           <div class="card"><h3>Shamir 3-of-5 recovery</h3><p>5 encrypted fragments distributed across device, IPFS, trusted contact, smart contract, and API: any 3 recover the vault, with no "forgot password" email.</p></div>
-          <div class="card"><h3>QR Code pairing</h3><p>Cross-device transfer via ECDH P-256 + XChaCha20 (<span class="mono">vk-pair://</span> URI), includes vault, premium license, and Secret Key.</p></div>
+          <div class="card"><h3>QR Code pairing</h3><p>Cross-device transfer via ECDH P-256 + XChaCha20-Poly1305 (<span class="mono">vk-pair://</span> URI), includes vault, premium license, and Secret Key.</p></div>
         </div>
       </div>
 
       <div class="feat-block">
         <h4>Secure sharing</h4>
         <div class="grid g2">
-          <div class="card"><h3>Secure Share v2 (zero-knowledge)</h3><p>HKDF(PIN) + XChaCha20, 6-digit PIN sent out-of-band, ephemeral private key only in the URL fragment (never sent to the server). TTL 1h / 24h / 7d, 5 MB max, dedicated domain <span class="mono">secret.vaultkeepr.xyz</span>.</p></div>
+          <div class="card"><h3>Secure Share v2 (zero-knowledge)</h3><p>HKDF(PIN) + XChaCha20-Poly1305, 6-digit PIN sent out-of-band, ephemeral private key only in the URL fragment (never sent to the server). TTL 1h / 24h / 7d, 5 MB max, dedicated domain <span class="mono">secret.vaultkeepr.xyz</span>.</p></div>
           <div class="card"><h3>Quick Share</h3><p>Standalone module on web, extension, iOS, and Android: links, notes, and files up to 50 MB (files require Premium).</p></div>
         </div>
       </div>
@@ -335,17 +335,17 @@
       <div class="feat-block">
         <h4>Decentralized cloud &amp; documents</h4>
         <div class="grid g3">
-          <div class="card"><h3>VaultKeepR Cloud</h3><p>E2EE-encrypted photos and documents (XChaCha20), fragmented on IPFS, folders with tombstones, file sharing, encrypted thumbnails, quotas and MIME allowlist.</p></div>
+          <div class="card"><h3>VaultKeepR Cloud</h3><p>E2EE-encrypted photos and documents (XChaCha20-Poly1305), fragmented on IPFS, folders with tombstones, file sharing, encrypted thumbnails, quotas and MIME allowlist.</p></div>
           <div class="card"><h3>Secure Documents (Premium)</h3><p>ID cards, passports, licenses, bank statements, insurance… fragmented on IPFS, blurred preview with timed reveal (15s), OCR + biometric NFC verification (PACE).</p></div>
           <div class="card"><h3>On-chain CID registry</h3><p>Address ↔ CID mapping recorded on a smart contract (Base L2), replacing any centralized API. Each address manages only its own CID.</p></div>
         </div>
       </div>
 
       <div class="feat-block">
-        <h4>Digital inheritance: a unique differentiator (in development)</h4>
+        <h4>Digital inheritance (Premium): a unique differentiator</h4>
         <div class="grid g2">
-          <div class="card"><h3>Digital Legacy (Dead Man's Switch)</h3><p>Automatic heartbeat (reset on every IPFS sync, 24h debounce) plus manual heartbeat. Configurable inactivity window (30 days–2 years), 3–30 day grace period.</p></div>
-          <div class="card"><h3>Beneficiaries &amp; transmission</h3><p>Up to 5 beneficiaries, each identified by an account identifier, one ECIES envelope per beneficiary (ECDH secp256k1 + HKDF + XChaCha20), silent revocation, bilingual FR/EN notifications. Digital inheritance is still in development and cannot be used end to end yet.</p></div>
+          <div class="card"><h3>Digital Legacy (Dead Man's Switch, Premium)</h3><p>Automatic heartbeat (reset on every IPFS sync, 24h debounce) plus manual heartbeat. Configurable inactivity window (30 days–2 years), 3–30 day grace period.</p></div>
+          <div class="card"><h3>Beneficiaries &amp; transmission</h3><p>Up to 5 beneficiaries, each designated by an email address or an account identifier. An encrypted envelope is prepared for each beneficiary (ECDH secp256k1 + HKDF + XChaCha20-Poly1305), with silent revocation and bilingual FR/EN notifications. The contract keeps a reference and the delays; the encrypted envelope is stored off the blockchain. Digital inheritance is available with Premium: you designate a beneficiary, who can claim access after your inactivity delay, with their registered account or with the link received by email. Depending on how the beneficiary is designated, network fees may remain the beneficiary's responsibility.</p></div>
         </div>
         <p class="note">No competitor on the market currently offers self-sovereign digital inheritance built into a password manager.</p>
       </div>
@@ -429,7 +429,7 @@
       <div class="card">
         <span class="tag">Smart contracts</span>
         <h3>3 Solidity contracts (Base L2)</h3>
-        <p><span class="mono">VaultKeeperFragments</span> (Shamir fragments), <span class="mono">VaultKeeperCidRegistry</span> (CID registry), <span class="mono">VaultKeeperLegacy</span> (digital inheritance). ReentrancyGuard, Pausable, Ownable, gasless EIP-712.</p>
+        <p><span class="mono">VaultKeeperFragments</span> (Shamir fragments), <span class="mono">VaultKeeperCidRegistry</span> (CID registry), <span class="mono">VaultKeeperLegacy</span> (digital inheritance, Premium). ReentrancyGuard, Pausable, Ownable, EIP-712 signatures.</p>
       </div>
       <div class="card">
         <span class="tag">Compliance</span>
@@ -560,7 +560,7 @@
       <div class="card">
         <span class="tag">Pricing (RFC-03)</span>
         <h3>3 tiers, fixed annual + per-seat</h3>
-        <p>Startup €299/yr + €7/seat/mo · Business €1,499/yr + €10/seat/mo · Enterprise custom quote + €12/seat/mo. Deliberately positioned above Bitwarden, between 1Password Business and Enterprise, justified by per-human unique Account Abstraction, decentralized sync, and digital inheritance.</p>
+        <p>Startup €299/yr + €7/seat/mo · Business €1,499/yr + €10/seat/mo · Enterprise custom quote + €12/seat/mo. Deliberately positioned above Bitwarden, between 1Password Business and Enterprise, justified by per-human unique Account Abstraction, decentralized sync, and digital inheritance (Premium).</p>
       </div>
       <div class="card">
         <span class="tag">API</span>
@@ -624,7 +624,7 @@
         <tr><td>Account required (email)</td><td><span class="cross">Yes</span></td><td class="strong"><span class="check">No</span></td></tr>
         <tr><td>Vault storage</td><td><span class="cross">Proprietary centralized servers</span></td><td class="strong"><span class="check">Decentralized IPFS</span></td></tr>
         <tr><td>Account recovery</td><td><span class="cross">Email / customer support</span></td><td class="strong"><span class="check">Shamir 3-of-5, on-chain, no third party</span></td></tr>
-        <tr><td>Self-sovereign digital inheritance</td><td><span class="cross">Absent</span></td><td class="strong"><span class="check">Yes, in development</span></td></tr>
+        <tr><td>Self-sovereign digital inheritance</td><td><span class="cross">Absent</span></td><td class="strong"><span class="check">Yes, Dead Man's Switch on-chain (Premium)</span></td></tr>
         <tr><td>Open-source cryptographic core</td><td><span class="cross">Closed or partial</span></td><td class="strong"><span class="check">MIT, public @vaultkeepr/core package</span></td></tr>
         <tr><td>Seed phrases + passkeys + crypto accounts in the same vault</td><td><span class="cross">No</span></td><td class="strong"><span class="check">Yes</span></td></tr>
         <tr><td>Anonymous payment (crypto)</td><td><span class="cross">No</span></td><td class="strong"><span class="check">Yes (BTC/ETH/SOL/USDC)</span></td></tr>

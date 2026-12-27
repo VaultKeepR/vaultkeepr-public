@@ -28,7 +28,7 @@ request: NextRequest,
   const { id } = await params;
   const ip = getClientIp(request.headers);
 
-  const rl = checkRateLimit(`pair-poll:${ip}`, { max: 120, windowMs: 60_000 });
+  const rl = await checkRateLimit(`pair-poll:${ip}`, { max: 120, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const session = getPairSession(id);

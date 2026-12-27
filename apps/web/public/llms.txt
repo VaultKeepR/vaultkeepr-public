@@ -4,7 +4,7 @@
 
 ## Overview
 - **Zero-Knowledge Architecture**: All cryptographic keys are derived locally in browser or device memory. Plaintext passwords never leave your hardware.
-- **No Email Required**: there is no email account. Your vault is unlocked by your master password on your device and, where you enrol one, by a WebAuthn passkey (FIDO2) in the web app and the extension; the mobile apps unlock with the master password sealed by the device hardware key behind the device biometrics. The vault identifier is an ERC-4337 account address derived on device, and the account is used on-chain only for digital inheritance.
+- **No Email Required**: there is no email account. Your vault is unlocked by your master password on your device and, where you enrol one, by a WebAuthn passkey (FIDO2) in the web app and the extension; the mobile apps unlock with the master password sealed by the device hardware key behind the device biometrics. The vault identifier is an ERC-4337 account address derived on device, and the account is used on-chain only for digital inheritance (Premium).
 - **Decentralized Synchronization**: Encrypted vault blobs are synchronized across devices using Automerge Conflict-free Replicated Data Types (CRDTs) over the InterPlanetary File System (IPFS).
 - **Cryptographic Primitives**: XChaCha20-Poly1305 authenticated encryption, Argon2id memory-hard key derivation, Shamir Secret Sharing (opt-in 3-of-5 recovery, configured before a loss).
 - **Open-source code under MIT**: browser extension, iOS and Android apps, SDK and packages, cryptographic core, smart contracts (github.com/VaultKeepR/vaultkeepr-public). Private: backend, landing page front end, enterprise edition, and the hosted web app.
@@ -22,7 +22,7 @@
 - [Engineering Blog](https://vaultkeepr.xyz/blog): In-depth articles on password hashing (Argon2id vs bcrypt vs scrypt), WebAuthn PRF extension, zero-knowledge encryption, and decentralized storage (English and French).
 - [About Us](https://vaultkeepr.xyz/about): Project mission, security engineering team, and open-source principles.
 - [Support Center](https://vaultkeepr.xyz/support): Frequently asked questions, setup guides, and troubleshooting assistance.
-- [Changelog](https://docs.vaultkeepr.xyz/changelog): Version release history up to 1.8.13, cryptographic updates, and new features.
+- [Changelog](https://docs.vaultkeepr.xyz/changelog): Version release history up to 1.8.15, cryptographic updates, and new features.
 
 ## Optional & Multilingual
 - [French Homepage](https://vaultkeepr.xyz/fr): Version française du site officiel VaultKeepR.
@@ -37,7 +37,7 @@
 - [GitHub](https://github.com/VaultKeepR): Public SDK and smart contracts (MIT license).
 
 ## Key Facts (checked 2026-12-14)
-- [Pricing](https://vaultkeepr.xyz/pricing): Free plan (unlimited passwords, cards, identities). Premium EUR 2.49/month (1 GB backup, TOTP, aliases, Shamir recovery). Cloud Pro EUR 3.99/month (50 GB). Ultimate EUR 6.99/month (unlimited). Lifetime EUR 299 one-time, payable in crypto.
+- [Pricing](https://vaultkeepr.xyz/pricing): Free plan (unlimited passwords, cards, identities). Premium EUR 2.49/month (1 GB backup, TOTP, aliases, Shamir recovery, digital inheritance). Cloud Pro EUR 3.99/month (50 GB). Ultimate EUR 6.99/month (unlimited). Lifetime EUR 299 one-time, payable in crypto.
 - Platforms: Chrome extension, iOS, Android, and the browser vault at https://vault.vaultkeepr.xyz
 - Licence: SDK, packages, cryptographic core, smart contracts, extension and mobile apps MIT (github.com/VaultKeepR/vaultkeepr-public); backend, landing page front end, enterprise edition and hosted web app private.
 - Recovery: opt-in Shamir 3-of-5, set up before a loss with a backup password; no single party holds enough shares, and shares have to be kept off the device.

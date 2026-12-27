@@ -10,24 +10,31 @@
 
 
 import { NextResponse } from "next/server";
-import { isAddress } from "viem";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { issueInviteToken, resolveInviteToken } from "./store";
+import { authorizeLegacyOwnerAction } from "@/lib/legacyOwnerProof";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://app.vaultkeepr.xyz";
 
 export async function POST(req: Request) {
   const ip = getClientIp(req.headers);
-  const rl = checkRateLimit(ip, { max: 20, windowMs: 60_000 });
+  const rl = await checkRateLimit(ip, { max: 20, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs, "legacy/invite-token");
 
   try {
     const body = await req.json();
-    const { ownerAddress } = body;
-    if (!ownerAddress || !isAddress(ownerAddress)) {
-      return NextResponse.json({ error: "Invalid owner address" }, { status: 400 });
+    const { ownerAddress, walletAddress, signature, message } = body;
+    const auth = await authorizeLegacyOwnerAction({
+      ownerAddress: typeof ownerAddress === "string" ? ownerAddress : "",
+      walletAddress: typeof walletAddress === "string" ? walletAddress : undefined,
+      signature: typeof signature === "string" ? signature : undefined,
+      message: typeof message === "string" ? message : undefined,
+      action: "legacyInviteToken",
+    });
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
-    const token = issueInviteToken(ownerAddress);
+    const token = issueInviteToken(auth.owner);
     return NextResponse.json({
       token,
       link: `${APP_URL}/legacy/invite#${token}`

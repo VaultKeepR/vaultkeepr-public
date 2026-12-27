@@ -1,6 +1,6 @@
 # @vaultkeepr/legacy
 
-Digital inheritance for VaultKeepR: time-locked legacy to named beneficiaries, backed by the `VaultKeeperLegacy` contract on Base L2. The master key travels only inside ECIES envelopes encrypted to each beneficiary's public key — the chain stores pointers and timing, never keys.
+Digital inheritance (Premium) for VaultKeepR: time-locked legacy to up to 5 beneficiaries, each designated by an email address or an account identifier, backed by the `VaultKeeperLegacy` contract on Base L2. An encrypted envelope is prepared for each beneficiary (ECIES: secp256k1 + HKDF + XChaCha20-Poly1305). The contract keeps a reference and the delays; the encrypted envelope is stored off the blockchain.
 
 ## Install
 
@@ -41,7 +41,7 @@ Modules: `legacy.ts` (contract actions), `beneficiary.ts` / `beneficiaryMeta.ts`
 
 ## Security notes
 
-The deadline is time-locked on-chain; owner heartbeats push it forward. The envelope bundle lives on IPFS and is ECIES-encrypted to beneficiaries only; the chain stores pointers, beneficiary list, and timing. Plaintext never crosses a network boundary.
+The deadline is time-locked on-chain; owner heartbeats push it forward. An encrypted envelope is prepared for each beneficiary; the contract keeps a reference and the delays, and the encrypted envelope is stored off the blockchain. A beneficiary can claim with their registered account or with the link received by email; depending on how the beneficiary is designated, network fees may remain the beneficiary's responsibility. Plaintext never crosses a network boundary.
 
 Repository: [VaultKeepR/vaultkeepr-public](https://github.com/VaultKeepR/vaultkeepr-public) · Site: [vaultkeepr.xyz](https://vaultkeepr.xyz)
 

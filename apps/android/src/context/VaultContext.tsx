@@ -108,10 +108,11 @@ interface VaultContextValue {
     password: string,
     deriveKeyFn?: DeriveKeyPasswordFn,
     initialEntries?: VaultEntry[],
-    backupPassword?: string
+    backupPassword?: string,
+    biometricOfferKind?: "create" | "import"
   ) => Promise<void>;
 
-  unlockWithVault: (vault: Vault, password: string, deriveKeyFn?: DeriveKeyPasswordFn) => Promise<void>;
+  unlockWithVault: (vault: Vault, password: string, deriveKeyFn?: DeriveKeyPasswordFn, opts?: { offerBiometric?: boolean }) => Promise<void>;
   lock: () => void;
   saveVault: () => Promise<void>;
   unlockWithBiometric: () => Promise<void>;
@@ -443,7 +444,8 @@ export function VaultProvider({ children }: {children: ReactNode;}) {
     password: string,
     deriveKeyFn?: DeriveKeyPasswordFn,
     initialEntries?: VaultEntry[],
-    backupPassword?: string
+    backupPassword?: string,
+    biometricOfferKind: "create" | "import" = "create"
   ) => {
     const backupPwd = backupPassword?.trim() ?? "";
     // Checked before anything is written: a vault whose only unlock secret is a device key must
@@ -518,7 +520,7 @@ export function VaultProvider({ children }: {children: ReactNode;}) {
       getOrCreateSecretKey().then((sk) => initIdentityFromPassword(password, sk)).catch(warnFailure("identity init"));
 
       const bioEnabled = await isBiometricPrefEnabled();
-      if (!bioEnabled && !backupPwd) markBiometricOfferPending();
+      if (!bioEnabled && !backupPwd) markBiometricOfferPending(biometricOfferKind);
 
       exportCredentialsToAutofillLazy(v).catch(warnFailure("autofill export"));
     } catch (e) {
@@ -528,7 +530,7 @@ export function VaultProvider({ children }: {children: ReactNode;}) {
     }
   }, [t]);
 
-  const unlockWithVault = useCallback(async (v: Vault, password: string, deriveKeyFn?: DeriveKeyPasswordFn) => {
+  const unlockWithVault = useCallback(async (v: Vault, password: string, deriveKeyFn?: DeriveKeyPasswordFn, opts?: { offerBiometric?: boolean }) => {
     setLoading(true);
     setError(null);
     try {
@@ -547,11 +549,16 @@ export function VaultProvider({ children }: {children: ReactNode;}) {
       getStoredSecretKey().then(async (sk) => { await initIdentityFromPassword(password, sk || undefined); if (!sk) await checkKeylessPassage(); }).catch(warnFailure("identity init"));
 
 
-      try {
-        await setBiometricPrefEnabled(true, password);
-        setBiometricEnabledState(true);
-      } catch (e) {
-        logger.warn("[unlockWithVault] Biometric enrollment failed:", e);
+      const bioEnabled = await isBiometricPrefEnabled();
+      if (bioEnabled) {
+        try {
+          await setBiometricPrefEnabled(true, password);
+          setBiometricEnabledState(true);
+        } catch (e) {
+          logger.warn("[unlockWithVault] Biometric enrollment failed:", e);
+        }
+      } else if (opts?.offerBiometric) {
+        markBiometricOfferPending("import");
       }
       exportCredentialsToAutofillLazy(v).catch(warnFailure("autofill export"));
     } catch (e) {

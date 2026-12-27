@@ -45,10 +45,9 @@ export const BLOG_TRANSLATION_PAIRS: readonly BlogTranslationPair[] = [
     en: "passwordless-password-manager-guide"
   },
   { fr: "guide-migration-lastpass", en: "how-to-migrate-from-lastpass" },
-  { fr: "heritage-numerique-web3", en: "digital-inheritance-web3" },
   {
-    fr: "ipfs-pour-la-securite-des-mots-de-passe",
-    en: "ipfs-for-password-security"
+    fr: "heritage-numerique-web3",
+    en: "digital-inheritance-password-manager"
   },
   { fr: "pourquoi-vaultkeepr", en: "why-were-building-vaultkeepr" },
   { fr: "sauvegarde-nfc-chiffree", en: "nfc-encrypted-backup" },

@@ -24,6 +24,12 @@ const VAULT_PASSWORD = "vault-password-that-unlocks-everything";
 const BACKUP_PASSWORD = "backup-password-long-enough";
 const SECRET_KEY = "ab".repeat(32);
 
+// Argon2 runs synchronously in WASM; yield to the event loop between cases so Vitest worker
+// RPC messages (onTaskUpdate) are handled instead of timing out after 60 s of blocked macrotasks.
+afterEach(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+});
+
 function sampleVault(): Vault {
   const vault = createEmptyVault();
   vault.folders.push("Travail");

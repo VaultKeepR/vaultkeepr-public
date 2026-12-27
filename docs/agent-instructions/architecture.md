@@ -13,7 +13,7 @@ pnpm + Turborepo monorepo (`vaultkeepr-core`). 19 MIT packages under `packages/*
 | `@vaultkeepr/ipfs` | CID handling, multi-gateway fetch with failover | — |
 | `@vaultkeepr/cloud` | Zero-knowledge S3-compatible encrypted storage (`cloud-crypto`, `cloud-manager`, `cloud-sharing`, `cloud-validation`) | core, ipfs |
 | `@vaultkeepr/recovery` | Shamir secret-sharing fragments + on-chain reads (`fragmented-vault`, `contract-fragment`) | core |
-| `@vaultkeepr/legacy` | Digital inheritance: heartbeat, beneficiary, contract bindings | core, ipfs, logger, premium |
+| `@vaultkeepr/legacy` | Digital inheritance (Premium): heartbeat, beneficiary, contract bindings, encrypted off-chain envelopes | core, ipfs, logger, premium |
 | `@vaultkeepr/smart-account` | ERC-4337 Kernel account + Pimlico paymaster (`identity`, `kernel`, `owner`) | core, logger |
 | `@vaultkeepr/alias` | Email alias forwarding (Postfix/Dovecot); server-side binaries + `pg` migrations | — (standalone) |
 | `@vaultkeepr/logger` | Structured logging with automatic CID/key/address redaction | — |
@@ -44,7 +44,7 @@ The web app, the backend API and the enterprise server are not part of this repo
 |---|---|---|
 | `VaultKeeperCidRegistry.sol` | On-chain CID registry; no SDK client writes to it | none |
 | `VaultKeeperFragments.sol` | On-chain recovery fragments | `recovery/contract-fragment.ts` |
-| `VaultKeeperLegacy.sol` | Time-locked inheritance to beneficiaries | `legacy/contract.ts` |
+| `VaultKeeperLegacy.sol` | Time-locked digital inheritance (Premium): keeps a reference and the delays; encrypted envelopes are stored off the blockchain | `legacy/contract.ts` |
 
 Each contract has a matching Foundry test in `contracts/test/*.t.sol`.
 

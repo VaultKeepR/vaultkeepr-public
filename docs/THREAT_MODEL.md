@@ -12,7 +12,7 @@ Scope: the open-source SDK packages, the browser extension and the mobile apps i
 | Encrypted vault snapshots | Ciphertext on IPFS / S3-compatible storage | Content-addressed (CID) |
 | Recovery fragments | Shamir secret splitting (configurable threshold), encrypted fragments | IPFS + on-chain pointers |
 | Vault location pointers (CIDs) | Not published on-chain; stored on the sync server, indexed by a hash of the account address. They reference ciphertext, not plaintext | Sync server |
-| Digital legacy instructions | Time-locked on-chain storage, encrypted beneficiary payloads | `VaultKeeperLegacy` on Base L2 |
+| Legacy reference and delays | Time-locked on-chain reference and delays; encrypted envelopes are stored off the blockchain | `VaultKeeperLegacy` on Base L2 |
 | Session / delegation signatures | EIP-4361 schemas, ECIES (secp256k1) envelopes | `wallet-messages`, `smart-account` |
 
 ## Adversaries
@@ -28,7 +28,7 @@ Scope: the open-source SDK packages, the browser extension and the mobile apps i
 
 - **Device ↔ network**: everything crossing this line is ciphertext (AES-grade AEAD) or public pointers.
 - **Build system ↔ runtime**: security-critical data (phishing blocklist) is inlined at build time; the extension performs no runtime fetches, so no IP-leaking requests and no remote blocklist tampering.
-- **Client ↔ Base L2**: contracts hold public pointers and encrypted payloads only; contract bugs are in scope (Foundry tests, deployed on Base).
+- **Client ↔ Base L2**: contracts hold public pointers, scheduling data and encrypted fragments only; contract bugs are in scope (Foundry tests, deployed on Base).
 
 ## Accepted limitations
 
@@ -37,7 +37,7 @@ Scope: the open-source SDK packages, the browser extension and the mobile apps i
 - **Master password strength is the user's risk.** Argon2id raises offline attack costs but cannot rescue a weak password; the bundled entropy estimator informs, it does not enforce.
 - **Availability depends on storage economics.** IPFS gateways and pinning services can fail or disappear; recovery fragments mitigate but require the user to hold the threshold.
 - **On-chain records are permanent and public.** Registry entries and legacy schedules cannot be hidden or removed once written; treat chain addresses as pseudonymous, not anonymous.
-- **Legacy windows are on-chain visible.** Beneficiary timing leaks exist even though beneficiary payloads stay encrypted.
+- **Legacy windows are on-chain visible.** Beneficiary timing leaks exist even though encrypted envelopes are stored off the blockchain.
 
 ## Reporting
 

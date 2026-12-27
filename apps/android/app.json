@@ -23,7 +23,7 @@
     "name": "VaultKeepR",
     "slug": "vault-keeper",
     "scheme": "vaultkeeper",
-    "version": "1.8.13",
+    "version": "1.8.15",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -52,7 +52,7 @@
         "android.permission.VIBRATE",
         "com.android.vending.BILLING"
       ],
-      "versionCode": 56,
+      "versionCode": 58,
       "softwareKeyboardLayoutMode": "resize"
     },
     "web": {

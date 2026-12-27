@@ -8,6 +8,7 @@ import {
 "../store";
 import { verifyLicenseKey } from "@/lib/licenseKey";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
+import { getDeviceLimitForTier } from "@vaultkeepr/premium";
 
 
 
@@ -17,7 +18,7 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit"
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`activate:${ip}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`activate:${ip}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {key?: string;deviceId?: string;platform?: string;label?: string;walletAddress?: string;};
@@ -110,6 +111,8 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({
     ok: true,
     premiumUntil,
-    devices: found.record.devices ?? []
+    tier: found.record.tier || "premium",
+    devices: found.record.devices ?? [],
+    maxDevices: getDeviceLimitForTier(found.record.tier)
   });
 }

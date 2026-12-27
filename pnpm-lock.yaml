@@ -102,8 +102,8 @@ importers:
         specifier: ^7.14.10
         version: 7.21.1(@react-navigation/native@7.5.2(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native-safe-area-context@5.6.2(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native-screens@4.23.0(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.2(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
       '@vaultkeepr/cloud':
-        specifier: file:../../packages/cloud
-        version: file:packages/cloud
+        specifier: workspace:*
+        version: link:../../packages/cloud
       '@vaultkeepr/core':
         specifier: file:../../packages/core
         version: file:packages/core(typescript@5.9.3)(zod@4.6.7)
@@ -114,8 +114,8 @@ importers:
         specifier: file:../../packages/ipfs
         version: link:../../packages/ipfs
       '@vaultkeepr/legacy':
-        specifier: file:../../packages/legacy
-        version: file:packages/legacy(@vaultkeepr/ipfs@file:packages/ipfs)(typescript@5.9.3)(zod@4.6.7)
+        specifier: workspace:*
+        version: link:../../packages/legacy
       '@vaultkeepr/logger':
         specifier: file:../../packages/logger
         version: link:../../packages/logger
@@ -123,11 +123,14 @@ importers:
         specifier: file:../../packages/premium
         version: link:../../packages/premium
       '@vaultkeepr/recovery':
-        specifier: file:../../packages/recovery
-        version: file:packages/recovery(typescript@5.9.3)(zod@4.6.7)
+        specifier: workspace:*
+        version: link:../../packages/recovery
       '@vaultkeepr/smart-account':
-        specifier: file:../../packages/smart-account
-        version: file:packages/smart-account(@vaultkeepr/core@file:packages/core(typescript@5.9.3)(zod@4.6.7))(permissionless@0.3.7(viem@2.56.3(typescript@5.9.3)(zod@4.6.7)))(react@19.2.0)(viem@2.56.3(typescript@5.9.3)(zod@4.6.7))
+        specifier: workspace:*
+        version: link:../../packages/smart-account
+      '@vaultkeepr/sync':
+        specifier: workspace:*
+        version: link:../../packages/sync
       '@vaultkeepr/wallet-messages':
         specifier: file:../../packages/wallet-messages
         version: link:../../packages/wallet-messages
@@ -387,7 +390,7 @@ importers:
         version: 27.4.0(@noble/hashes@2.4.0)
       playwright:
         specifier: ^1.58.2
-        version: 1.65.2
+        version: 1.66.1
       react-native:
         specifier: 0.83.2
         version: 0.83.2(@babel/core@7.29.21)(@types/react@19.2.18)(react@19.2.0)
@@ -522,8 +525,8 @@ importers:
         specifier: ^7.14.10
         version: 7.21.1(@react-navigation/native@7.5.2(react-native@0.83.2(@babel/core@7.29.21)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native-safe-area-context@5.6.2(react-native@0.83.2(@babel/core@7.29.21)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native-screens@4.23.0(react-native@0.83.2(@babel/core@7.29.21)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0))(react-native@0.83.2(@babel/core@7.29.21)(@types/react@19.2.18)(react@19.2.0))(react@19.2.0)
       '@vaultkeepr/cloud':
-        specifier: file:../../packages/cloud
-        version: file:packages/cloud
+        specifier: workspace:*
+        version: link:../../packages/cloud
       '@vaultkeepr/core':
         specifier: file:../../packages/core
         version: file:packages/core(typescript@5.9.3)(zod@4.6.7)
@@ -534,8 +537,8 @@ importers:
         specifier: file:../../packages/ipfs
         version: link:../../packages/ipfs
       '@vaultkeepr/legacy':
-        specifier: file:../../packages/legacy
-        version: file:packages/legacy(@vaultkeepr/ipfs@file:packages/ipfs)(typescript@5.9.3)(zod@4.6.7)
+        specifier: workspace:*
+        version: link:../../packages/legacy
       '@vaultkeepr/logger':
         specifier: file:../../packages/logger
         version: link:../../packages/logger
@@ -546,11 +549,14 @@ importers:
         specifier: file:../../packages/premium
         version: link:../../packages/premium
       '@vaultkeepr/recovery':
-        specifier: file:../../packages/recovery
-        version: file:packages/recovery(typescript@5.9.3)(zod@4.6.7)
+        specifier: workspace:*
+        version: link:../../packages/recovery
       '@vaultkeepr/smart-account':
-        specifier: file:../../packages/smart-account
-        version: file:packages/smart-account(@vaultkeepr/core@file:packages/core(typescript@5.9.3)(zod@4.6.7))(permissionless@0.3.7(viem@2.56.3(typescript@5.9.3)(zod@4.6.7)))(react@19.2.0)(viem@2.56.3(typescript@5.9.3)(zod@4.6.7))
+        specifier: workspace:*
+        version: link:../../packages/smart-account
+      '@vaultkeepr/sync':
+        specifier: workspace:*
+        version: link:../../packages/sync
       '@vaultkeepr/wallet-messages':
         specifier: file:../../packages/wallet-messages
         version: link:../../packages/wallet-messages

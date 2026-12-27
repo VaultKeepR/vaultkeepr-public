@@ -14,9 +14,9 @@
 
 
 import { NextResponse } from "next/server";
-import { isAddress } from "viem";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { buildInviteEmailHtml, getInviteSubject } from "@/lib/legacyEmails";
+import { authorizeLegacyOwnerAction } from "@/lib/legacyOwnerProof";
 import { registerNotificationEmail } from "../emails/store";
 import nodemailer from "nodemailer";
 
@@ -31,16 +31,22 @@ const SMTP_PASS = process.env.SMTP_PASS || "";
 export async function POST(req: Request) {
 
   const ip = getClientIp(req.headers);
-  const rl = checkRateLimit(ip, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(ip, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs, "legacy/invite");
 
   try {
     const body = await req.json();
-    const { ownerAddress, beneficiary, claimUrl, locale = "en" } = body;
+    const { ownerAddress, beneficiary, claimUrl, locale = "en", walletAddress, signature, message } = body;
 
-
-    if (!ownerAddress || !isAddress(ownerAddress)) {
-      return NextResponse.json({ error: "Invalid owner address" }, { status: 400 });
+    const auth = await authorizeLegacyOwnerAction({
+      ownerAddress: typeof ownerAddress === "string" ? ownerAddress : "",
+      walletAddress: typeof walletAddress === "string" ? walletAddress : undefined,
+      signature: typeof signature === "string" ? signature : undefined,
+      message: typeof message === "string" ? message : undefined,
+      action: "legacyInvite",
+    });
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
     if (!beneficiary?.label?.trim()) {
       return NextResponse.json({ error: "Label is required" }, { status: 400 });
@@ -57,10 +63,10 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    const fragment = Buffer.from(JSON.stringify({ o: ownerAddress }), "utf8").toString("base64");
+    const fragment = Buffer.from(JSON.stringify({ o: auth.owner }), "utf8").toString("base64");
     const inviteLink = `${APP_URL}/legacy/invite#${fragment}`;
 
-    registerNotificationEmail(ownerAddress, beneficiary.email);
+    registerNotificationEmail(auth.owner, beneficiary.email);
 
     let emailSent = false;
 
@@ -72,7 +78,7 @@ export async function POST(req: Request) {
         port: SMTP_PORT,
         secure: false,
         auth: SMTP_USER ? { user: SMTP_USER, pass: SMTP_PASS } : undefined,
-        tls: { rejectUnauthorized: false }
+        tls: { rejectUnauthorized: process.env.SMTP_TLS_REJECT_UNAUTHORIZED !== "false" }
       });
 
       await transporter.sendMail({

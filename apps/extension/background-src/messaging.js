@@ -99,11 +99,14 @@ import {
 "@vaultkeepr/core";
 import { formatAutosaveDelegationMessage } from "@vaultkeepr/wallet-messages";
 import { popupOwnerProof } from "./popup-proof.js";
+import { fragmentedRecoveryAaAddress, fragmentedSetupAuth } from "./fragmented-auth.js";
+import { fragmentedStoreOnChain } from "./fragmented-onchain.js";
 import { ownerProofOrNull } from "./vault-sync.js";
 import {
   initIdentityFromPassword,
   initIdentityFromSigner,
-  getIdentitySmartAccount } from
+  getIdentitySmartAccount,
+  computeSmartAccountAddress } from
 "@vaultkeepr/smart-account";
 import {
   isPrfEncryptedBlob,
@@ -739,7 +742,7 @@ export function setupMessageHandlers() {
     "UNLOCK_FROM_IPFS", "UPLOAD_TO_IPFS", "UPLOAD_TO_STORACHA",
     "RESTORE_FROM_BACKUP", "RECOVER_FRAGMENTED", "VK_RECOVER_FROM_CID",
     "CREATE_LOCAL_VAULT", "STORE_UNLOCK_DELEGATION", "STORE_SECRET_KEY",
-    "KEY_JOIN_CREATE", "KEY_JOIN_RECEIVE", "CHECK_IMPORT_KEY", "OWNER_PROOF",
+    "KEY_JOIN_CREATE", "KEY_JOIN_RECEIVE", "CHECK_IMPORT_KEY", "FRAGMENTED_SETUP_AUTH", "FRAGMENTED_RECOVERY_ADDRESS", "OWNER_PROOF", "FRAGMENTED_STORE_ONCHAIN",
     "PAIR_SYNC_CACHED_PASSWORD",
 
     "LEGACY_REGISTER", "LEGACY_REVOKE", "LEGACY_HEARTBEAT",
@@ -1743,6 +1746,94 @@ export function setupMessageHandlers() {
 
 
 
+
+    if (message.type === "FRAGMENTED_SETUP_AUTH") {
+      (async () => {
+        try {
+          const getSaAddress = async () => {
+            const sa = getIdentitySmartAccount()?.address;
+            if (sa) return sa;
+            try {
+              const sess = await chrome.storage.session.get("vaultKeeperSAAddress");
+              if (sess?.vaultKeeperSAAddress) return sess.vaultKeeperSAAddress;
+            } catch {}
+            try {
+              const local = await chrome.storage.local.get("vaultKeeperSAAddress");
+              if (local?.vaultKeeperSAAddress) return local.vaultKeeperSAAddress;
+            } catch {}
+            try {
+              const secretKey = await getStoredSecretKey();
+              if (!secretKey) return null;
+              const hw = await getHiddenWalletFromSecretKey(secretKey);
+              return await computeSmartAccountAddress(hw);
+            } catch {
+              return null;
+            }
+          };
+          sendResponse(await fragmentedSetupAuth(getStoredSecretKey, getSaAddress, getHiddenWalletFromSecretKey));
+        } catch (e) {
+          logger.warn("[VK-bg] FRAGMENTED_SETUP_AUTH failed:", e?.name, e?.message);
+          sendResponse({ ok: false, error: "failed" });
+        }
+      })();
+      return true;
+    }
+
+    if (message.type === "FRAGMENTED_RECOVERY_ADDRESS") {
+      (async () => {
+        try {
+          const getStoredAaAddress = async () => {
+            try {
+              const sess = await chrome.storage.session.get("vaultKeeperSAAddress");
+              if (sess?.vaultKeeperSAAddress) return sess.vaultKeeperSAAddress;
+            } catch {}
+            try {
+              const local = await chrome.storage.local.get("vaultKeeperSAAddress");
+              return local?.vaultKeeperSAAddress || null;
+            } catch {
+              return null;
+            }
+          };
+          sendResponse(await fragmentedRecoveryAaAddress({
+            getSmartAccountAddress: async () => getIdentitySmartAccount()?.address ?? null,
+            getStoredAaAddress,
+            getSecretKey: getStoredSecretKey,
+            signerFromKey: getHiddenWalletFromSecretKey,
+            computeSmartAccountAddress
+          }));
+        } catch (e) {
+          logger.warn("[VK-bg] FRAGMENTED_RECOVERY_ADDRESS failed:", e?.name, e?.message);
+          sendResponse({ ok: false, aaAddress: null });
+        }
+      })();
+      return true;
+    }
+
+    if (message.type === "FRAGMENTED_STORE_ONCHAIN") {
+      (async () => {
+        try {
+          const getContractAddress = async () => {
+            try {
+              const res = await fetch(chrome.runtime.getURL("config.json"));
+              const cfg = await res.json();
+              return typeof cfg?.fragmentContractAddress === "string" ? cfg.fragmentContractAddress : "";
+            } catch {
+              return "";
+            }
+          };
+          sendResponse(await fragmentedStoreOnChain(message, {
+            getSecretKey: getStoredSecretKey,
+            signerFromKey: getHiddenWalletFromSecretKey,
+            getContractAddress,
+            getApiBase: getApiOrigin
+          }));
+        } catch (e) {
+          logger.warn("[VK-bg] FRAGMENTED_STORE_ONCHAIN failed:", e?.name, e?.message);
+          sendResponse({ ok: false, error: "failed" });
+        }
+      })();
+      return true;
+    }
 
     // The popup asks a proof for its cloud calls: only the actions in popup-proof.js, only for the session account.
     if (message.type === "OWNER_PROOF") {

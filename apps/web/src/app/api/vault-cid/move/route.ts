@@ -21,7 +21,7 @@ export async function OPTIONS(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   const headers = corsHeaders(request);
-  const rl = checkRateLimit(`vault-cid-move:${getClientIp(request.headers)}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`vault-cid-move:${getClientIp(request.headers)}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   if (!saLookupSecret()) {

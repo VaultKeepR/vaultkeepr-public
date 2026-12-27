@@ -17,7 +17,7 @@ import { isWalletPremium } from "../premium/checkPremium";
 
 
 export async function GET(request: NextRequest) {
-  const rl = checkRateLimit(`alias:${getClientIp(request.headers)}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`alias:${getClientIp(request.headers)}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const walletAddress = request.nextUrl.searchParams.get("wallet");
@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const rl = checkRateLimit(`alias:${getClientIp(request.headers)}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`alias:${getClientIp(request.headers)}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {

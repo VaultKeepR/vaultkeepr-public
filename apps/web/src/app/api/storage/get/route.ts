@@ -24,7 +24,7 @@ const localGateway = localGatewayFromApiUrl();
 setIpfsGateways([...(localGateway ? [localGateway] : []), ...PUBLIC_GATEWAYS]);
 
 export async function GET(request: NextRequest) {
-  const rl = checkRateLimit(`storage-get:${getClientIp(request.headers)}`, { max: 30, windowMs: 60_000 });
+  const rl = await checkRateLimit(`storage-get:${getClientIp(request.headers)}`, { max: 30, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let id = "";

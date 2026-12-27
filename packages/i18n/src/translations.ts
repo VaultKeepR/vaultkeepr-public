@@ -448,6 +448,19 @@ export interface Translations {
     later: string;
     failed: string;
   };
+  postImportReenroll: {
+    titleBiometric: string;
+    titlePasskey: string;
+    bodyBiometric: string;
+    bodyPasskey: string;
+    action: string;
+    later: string;
+    doneBiometric: string;
+    donePasskey: string;
+    refreshedBiometric: string;
+    staysActiveBiometric: string;
+    staysActivePasskey: string;
+  };
   keyImport: {
     refusedKeyless: string;
     refusedOtherAccount: string;
@@ -1125,6 +1138,9 @@ export interface Translations {
     recoveryTitle: string;
     recoveryDesc: string;
     recoveryIdLabel: string;
+    accountAddressLabel: string;
+    accountAddressPlaceholder: string;
+    accountAddressHint: string;
     generateRecoveryId: string;
     saveRecoveryId: string;
     devicePartSaved: string;
@@ -1144,6 +1160,8 @@ export interface Translations {
     errorRecoveryIdRequired: string;
     errorPasswordRequired: string;
     errorRecoveryIdInvalid: string;
+    errorPremiumRequired: string;
+    errorSetupAuth: string;
     errorContactPartInvalid: string;
     errorPartsInsufficient: string;
     errorPersistence: string;
@@ -1153,9 +1171,8 @@ export interface Translations {
     storeVerifyFailed: string;
     storeOnChainConfigHint: string;
     viewTransaction: string;
-    connectWalletToStore: string;
-    storeOnChainQrHint: string;
-    storeOnChainSecondPrompt: string;
+    storeNonceUnavailable: string;
+    storeRelayFailed: string;
     tooltipRecoveryIdSetup: string;
     tooltipRecoveryIdAfterSetup: string;
     tooltipContactPart: string;
@@ -1167,7 +1184,6 @@ export interface Translations {
     recoverySuccessBody: string;
     recoveryIdCopiedAlert: string;
     contactPartCopiedAlert: string;
-    onChainDeprecated: string;
   };
   nfcSetup: {
     title: string;
@@ -2441,6 +2457,7 @@ export interface Translations {
   legacy: {
     title: string;
     description: string;
+    linkNotice: string;
     setup: string;
     setupDescription: string;
     status: string;
@@ -2475,6 +2492,7 @@ export interface Translations {
     claimSuccess: string;
     premiumRequired: string;
     premiumRequiredDescription: string;
+    premiumExistingReadOnly: string;
     days: string;
     activate: string;
     activateConfirm: string;
@@ -2494,10 +2512,14 @@ export interface Translations {
     statusPending: string;
     statusConfirmed: string;
     inviteSent: string;
+    inviteErrorPremium: string;
+    inviteErrorProof: string;
+    inviteErrorGeneric: string;
     inviteEmailSubject: string;
     telegramBotRequired: string;
     errorSmartAccountNotReady: string;
     errorActivation: string;
+    armFromWeb: string;
     errorRevocation: string;
     heartbeatCooldown: string;
   };
@@ -3177,6 +3199,24 @@ export const en: Translations = {
     enable: "Enable biometric unlock",
     later: "Later",
     failed: "Could not enable biometric unlock. You can try again in Settings.",
+  },
+  postImportReenroll: {
+    titleBiometric: "Re-enable biometrics after import",
+    titlePasskey: "Re-enable your passkey after import",
+    bodyBiometric:
+      "This import requires re-enrolling biometrics on this device: it is a simple refresh after the import. Your master password still opens the vault.",
+    bodyPasskey:
+      "This import requires re-enrolling your passkey in this browser: it is a simple refresh after the import. Your master password still opens the vault.",
+    action: "Re-enroll",
+    later: "Later",
+    doneBiometric: "Biometrics re-enrolled on this device.",
+    donePasskey: "Passkey re-enrolled in this browser.",
+    refreshedBiometric:
+      "Biometrics re-enrolled after import: biometric unlock ({method}) was refreshed for this vault. Your master password still opens it.",
+    staysActiveBiometric:
+      "Import complete. Biometric unlock stays active for this vault.",
+    staysActivePasskey:
+      "Import complete. Your passkey stays active for this vault.",
   },
   keyImport: {
     refusedKeyless: "This file does not contain this account's key. Import an export that includes it. Nothing was changed.",
@@ -3882,6 +3922,9 @@ export const en: Translations = {
     recoveryDesc:
       "Recover your vault with Recovery ID and at least 3 parts (device, contact or IPFS).",
     recoveryIdLabel: "Recovery ID (32 hex)",
+    accountAddressLabel: "Account address (optional)",
+    accountAddressPlaceholder: "0x...",
+    accountAddressHint: "Optional. Use the account address shown on the device where this setup was created if it is not available here.",
     generateRecoveryId: "Generate",
     saveRecoveryId: "Save Recovery ID",
     devicePartSaved: "Device part saved",
@@ -3899,6 +3942,10 @@ export const en: Translations = {
     contactPartLabel: "Contact part (base64, optional)",
     contactPartPlaceholder: "Paste the part received from your contact",
     errorRecoveryIdRequired: "Enter the Recovery ID (32 hex).",
+    errorPremiumRequired:
+      "Fragmented vault setup requires an active Premium plan.",
+    errorSetupAuth:
+      "Cannot sign the fragmented setup request. Unlock the vault and try again.",
     recoveryIdCopiedAlert: "Recovery ID copied. Keep it in a safe place.",
     contactPartCopiedAlert: "Contact part copied. Send it to a trusted person.",
     errorPasswordRequired: "Enter the master password.",
@@ -3915,11 +3962,10 @@ export const en: Translations = {
     storeOnChainConfigHint:
       "To enable on-chain storage, deploy the contract and add fragmentContractAddress to config.json.",
     viewTransaction: "View transaction",
-    connectWalletToStore: "Connect wallet to store on-chain",
-    storeOnChainQrHint:
-      "Scan with your wallet to pair for this transaction only. Approve Ethereum and Base, then confirm the transaction on your device.",
-    storeOnChainSecondPrompt:
-      "After connecting: keep the wallet app open : a second prompt should appear to sign the transaction on Base (not only the connection).",
+    storeNonceUnavailable:
+      "Unable to read the on-chain fragment slot. Try again later.",
+    storeRelayFailed:
+      "The on-chain storage relay refused the request. Try again later.",
     tooltipRecoveryIdSetup:
       "Keep this Recovery ID secret and backed up (paper or trusted password manager). You need it to recover on another device. It is not your account address or master password. It derives keys that decrypt stored shares: losing it can make recovery impossible even if some shares still exist.",
     tooltipRecoveryIdAfterSetup:
@@ -3927,7 +3973,7 @@ export const en: Translations = {
     tooltipContactPart:
       "This QR is one Shamir share (3-of-5). Only give it to someone you trust for recovery. It does not reveal your master password or full vault without other shares and your Recovery ID.",
     tooltipStoreOnChain:
-      "On-chain storage is no longer offered: one encrypted share stays on the VaultKeepR relay. You still need this Recovery ID and your master password to open the vault later.",
+      "Stores one encrypted share on Base through the signed VaultKeepR relay. The share is confirmed only after the server and chain accept it. Your Recovery ID and master password are still required to recover the vault.",
     tooltipActivate3of5:
       "Creates 5 encrypted shares; any 3 rebuild the vault key. Shares go to IPFS, this device, your contact, optionally Base, and the API channel. Start only when your Recovery ID is saved: you cannot change it without redoing setup.",
     tooltipRecoveryIdRecover:
@@ -3937,8 +3983,6 @@ export const en: Translations = {
     tooltipContactPartRecover:
       "Optional if you already have enough shares from this device, IPFS, or on-chain. Paste the base64 share from your trusted contact when you need one more share to reach the threshold (e.g. 3-of-5).",
     recoverySuccessBody: "Your fragmented vault has been restored.",
-    onChainDeprecated:
-      "On-chain fragment storage is no longer available. Fragment shares stay on the VaultKeepR relay.",
   },
   nfcSetup: {
     title: "Configure NFC Chip",
@@ -4699,7 +4743,7 @@ export const en: Translations = {
     proCol: "Cloud Pro",
     featPrice: "Price",
     priceFree: "€0",
-    pricePremium: "€14.99 / yr · €2.49 / mo",
+    pricePremium: "€17.99 / yr · €2.49 / mo",
     priceUltimate: "€69.99 / yr · €6.99 / mo",
     pricePro: "€39.99 / yr · €3.99 / mo",
     billingLabel: "Plan",
@@ -5303,10 +5347,10 @@ export const en: Translations = {
     importing: "Importing vault...",
     encrypting: "Encrypting and sending...",
     biometricEnabledNotice:
-      "Biometric unlock ({method}) enabled for this vault.",
+      "Biometrics re-enrolled after import: biometric unlock ({method}) was refreshed for this vault. Your master password still opens it.",
     biometricSetupNotice:
-      "Enable {method} in device settings to unlock this vault.",
-    biometricSettingsAction: "Open Settings",
+      "This import requires re-enrolling biometrics: enable {method} in device settings, it is a simple refresh after the import. Your master password still opens the vault.",
+    biometricSettingsAction: "Re-enroll",
     biometricFaceId: "Face ID",
     biometricTouchId: "Touch ID",
     biometricFingerprint: "Fingerprint",
@@ -5368,7 +5412,9 @@ export const en: Translations = {
   legacy: {
     title: "Digital Legacy",
     description:
-      "Designate beneficiaries who can access your vault after a period of inactivity.",
+      "Designate beneficiaries by email address or account identifier who can claim your legacy after a period of inactivity: arming prepares one encrypted envelope per beneficiary, and the private link you hand over decrypts their part. The contract keeps a reference and the delays; the encrypted envelope is stored off the blockchain.",
+    linkNotice:
+      "The heir link gives access to the vault: only give it to someone you trust. Our server refuses access until the claim is validated, but this is a protection enforced by our server, not a guarantee from encryption: someone who holds the link and obtains the envelope by another channel could decrypt it.",
     setup: "Set Up Legacy",
     setupDescription:
       "Configure your digital legacy with beneficiaries and an inactivity delay.",
@@ -5376,7 +5422,7 @@ export const en: Translations = {
     beneficiaries: "Beneficiaries",
     addBeneficiary: "Add Beneficiary",
     removeBeneficiary: "Remove",
-    beneficiaryAddress: "Smart Account Address",
+    beneficiaryAddress: "Account identifier",
     beneficiaryLabel: "Label (optional)",
     delay: "Inactivity Delay",
     delayDescription:
@@ -5411,10 +5457,12 @@ export const en: Translations = {
     premiumRequired: "Premium Required",
     premiumRequiredDescription:
       "Digital Legacy is available on Premium, Cloud Pro, and Ultimate plans.",
+    premiumExistingReadOnly:
+      "Your existing legacy remains visible and can still be revoked. Modifying, re-arming or sending a heartbeat requires Premium.",
     days: "days",
     activate: "Activate Legacy",
     activateConfirm:
-      "Activate your digital legacy? Your vault will be accessible to beneficiaries after the configured inactivity period.",
+      "Activate your digital legacy? An encrypted envelope is prepared for each beneficiary, and your beneficiaries are registered on chain with the inactivity delay you configured. The contract keeps a reference and the delays; the encrypted envelope is stored off the blockchain.",
     errorTooManyBeneficiaries: "Maximum 5 beneficiaries allowed.",
     errorInvalidDelay: "Delay must be between 30 days and 2 years.",
     errorAlreadyActive: "A legacy is already active. Revoke it first.",
@@ -5426,17 +5474,24 @@ export const en: Translations = {
     statusRed: "Critical : legacy will trigger soon.",
     contactEmail: "Email",
     contactTelegram: "Telegram username",
-    contactAddress: "Smart Account address",
-    contactRequired: "At least one contact method is required",
+    contactAddress: "Account identifier",
+    contactRequired: "At least one contact method is required: an email address or an account identifier",
     statusPending: "Pending",
     statusConfirmed: "Confirmed",
     inviteSent: "Invitation sent",
+    inviteErrorPremium:
+      "Invitation not sent: an active Premium plan is required for digital legacy.",
+    inviteErrorProof:
+      "Invitation not sent: the owner proof was refused or has expired. Unlock your account and try again.",
+    inviteErrorGeneric: "Invitation not sent. Please try again.",
     inviteEmailSubject:
       "You've been designated as a digital legacy beneficiary",
     telegramBotRequired:
       "The beneficiary must message @VaultKeepRBot on Telegram first",
     errorSmartAccountNotReady: "Your Smart Account is not ready yet.",
     errorActivation: "An error occurred during activation.",
+    armFromWeb:
+      "Your legacy has to be armed from app.vaultkeepr.xyz for now: only the web app prepares the encrypted envelope your heirs will open and stores it off the blockchain. Your beneficiary list here is kept.",
     errorRevocation: "An error occurred during revocation.",
     heartbeatCooldown: "A heartbeat was recently sent. Cooldown is active.",
   },

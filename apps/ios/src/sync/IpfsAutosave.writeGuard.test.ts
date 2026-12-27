@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 
 // The write path of the autosave: the remote pointer is read strictly, and nothing that fails there is swallowed.
 // These checks pin the invariants in the source (the component itself needs a device to run).
-const SRC = readFileSync(new URL("./IpfsAutosave.tsx", import.meta.url), "utf8");
+const SRC = readFileSync(new URL("./IpfsAutosave.tsx", import.meta.url).pathname, "utf8");
 
 describe("autosave write path: a failed remote read stops the upload", () => {
   it("reads the remote pointer with the strict reader before writing", () => {

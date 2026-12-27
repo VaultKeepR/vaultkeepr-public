@@ -16,7 +16,7 @@ import { fetchLegacyPart, openLegacyVaultPayload, resolveLatestVaultCid } from "
 
 // The heir's page. Everything that matters happens on their own device: the private link carries the secret, the
 // secret rebuilds the account key, the account key opens the encrypted part and can sign the claim. No account is
-// required beforehand: the claim is a sponsored transaction, so the heir pays nothing.
+// required beforehand: the claim is a sponsored transaction; depending on how the beneficiary is designated, network fees may remain their responsibility.
 
 const MESSAGES = {
   en: {
@@ -53,7 +53,7 @@ const MESSAGES = {
     openedSummary: "{entries} entrie(s) in this vault, last saved on {date}.",
     download: "Download this vault (unencrypted file)",
     downloadWarning: "The downloaded file contains the passwords in clear. Keep it on a device you control.",
-    noInstallNote: "Nothing to install: the claim is paid for by VaultKeepR.",
+    noInstallNote: "Depending on how the beneficiary is designated, network fees may remain the beneficiary's responsibility.",
     folder: "Folder",
   },
   fr: {
@@ -93,7 +93,7 @@ const MESSAGES = {
     openedSummary: "{entries} entrée(s) dans ce coffre, dernière sauvegarde le {date}.",
     download: "Télécharger ce coffre (fichier non chiffré)",
     downloadWarning: "Le fichier téléchargé contient les mots de passe en clair. Gardez-le sur un appareil que vous maîtrisez.",
-    noInstallNote: "Rien à installer : la réclamation est payée par VaultKeepR.",
+    noInstallNote: "Selon le mode de désignation, des frais de réseau peuvent rester à la charge du bénéficiaire.",
     folder: "Dossier",
   },
 };

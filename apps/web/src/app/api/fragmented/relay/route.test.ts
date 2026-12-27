@@ -1,3 +1,8 @@
+vi.mock("@/app/api/premium/checkPremium", () => ({
+  getWalletTier: () => "premium",
+  isWalletPremium: () => true,
+  isAnyWalletPremium: () => true,
+}));
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const simulateContractMock = vi.fn();

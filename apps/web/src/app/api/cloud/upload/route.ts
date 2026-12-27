@@ -9,7 +9,9 @@
 
 
 import { NextRequest, NextResponse } from "next/server";
-import { uploadCloudFragment } from "@/lib/s3Storage";
+import { uploadCloudFragment, computeContentId, cloudFragmentKey, getWalletCloudUsage } from "@/lib/s3Storage";
+import { getCloudQuotaForTier } from "@vaultkeepr/premium";
+import { getWalletTier } from "@/app/api/premium/checkPremium";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { getCorsHeaders, normalizeAndValidateAddress } from "@/lib/cors";
 import { checkWalletAccess, extractWalletCredentials, cloudUploadMessage } from "@/lib/walletAuth";
@@ -30,7 +32,7 @@ export async function OPTIONS(request: NextRequest) {
 export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`cloud-upload:${ip}`, { max: 30, windowMs: 60_000 });
+  const rl = await checkRateLimit(`cloud-upload:${ip}`, { max: 30, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const headers = corsHeaders(request);
@@ -106,6 +108,27 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const tier = getWalletTier(walletAddress);
+    const quotaBytes = getCloudQuotaForTier(tier);
+    const contentId = computeContentId(Buffer.from(encryptedPayload, "utf8"));
+    const key = cloudFragmentKey(walletAddress, contentId);
+    const usage = await getWalletCloudUsage(walletAddress);
+    const existingBytes = usage.sizes.get(key) ?? 0;
+    const incomingBytes = Buffer.byteLength(encryptedPayload, "utf8");
+    const nextTotal = usage.totalBytes - existingBytes + incomingBytes;
+    if (nextTotal > quotaBytes) {
+      return NextResponse.json(
+        {
+          error: "Quota de stockage cloud atteint",
+          code: "cloud_quota_exceeded",
+          tier,
+          limitBytes: quotaBytes,
+          usedBytes: usage.totalBytes
+        },
+        { status: 413, headers }
+      );
+    }
+
     const cid = await uploadCloudFragment(encryptedPayload, walletAddress);
     return NextResponse.json({ cid, updatedAt: Date.now() }, { headers });
   } catch (e) {

@@ -24,9 +24,9 @@ import {
 } from "@vaultkeepr/core";
 
 // Each test derives Argon2 at the default cost several times (beforeEach
-// payload + the decrypt candidate chain); that can exceed the 5s default
-// on slower machines while staying correct. CI runners finish under it.
-vi.setConfig({ testTimeout: 60_000 });
+// payload + the decrypt candidate chain); on a loaded runner that can exceed
+// the 10s hook default and 5s test default while staying correct.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const BACKUP_PASSWORD = "the-real-backup-password";
 const WRONG_PASSWORD = "definitely-not-it";
@@ -119,9 +119,10 @@ beforeEach(async () => {
   setupMessageHandlers();
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllGlobals();
   vi.resetModules();
+  await new Promise((resolve) => setTimeout(resolve, 0));
 });
 
 function backupBlob(): string | undefined {

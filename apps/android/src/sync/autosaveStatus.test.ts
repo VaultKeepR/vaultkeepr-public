@@ -54,7 +54,7 @@ describe("persistent backup status", () => {
 });
 
 describe("autosave retry wiring", () => {
-  const SRC = readFileSync(new URL("./IpfsAutosave.tsx", import.meta.url), "utf8");
+  const SRC = readFileSync(new URL("./IpfsAutosave.tsx", import.meta.url).pathname, "utf8");
   it("retries a failed upload without a new edit, independently of pull scheduling", () => {
     expect(SRC).toContain("scheduleUploadRetry");
     expect(SRC).toContain("scheduleRetry()");

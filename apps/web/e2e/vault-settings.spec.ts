@@ -110,6 +110,7 @@ test("plain export round-trip: export, purge local, import restores entries", as
   await expect(page.getByTestId("settings-import-preview")).toBeVisible();
   await page.getByTestId("settings-import-confirm").click();
   await expect(page.getByTestId("settings-import-preview")).toBeHidden({ timeout: 15_000 });
+  await dismissPostImportNotice(page);
 
   await page.getByTestId("nav-vault").click();
   await expect(page.locator('[data-testid^="list-item-"]', { hasText: "GitHub" })).toBeVisible();

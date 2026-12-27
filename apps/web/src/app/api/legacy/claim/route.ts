@@ -63,7 +63,7 @@ const;
 
 export async function POST(req: Request) {
   const ip = getClientIp(req.headers);
-  const rl = checkRateLimit(ip, { max: 5, windowMs: 60_000 });
+  const rl = await checkRateLimit(ip, { max: 5, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs, "legacy/claim");
 
   try {

@@ -129,20 +129,20 @@ daysRemaining?: number)
       fr: `Votre heartbeat VaultKeepR n'a pas été mis à jour récemment. Il vous reste environ <strong>${days} jours</strong> avant le déclenchement de votre héritage.<br><br>Ouvrez simplement VaultKeepR et synchronisez votre coffre pour réinitialiser le timer.`
     },
     heartbeat_critical: {
-      en: `<strong>Critical:</strong> Your legacy will trigger in <strong>${days} days</strong>. Once the delay and the grace period are over, your beneficiaries can claim the legacy with the private links you handed over; once the claim is validated, our server lets them open their part of the vault. ${LINK_NOTICE_EN}<br><br>If you're still active, open VaultKeepR immediately to send a heartbeat.`,
-      fr: `<strong>Critique :</strong> Votre héritage se déclenchera dans <strong>${days} jours</strong>. Une fois le délai et la période de grâce écoulés, vos bénéficiaires pourront réclamer l'héritage avec les liens privés que vous leur avez remis ; une fois la réclamation validée, notre serveur les laisse ouvrir leur part du coffre. ${LINK_NOTICE_FR}<br><br>Si vous êtes toujours actif, ouvrez VaultKeepR immédiatement pour envoyer un heartbeat.`
+      en: `<strong>Critical:</strong> Your legacy will trigger in <strong>${days} days</strong>. Once the delay and the grace period are over, a beneficiary can claim the legacy with their registered account or with the link received by email; once the claim is validated, our server lets them open their part of the vault. ${LINK_NOTICE_EN}<br><br>If you're still active, open VaultKeepR immediately to send a heartbeat.`,
+      fr: `<strong>Critique :</strong> Votre héritage se déclenchera dans <strong>${days} jours</strong>. Une fois le délai et la période de grâce écoulés, un bénéficiaire peut réclamer l'héritage avec son compte enregistré ou avec le lien reçu par e-mail ; une fois la réclamation validée, notre serveur le laisse ouvrir sa part du coffre. ${LINK_NOTICE_FR}<br><br>Si vous êtes toujours actif, ouvrez VaultKeepR immédiatement pour envoyer un heartbeat.`
     },
     legacy_activated: {
-      en: `Your digital legacy is armed. One encrypted envelope per beneficiary has been published, and your beneficiaries are registered on Base with the inactivity period you chose. When that period and the grace period are over, a beneficiary can claim the legacy with the private link you hand over; once the claim is validated, our server lets them open and decrypt their part. ${LINK_NOTICE_EN}<br><br>As long as you keep using VaultKeepR normally, your heartbeat resets automatically.`,
-      fr: `Votre héritage numérique est armé. Une enveloppe chiffrée par bénéficiaire a été publiée, et vos bénéficiaires sont enregistrés on-chain avec la période d'inactivité que vous avez choisie. Une fois cette période et la période de grâce écoulées, un bénéficiaire peut réclamer l'héritage avec le lien privé que vous lui remettez ; une fois la réclamation validée, notre serveur le laisse ouvrir et déchiffrer sa part. ${LINK_NOTICE_FR}<br><br>Tant que vous utilisez VaultKeepR normalement, votre heartbeat se réinitialise automatiquement.`
+      en: `Your digital legacy is armed. An encrypted envelope is prepared for each beneficiary, and your beneficiaries are registered on Base with the inactivity period you chose. The contract keeps a reference and the delays; the encrypted envelope is stored off the blockchain. When that period and the grace period are over, a beneficiary can claim the legacy with their registered account or with the link received by email; once the claim is validated, our server lets them open and decrypt their part. ${LINK_NOTICE_EN}<br><br>As long as you keep using VaultKeepR normally, your heartbeat resets automatically.`,
+      fr: `Votre héritage numérique est armé. Une enveloppe chiffrée est préparée pour chaque bénéficiaire, et vos bénéficiaires sont enregistrés on-chain avec la période d'inactivité que vous avez choisie. Le contrat garde une référence et les délais ; l'enveloppe chiffrée est stockée hors de la blockchain. Une fois cette période et la période de grâce écoulées, un bénéficiaire peut réclamer l'héritage avec son compte enregistré ou avec le lien reçu par e-mail ; une fois la réclamation validée, notre serveur le laisse ouvrir et déchiffrer sa part. ${LINK_NOTICE_FR}<br><br>Tant que vous utilisez VaultKeepR normalement, votre heartbeat se réinitialise automatiquement.`
     },
     legacy_revoked: {
       en: `Your digital legacy has been revoked. Your beneficiaries are removed from the on-chain record and can no longer claim the legacy.`,
       fr: `Votre héritage numérique a été révoqué. Vos bénéficiaires sont retirés de l'enregistrement on-chain et ne peuvent plus réclamer l'héritage.`
     },
     claim_ready: {
-      en: `You are designated as a beneficiary of a VaultKeepR digital legacy whose inactivity deadline has been reached. You can now claim the legacy; once the claim is validated, our server lets you open the encrypted part set aside for you.<br><br>Open the private link the person who designated you handed over: it sends the claim. ${LINK_NOTICE_EN} VaultKeepR pays the network fee, so there is nothing to pay and nothing to install.`,
-      fr: `Vous êtes désigné(e) bénéficiaire d'un héritage numérique VaultKeepR dont le délai d'inactivité est atteint. Vous pouvez désormais réclamer l'héritage ; une fois la réclamation validée, notre serveur vous laisse ouvrir la part chiffrée qui vous est destinée.<br><br>Ouvrez le lien privé que la personne qui vous a désigné(e) vous a remis : il envoie la réclamation. ${LINK_NOTICE_FR} VaultKeepR paie les frais réseau : il n'y a rien à payer et rien à installer.`
+      en: `You are designated as a beneficiary of a VaultKeepR digital legacy whose inactivity deadline has been reached. You can now claim the legacy with your registered account or with the link received by email; once the claim is validated, our server lets you open the encrypted part set aside for you.<br><br>Open the private link the person who designated you handed over: it sends the claim. ${LINK_NOTICE_EN} Depending on how the beneficiary is designated, network fees may remain the beneficiary's responsibility.`,
+      fr: `Vous êtes désigné(e) bénéficiaire d'un héritage numérique VaultKeepR dont le délai d'inactivité est atteint. Vous pouvez désormais réclamer l'héritage avec votre compte enregistré ou avec le lien reçu par e-mail ; une fois la réclamation validée, notre serveur vous laisse ouvrir la part chiffrée qui vous est destinée.<br><br>Ouvrez le lien privé que la personne qui vous a désigné(e) vous a remis : il envoie la réclamation. ${LINK_NOTICE_FR} Selon le mode de désignation, des frais de réseau peuvent rester à la charge du bénéficiaire.`
     }
   };
 
@@ -193,7 +193,7 @@ daysRemaining?: number)
 export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`legacy-notify:${ip}`, {
+  const rl = await checkRateLimit(`legacy-notify:${ip}`, {
     max: 20,
     windowMs: 60_000
   });
@@ -236,7 +236,7 @@ export async function POST(request: NextRequest) {
       port: SMTP_PORT,
       secure: false,
       auth: SMTP_USER ? { user: SMTP_USER, pass: SMTP_PASS } : undefined,
-      tls: { rejectUnauthorized: false }
+      tls: { rejectUnauthorized: process.env.SMTP_TLS_REJECT_UNAUTHORIZED !== "false" }
     });
 
     await transporter.sendMail({

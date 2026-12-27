@@ -3,7 +3,6 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, Activi
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { useVault } from "../context/VaultContext";
-import { useWallet } from "../context/WalletContext";
 import { useLocale } from "../context/LocaleContext";
 import { FragmentHint } from "../components/FragmentHint";
 import { IconChevronLeft } from "../components/Icons";
@@ -13,11 +12,11 @@ import {
   encryptFragmentsForStorage,
   DEFAULT_FRAGMENTED_CONFIG,
   isContractConfigured,
-  getStoreFragmentTxParams,
-  waitForFragmentOwnership,
   type FragmentContractConfig } from
 "@vaultkeepr/recovery";
 import { saveDeviceFragment } from "../storage/fragmentStorage";
+import { currentFragmentedSetupAuth } from "../sync/fragmentedSetupAuth";
+import { FragmentedStoreError, storeFragmentedMetaOnChain } from "../sync/fragmentedOnChain";
 import { hasBackupRecoveryEnvelope } from "../storage/backupRecoveryStorage";
 import { copyWithAutoClear } from "../lib/secureClipboard";
 import { C, R, shadows, useThemedStyles } from "../theme";
@@ -33,7 +32,6 @@ export default function FragmentedSetupScreen() {
   useSecureScreen();
   const navigation = useNavigation();
   const { vault, setViewState } = useVault();
-  const { address, sendTransaction } = useWallet();
   const [recoveryId, setRecoveryId] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -65,7 +63,6 @@ export default function FragmentedSetupScreen() {
         recoveryId.trim(),
         DEFAULT_FRAGMENTED_CONFIG
       );
-      await saveDeviceFragment(lookupIdHash, fragments[config.distribution.device], config.distribution.device);
       const encryptedParts = encryptFragmentsForStorage(
         fragments,
         recoveryId.trim(),
@@ -76,6 +73,8 @@ export default function FragmentedSetupScreen() {
         nonce: encryptedVault.nonce,
         commitment: encryptedVault.commitment
       });
+      const auth = await currentFragmentedSetupAuth();
+      if (!auth) throw new Error(t("fragmented.errorSetupAuth"));
       const res = await fetch(`${API_BASE}/api/fragmented/setup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -84,13 +83,19 @@ export default function FragmentedSetupScreen() {
           encryptedVault: encryptedVaultJson,
           encryptedParts,
           threshold: config.threshold,
-          total: config.total
+          total: config.total,
+          ...auth
         })
       });
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data?.error || `${res.status}`);
+        const data = await res.json().catch(() => ({}));
+        const serverError = typeof data?.error === "string" ? data.error : "";
+        if (res.status === 403 && /premium/i.test(serverError)) {
+          throw new Error(t("fragmented.errorPremiumRequired"));
+        }
+        throw new Error(serverError || `${res.status}`);
       }
+      await saveDeviceFragment(lookupIdHash, fragments[config.distribution.device], config.distribution.device);
       const contactIdx = config.distribution.contact;
       const contactFragment = fragments[contactIdx];
       const b64 = Buffer.from(contactFragment).toString("base64");
@@ -117,22 +122,25 @@ export default function FragmentedSetupScreen() {
 
   const contractConfig: FragmentContractConfig = { contractAddress: CONTRACT_ADDRESS };
   const handleStoreOnChain = async () => {
-    if (!lookupIdHash || !smartcontractPayload || !address || !isContractConfigured(contractConfig)) return;
+    if (!lookupIdHash || !smartcontractPayload || storeOnChainLoading || !isContractConfigured(contractConfig)) return;
     setStoreOnChainLoading(true);
     try {
-      const params = getStoreFragmentTxParams(lookupIdHash, smartcontractPayload, contractConfig);
-      const txHash = await sendTransaction({
-        to: params.to,
-        data: params.data,
-        value: params.value
+      const { txHash } = await storeFragmentedMetaOnChain({
+        lookupIdHash,
+        smartcontractPayload,
+        contractAddress: CONTRACT_ADDRESS,
+        apiBase: API_BASE
       });
       setStoreTxHash(txHash);
-      const ownerOk = await waitForFragmentOwnership(lookupIdHash, address, contractConfig);
-      if (!ownerOk) throw new Error(t("fragmented.storeVerifyFailed"));
       setStoreOnChainDone(true);
       Alert.alert(t("common.success"), t("fragmented.storeOnChainDone"));
     } catch (e) {
-      Alert.alert(t("common.error"), e instanceof Error ? e.message : String(e));
+      const message =
+        e instanceof FragmentedStoreError && e.code === "premium-required" ? t("fragmented.errorPremiumRequired") :
+        e instanceof FragmentedStoreError && e.code === "verify-failed" ? t("fragmented.storeVerifyFailed") :
+        e instanceof FragmentedStoreError && e.code === "missing-signer" ? t("fragmented.errorSetupAuth") :
+        e instanceof Error ? e.message : String(e);
+      Alert.alert(t("common.error"), message);
     } finally {
       setStoreOnChainLoading(false);
     }
@@ -207,13 +215,13 @@ export default function FragmentedSetupScreen() {
               <TouchableOpacity
               style={[s.copyBtn, { flex: 1, marginTop: 8, marginBottom: 0 }]}
               onPress={handleStoreOnChain}
-              disabled={storeOnChainLoading || !address}>
+              disabled={storeOnChainLoading}>
             
                 {storeOnChainLoading ?
               <ActivityIndicator size="small" color={C.accent} /> :
 
               <Text style={s.copyBtnText}>
-                    {!address ? t("fragmented.connectWalletToStore") : t("fragmented.storeOnChain")}
+                    {t("fragmented.storeOnChain")}
                   </Text>
               }
               </TouchableOpacity>

@@ -28,7 +28,7 @@
     "name": "VaultKeepR",
     "slug": "vault-keeper",
     "scheme": "vaultkeeper",
-    "version": "1.8.13",
+    "version": "1.8.15",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -42,7 +42,7 @@
       "fallbackToCacheTimeout": 0
     },
     "ios": {
-      "buildNumber": "37",
+      "buildNumber": "39",
       "supportsTablet": true,
       "bundleIdentifier": "com.vaultkeeper.app",
       "associatedDomains": [

@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // The store reads this directory at first use, so it must be set before the import.
 const SHARE_STORE_DIR = mkdtempSync(join(tmpdir(), "vk-share-"));
 process.env.SHARE_STORE_DIR = SHARE_STORE_DIR;
+process.env.TRUSTED_PROXY_IPS = "127.0.0.1";
 
 let POST: typeof import("../route").POST;
 let DELETE: typeof import("../[id]/route").DELETE;
@@ -21,6 +22,7 @@ beforeAll(async () => {
 afterAll(() => {
   rmSync(SHARE_STORE_DIR, { recursive: true, force: true });
   delete process.env.SHARE_STORE_DIR;
+  delete process.env.TRUSTED_PROXY_IPS;
 });
 
 const PIN_HASH = "a".repeat(64);

@@ -14,7 +14,7 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit"
 
 export async function DELETE(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`revoke-device:${ip}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`revoke-device:${ip}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {key?: string;deviceId?: string;};

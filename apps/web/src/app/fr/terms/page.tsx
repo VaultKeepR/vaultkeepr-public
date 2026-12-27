@@ -69,7 +69,7 @@ export default function TermsFrPage() {
               <li><strong>Documents sécurisés :</strong> stockage chiffré et fragmenté de documents personnels sur IPFS.</li>
               <li><strong>Outils d&apos;analyse :</strong> outils locaux intégrés, comme le suivi des DApps, le scanner de fuites de données et le badge de sécurité.</li>
               <li><strong>Compte intelligent (abstraction de compte) :</strong> un compte à contrat intelligent intégré, dérivé automatiquement de votre mot de passe maître ou de votre clé matérielle, pour gérer les accès et les opérations de façon sécurisée, sans application tierce.</li>
-              <li><strong>Héritage numérique :</strong> fonctionnalité facultative permettant de configurer un interrupteur d&apos;inactivité (Dead Man&apos;s Switch) pour transférer automatiquement votre coffre chiffré de bout en bout à des bénéficiaires désignés, au moyen de fragments sécurisés stockés sur un stockage décentralisé (IPFS).</li>
+              <li><strong>Héritage numérique :</strong> fonctionnalité facultative permettant de configurer un interrupteur d&apos;inactivité (Dead Man&apos;s Switch) pour transférer automatiquement votre coffre chiffré de bout en bout à des bénéficiaires désignés par un e-mail ou un identifiant de compte. Une enveloppe chiffrée est préparée pour chaque bénéficiaire ; le contrat garde une référence et les délais, et l&apos;enveloppe chiffrée est stockée hors de la blockchain.</li>
               <li><strong>Mot de passe maître :</strong> choisi par vous pour chiffrer ou déverrouiller le coffre localement ; nous ne pouvons ni le récupérer ni lire le contenu de votre coffre.</li>
               <li><strong>Synchronisation facultative :</strong> les données chiffrées du coffre peuvent être envoyées vers un stockage décentralisé (par exemple IPFS). Un registre léger peut associer votre adresse de compte publique à l&apos;identifiant de contenu (CID) le plus récent que vous publiez, afin que vos appareils retrouvent votre sauvegarde, sans que nous ayons accès aux données en clair.</li>
               <li><strong>Extension de navigateur :</strong> peut s&apos;exécuter sur les sites que vous visitez pour proposer le remplissage automatique, les demandes d&apos;enregistrement ou des aides associées, lorsque vous choisissez de les utiliser.</li>
@@ -96,7 +96,7 @@ export default function TermsFrPage() {
               <li>vous assurer que votre utilisation respecte les lois applicables, les conditions des services tiers avec lesquels vous interagissez, et les présentes Conditions.</li>
               <li>ne pas utiliser le Service à des fins illicites, abusives ou frauduleuses, ni pour porter atteinte aux droits d&apos;autrui.</li>
               <li>examiner les transactions et les signatures demandées par le Service ou par votre compte intelligent intégré avant de les approuver.</li>
-              <li>désigner correctement et mettre à jour les adresses de vos bénéficiaires dans la fonctionnalité Héritage numérique, et envoyer régulièrement les signaux de présence pour éviter l&apos;exécution prématurée du processus de transmission.</li>
+              <li>désigner correctement et mettre à jour les adresses e-mail ou identifiants de compte de vos bénéficiaires dans la fonctionnalité Héritage numérique, et envoyer régulièrement les signaux de présence pour éviter l&apos;exécution prématurée du processus de transmission.</li>
             </ul>
           </section>
 

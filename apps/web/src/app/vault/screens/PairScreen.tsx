@@ -6,7 +6,7 @@ import { Smartphone } from "lucide-react";
 import { generatePairKeypair, type PairKeypair, type Vault } from "@vaultkeepr/core";
 import { Button, Input } from "@vaultkeepr/ui";
 import { useVault } from "@/lib/vault-web/useVault";
-import { shouldShowPostImportNotice } from "@/lib/vault-web/postImportNotice";
+import { shouldShowPostImportOffer, type PostImportNoticeVariant } from "@/lib/vault-web/postImportNotice";
 import { pollPairingOnce, startPairingRequest } from "@/lib/vault-web/pairClient";
 import {
   PAIR_PASTE_MAX_PAYLOAD_CHARS,
@@ -51,7 +51,11 @@ export function PairScreen({ onCancel }: { onCancel: () => void }) {
   const [pasteError, setPasteError] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingPairPayload | null>(null);
   const [mergeNotice, setMergeNotice] = useState<MergeNotice>(null);
-  const [postImportBody, setPostImportBody] = useState<VaultMessageKey | null>(null);
+  const [passkeyStaysActive, setPasskeyStaysActive] = useState(false);
+  const [postImportModal, setPostImportModal] = useState<{
+    variant: PostImportNoticeVariant;
+    bodyKey?: VaultMessageKey;
+  } | null>(null);
   const [offer, setOffer] = useState<ReceiveOffer | null>(null);
   const [offerPassword, setOfferPassword] = useState("");
   const [confirmReplace, setConfirmReplace] = useState(false);
@@ -156,6 +160,7 @@ export function PairScreen({ onCancel }: { onCancel: () => void }) {
       const merged = mergeReceivedVault(local, pending.received);
       const adopted = await consumePairMergeResult(merged, pending.keypair, pending.encryptedPayload, pending.sourcePublicKeyHex);
       setMergeNotice(adopted ? "adopted" : "legacy");
+      setPasskeyStaysActive(false);
       setPending(null);
       setConfirmReplace(false);
       setPasteStatus("idle");
@@ -163,8 +168,14 @@ export function PairScreen({ onCancel }: { onCancel: () => void }) {
       const blob = await createIndexedDbVaultStore()
         .get()
         .catch((e) => { logger.warn("[web] indexeddb vault read (pairing) failed:", (e as Error)?.message); return null; });
-      if (shouldShowPostImportNotice(blob, true)) {
-        setPostImportBody(adopted ? "pairMergeAdoptedNotice" : "pairMergeLegacyNotice");
+      if (adopted) {
+        if (shouldShowPostImportOffer(blob, true)) setPostImportModal({ variant: "import-passkey" });
+      } else {
+        const active = Boolean(blob?.prfBlob) || blob?.kdfMode === "prf";
+        setPasskeyStaysActive(active);
+        if (!active && shouldShowPostImportOffer(blob, true)) {
+          setPostImportModal({ variant: "create", bodyKey: "pairMergeLegacyNotice" });
+        }
       }
     } catch {
       setPasteError(t("pairMergeFailed"));
@@ -185,8 +196,8 @@ export function PairScreen({ onCancel }: { onCancel: () => void }) {
       const blob = await createIndexedDbVaultStore()
         .get()
         .catch((e) => { logger.warn("[web] indexeddb vault read (pairing) failed:", (e as Error)?.message); return null; });
-      if (shouldShowPostImportNotice(blob, true)) {
-        setPostImportBody("postImportNoticeAdopted");
+      if (shouldShowPostImportOffer(blob, true)) {
+        setPostImportModal({ variant: "import-passkey" });
       }
     } catch {
       setPasteError(t("pairPasteError"));
@@ -202,7 +213,8 @@ export function PairScreen({ onCancel }: { onCancel: () => void }) {
     setPastedCode("");
     setPending(null);
     setMergeNotice(null);
-    setPostImportBody(null);
+    setPasskeyStaysActive(false);
+    setPostImportModal(null);
     setOffer(null);
     setOfferPassword("");
     setConfirmReplace(false);
@@ -356,6 +368,11 @@ export function PairScreen({ onCancel }: { onCancel: () => void }) {
       {status === "received" && mergeNotice === "legacy" && (
         <p data-testid="pair-merge-legacy" role="alert" className="text-sm text-vk-warning">
           {t("pairMergeLegacyNotice")}
+        </p>
+      )}
+      {status === "received" && mergeNotice === "legacy" && passkeyStaysActive && (
+        <p data-testid="pair-merge-passkey-active" role="status" className="text-sm text-vk-success">
+          {t("postImportReenrollStaysActivePasskey")}
         </p>
       )}
       {status === "expired" && (
@@ -515,8 +532,12 @@ export function PairScreen({ onCancel }: { onCancel: () => void }) {
       >
         {t("pairCancel")}
       </button>
-      {postImportBody ? (
-        <PostImportNoticeModal bodyKey={postImportBody} onClose={() => setPostImportBody(null)} />
+      {postImportModal ? (
+        <PostImportNoticeModal
+          variant={postImportModal.variant}
+          bodyKey={postImportModal.bodyKey}
+          onClose={() => setPostImportModal(null)}
+        />
       ) : null}
     </main>
   );

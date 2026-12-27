@@ -27,6 +27,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocale } from "../context/LocaleContext";
 import { useVault } from "../context/VaultContext";
 import { useWallet } from "../context/WalletContext";
+import { usePremium } from "../context/PremiumContext";
 import { C, R, shadows, useThemedStyles } from "../theme";
 import {
   registerLegacyOnChain,
@@ -62,6 +63,7 @@ export default function LegacyScreen() {
   useSecureScreen();
   const navigation = useNavigation();
   const { address } = useWallet();
+  const { isPremium } = usePremium();
   const { masterPassword } = useVault();
 
 
@@ -118,7 +120,7 @@ export default function LegacyScreen() {
   const syncedOnce = React.useRef(false);
   useEffect(() => {
     if (!syncedOnce.current) {syncedOnce.current = true;return;}
-    if (!address || !masterPassword || beneficiaries.length === 0) return;
+    if (!isPremium || !address || !masterPassword || beneficiaries.length === 0) return;
     const sa = getIdentitySmartAccount();
     const ownerAddr = (sa?.address || address) as string;
     (async () => {
@@ -127,7 +129,7 @@ export default function LegacyScreen() {
       then((cid: string | null) => {if (cid) beneCidRef.current = cid;}).
       catch(() => {});
     })();
-  }, [beneficiaries, address, masterPassword]);
+  }, [beneficiaries, address, masterPassword, isPremium]);
 
   useEffect(() => {checkStatus();}, [address]);
 
@@ -261,12 +263,22 @@ export default function LegacyScreen() {
     if (email && address) {
       setSendingInvite(true);
       try {
-        await fetch(`${API_BASE}/api/legacy/invite`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ownerAddress: address, beneficiary: { email, label }, locale: "fr" })
-        });
-        Alert.alert(t("common.success"), t("legacy.inviteSent"));
+        const proof = await ownerProofOrNull(address, "legacy-invite");
+        if (proof) {
+          await fetch(`${API_BASE}/api/legacy/invite`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              ownerAddress: (getIdentitySmartAccount()?.address || address) as string,
+              walletAddress: address,
+              signature: proof.signature,
+              message: proof.message,
+              beneficiary: { email, label },
+              locale: "fr"
+            })
+          });
+          Alert.alert(t("common.success"), t("legacy.inviteSent"));
+        }
       } catch {}
       setSendingInvite(false);
     }
@@ -299,10 +311,17 @@ export default function LegacyScreen() {
 
 
     try {
+      const proof = await ownerProofOrNull(address, "legacy-invite-token");
+      if (!proof) return;
       const res = await fetch(`${API_BASE}/api/legacy/invite-token`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ownerAddress: address })
+        body: JSON.stringify({
+          ownerAddress: (getIdentitySmartAccount()?.address || address) as string,
+          walletAddress: address,
+          signature: proof.signature,
+          message: proof.message
+        })
       });
       const data = await res.json();
       const link = data?.link as string | undefined;
@@ -445,6 +464,34 @@ export default function LegacyScreen() {
 
   }
 
+  if (!isPremium && !isActive) {
+    return (
+      <SafeAreaView style={s.safe} edges={["top"]}>
+        <View style={s.header}>
+          <TouchableOpacity
+            style={s.backButton}
+            onPress={() => navigation.goBack()}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+            <ChevronLeft size={22} color={C.accent} />
+            <Text style={s.backButtonText}>{t("common.back")}</Text>
+          </TouchableOpacity>
+          <Text style={s.title}>{t("legacy.title")}</Text>
+        </View>
+        <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
+          <View style={s.heroContainer}>
+            <View style={s.heroIcon}>
+              <Shield size={30} color={C.textMuted} strokeWidth={1.5} />
+            </View>
+            <Text style={s.heroTitle}>{t("legacy.premiumRequired")}</Text>
+            <Text style={s.heroDesc}>{t("legacy.premiumRequiredDescription")}</Text>
+          </View>
+          <TouchableOpacity style={s.primaryBtn} onPress={() => (navigation as any).navigate("Premium")}>
+            <Text style={s.primaryBtnText}>{t("premium.title")}</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </SafeAreaView>);
+  }
+
   return (
     <SafeAreaView style={s.safe} edges={["top"]}>
       {}
@@ -473,6 +520,12 @@ export default function LegacyScreen() {
               <Text style={s.heroTitle}>{t("legacy.title")}</Text>
               <Text style={s.heroDesc}>{t("legacy.description")}</Text>
             </View>
+
+            {!isPremium && isActive ? (
+              <View style={s.card}>
+                <Text style={s.cardMuted}>{t("legacy.premiumExistingReadOnly")}</Text>
+              </View>
+            ) : null}
 
             {isActive ?
           <>
@@ -522,14 +575,16 @@ export default function LegacyScreen() {
                 </View>
 
                 {}
-                <TouchableOpacity style={s.actionBtn} onPress={handleSendHeartbeat} disabled={sendingHeartbeat}>
-                  <View style={[s.actionIcon, { backgroundColor: "rgba(52,211,153,0.12)" }]}>
-                    {sendingHeartbeat ?
-                <ActivityIndicator color="#34d399" size="small" /> :
-                <HeartPulse size={18} color="#34d399" />}
-                  </View>
-                  <Text style={s.actionBtnText}>{t("legacy.sendHeartbeat")}</Text>
-                </TouchableOpacity>
+                {isPremium ? (
+                  <TouchableOpacity style={s.actionBtn} onPress={handleSendHeartbeat} disabled={sendingHeartbeat}>
+                    <View style={[s.actionIcon, { backgroundColor: "rgba(52,211,153,0.12)" }]}>
+                      {sendingHeartbeat ?
+                  <ActivityIndicator color="#34d399" size="small" /> :
+                  <HeartPulse size={18} color="#34d399" />}
+                    </View>
+                    <Text style={s.actionBtnText}>{t("legacy.sendHeartbeat")}</Text>
+                  </TouchableOpacity>
+                ) : null}
 
                 {}
                 <TouchableOpacity style={s.actionBtn} onPress={() => setView("setup")}>
@@ -596,14 +651,16 @@ export default function LegacyScreen() {
                 null}
                   </View>
                 </View>
-                <TouchableOpacity onPress={() => handleRemoveBeneficiary(i)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  <Trash2 size={18} color="#ef4444" />
-                </TouchableOpacity>
+                {isPremium ? (
+                  <TouchableOpacity disabled={isActive} onPress={() => handleRemoveBeneficiary(i)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                    <Trash2 size={18} color="#ef4444" />
+                  </TouchableOpacity>
+                ) : null}
               </View>
           )}
 
             {}
-            {beneficiaries.length < 5 &&
+            {isPremium && !isActive && beneficiaries.length < 5 &&
           <View style={s.card}>
                 <TextInput
               style={s.input}
@@ -663,6 +720,8 @@ export default function LegacyScreen() {
               </View>
           }
 
+            {isPremium ? (
+              <>
             {}
             <View style={s.sectionHeader}>
               <Text style={s.sectionTitle}>{t("legacy.delay")}</Text>
@@ -711,6 +770,8 @@ export default function LegacyScreen() {
             <ActivityIndicator color="#fff" /> :
             <><Shield size={18} color="#fff" style={{ marginRight: 8 }} /><Text style={s.primaryBtnText}>{t("legacy.activate")}</Text></>}
             </TouchableOpacity>
+              </>
+            ) : null}
           </>
         }
       </ScrollView>

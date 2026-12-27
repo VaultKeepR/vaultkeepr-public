@@ -8,7 +8,13 @@ import { useLocale } from "./context/LocaleContext";
 import { DemoProvider } from "./context/DemoContext";
 import { LockedView } from "./components/LockedView";
 import { UnlockedLayout } from "./components/UnlockedLayout";
-import { PostSyncPrfPrompt, shouldShowPostSyncPrfPrompt, clearPostSyncPending } from "./components/PostSyncPrfPrompt";
+import {
+  PostSyncPrfPrompt,
+  shouldShowPostSyncPrfPrompt,
+  clearPostSyncPending,
+  getPostSyncPrfPromptKind,
+  type PostSyncPrfPromptKind
+} from "./components/PostSyncPrfPrompt";
 import { Toaster } from "sonner";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
 
@@ -18,15 +24,25 @@ export function App() {
   const currentTabUrl = useCurrentTabUrl();
   useClipboardClearToast();
   const [showPrfPrompt, setShowPrfPrompt] = useState(false);
+  const [prfPromptKind, setPrfPromptKind] = useState<PostSyncPrfPromptKind>("create");
 
   useEffect(() => {
     if (locked || loading) return;
     let cancelled = false;
-    shouldShowPostSyncPrfPrompt().then((show) => {
-      if (!cancelled) setShowPrfPrompt(show);
-    });
+    const refresh = () => {
+      void (async () => {
+        const show = await shouldShowPostSyncPrfPrompt();
+        const kind = show ? await getPostSyncPrfPromptKind() : "create";
+        if (cancelled) return;
+        setPrfPromptKind(kind);
+        setShowPrfPrompt(show);
+      })();
+    };
+    refresh();
+    window.addEventListener("vk-passkey-offer-pending", refresh);
     return () => {
       cancelled = true;
+      window.removeEventListener("vk-passkey-offer-pending", refresh);
     };
   }, [locked, loading]);
 
@@ -72,7 +88,7 @@ export function App() {
 
           <DemoProvider>
             <UnlockedLayout />
-            <PostSyncPrfPrompt open={showPrfPrompt} onClose={handlePrfPromptClose} />
+            <PostSyncPrfPrompt open={showPrfPrompt} kind={prfPromptKind} onClose={handlePrfPromptClose} />
             <ThemedToaster />
           </DemoProvider>
     </VaultProvider>

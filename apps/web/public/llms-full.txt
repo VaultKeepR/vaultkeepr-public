@@ -21,7 +21,7 @@
   4. Share 4: Encrypted fragment stored on the VaultKeeperFragments smart contract (Base L2).
   5. Share 5: Encrypted fragment stored through the recovery API (relay endpoint).
 - **Guarantees**: No single party (including VaultKeepR infrastructure) holds sufficient shares to reconstruct the master recovery secret.
-- **Digital legacy (inheritance)**: a separate time-locked flow (the @vaultkeepr/legacy package) backed by the VaultKeeperLegacy contract on Base L2 — beneficiary list, delay, grace period and proof-of-life heartbeat. Arming the switch encrypts the vault key and the vault location into one ECIES envelope per beneficiary, publishes the encrypted envelope under an identifier derived from its own bytes (`sha256-<hex>`) and registers that identifier on chain with the delay. After the delay and the grace period, the beneficiary opens the private link, which rebuilds their account key on their own device, sends the sponsored claim (VaultKeepR pays the network fee) and decrypts their part of the envelope. The chain stores identifiers and timing, never keys.
+- **Digital inheritance (Premium)**: a separate time-locked flow (the @vaultkeepr/legacy package) backed by the VaultKeeperLegacy contract on Base L2 — up to 5 beneficiaries, each designated by an email address or an account identifier, delay, grace period and proof-of-life heartbeat. An encrypted envelope is prepared for each beneficiary (ECIES: secp256k1 + HKDF + XChaCha20-Poly1305). The contract keeps a reference and the delays; the encrypted envelope is stored off the blockchain. After the delay and the grace period, a beneficiary can claim with their registered account or with the link received by email; depending on how the beneficiary is designated, network fees may remain the beneficiary's responsibility. The claim rebuilds their account key on their own device; once validated, the envelope decrypts the vault key and the vault location.
 
 ## 3. Product Features & Ecosystem
 - **Web Vault**: https://vault.vaultkeepr.xyz (browser vault, deliberately noindexed; the API backend is app.vaultkeepr.xyz).
@@ -48,7 +48,7 @@
 
 ## 5. Key Commercial Facts (checked 2026-12-14)
 - **Free plan**: unlimited passwords, cards and identities; local encryption; no email, no account, no tracking.
-- **Premium**: EUR 2.49/month, 1 GB encrypted cloud backup, TOTP 2FA, email aliases, Shamir recovery (3-of-5).
+- **Premium**: EUR 2.49/month, 1 GB encrypted cloud backup, TOTP 2FA, email aliases, Shamir recovery (3-of-5), digital inheritance.
 - **Cloud Pro**: EUR 3.99/month, 50 GB encrypted cloud backup, all Premium features.
 - **Ultimate**: EUR 6.99/month, unlimited storage, priority support, all Cloud Pro features.
 - **Lifetime**: EUR 299 one-time payment, paid in crypto, same feature set as Ultimate.
@@ -100,7 +100,7 @@
 - Vulnerability reporting scope and the disclosure process are published at https://vaultkeepr.xyz/security.
 
 ## 9. Frequently Asked Questions
-- **Is VaultKeepR really free?** Yes. The free plan has no time limit and no seat count for a single person; it covers unlimited passwords, cards and identities. Premium adds cloud backup, TOTP and aliases.
+- **Is VaultKeepR really free?** Yes. The free plan has no time limit and no seat count for a single person; it covers unlimited passwords, cards and identities. Premium adds cloud backup, TOTP, aliases, Shamir recovery and digital inheritance.
 - **Do I need an email?** No. There is no signup form, no verification mail and no account recovery email.
 - **What happens if I lose my phone?** A vault created with a master password reopens on another device with that password. A vault created with biometrics only is sealed by that phone's hardware key; a new device restores it from a version 3 encrypted backup file, which carries the backup-password envelope in a sealed recovery slot (never in the IPFS upload or the sync payload) together with the backup password, and Android keeps no system backup of that data. To survive a lost phone, keep that encrypted export and its backup password, or set up Shamir recovery (Premium, needs a backup password) before the loss and keep three of the five shares off the device.
 - **Can VaultKeepR read my vault?** No. Keys are derived on the device and the service stores ciphertext.

@@ -32,3 +32,22 @@ describe("FragmentedRecoveryScreen — v2 only cutover", () => {
     }
   });
 });
+
+
+describe("FragmentedRecoveryScreen — AA lookup compatibility", () => {
+  const src = readFile("./FragmentedRecoveryScreen.tsx");
+
+  it("resolves the manifest through the shared AA-first and legacy-fallback helper", () => {
+    expect(src).toContain("resolveFragmentedRecoveryManifest");
+    expect(src).not.toContain("const lookupIdHash = computeLookupIdHash(rid);");
+    expect(src).not.toContain("computeLookupIdHash,");
+  });
+
+  it("offers an optional account address for a fresh device, without wallet wording", () => {
+    expect(src).toContain("accountAddress");
+    expect(src).toContain("fragmented.accountAddressLabel");
+    expect(src).toContain("fragmented.accountAddressPlaceholder");
+    expect(src).toContain("fragmented.accountAddressHint");
+    expect(src).not.toContain("fragmented.connectWalletToStore");
+  });
+});

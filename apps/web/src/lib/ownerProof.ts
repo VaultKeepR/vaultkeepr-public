@@ -21,6 +21,11 @@ export const OWNER_ACTIONS = {
   legacyBeneficiaries: ["legacy-beneficiaries"],
   legacyEnvelope: ["legacy-envelope"],
   legacyLatest: ["legacy-latest"],
+  legacyInvite: ["legacy-invite"],
+  legacyInviteToken: ["legacy-invite-token"],
+  legacyActivate: ["legacy-activate"],
+  legacyEncode: ["legacy-encode"],
+  legacyClaimInvite: ["legacy-claim-invite"],
 } as const;
 
 /** The dated pointer update: 'VaultKeepR CID Update:<cid>:<ms>'. The CID is bound in the message. */

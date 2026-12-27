@@ -531,6 +531,7 @@ interface SettingsPanelProps {
   update(patch: Partial<Settings>): void;
   onOpenVault?: () => void;
   onOpenPair?: () => void;
+  premium?: { isPremium: boolean } | null;
 }
 
 function BackupPasswordSection({ onBack }: { onBack: () => void }) {
@@ -825,7 +826,7 @@ function PasskeyEnrollSection() {
   );
 }
 
-export function SettingsPanel({ settings, update, onOpenVault, onOpenPair }: SettingsPanelProps) {
+export function SettingsPanel({ settings, update, onOpenVault, onOpenPair, premium }: SettingsPanelProps) {
   const { t } = useVaultLocale();
   const vault = useContext(VaultContext);
   const [section, setSection] = useState<SettingsSection>("security");
@@ -902,7 +903,7 @@ export function SettingsPanel({ settings, update, onOpenVault, onOpenPair }: Set
         ) : section === "data" ? (
           <DataSection />
         ) : section === "legacySwitch" ? (
-          <LegacySwitchPanel />
+          <LegacySwitchPanel premium={premium} />
         ) : section === "recovery" ? (
           <RecoverySection onAdopted={onOpenVault} />
         ) : section === "billing" ? (

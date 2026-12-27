@@ -7,6 +7,7 @@ import { envelopeCidFor, isEnvelopeCid, parseEnvelopeBundle } from "./bundle";
 import { hashLegacyLatestKey, isLegacyLatestKey } from "@vaultkeepr/legacy";
 import { beneficiaryForLookupKeyHash, getEnvelope, putEnvelope } from "./store";
 import { isClaimedBy, readLegacyClaimState } from "@/lib/legacyClaimGate";
+import { hasLegacyPremium, LEGACY_PREMIUM_REQUIRED_ERROR } from "@/lib/legacyPremium";
 import { logger } from "@vaultkeepr/logger";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export async function OPTIONS(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`legacy-envelope-post:${ip}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`legacy-envelope-post:${ip}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {
@@ -68,6 +69,12 @@ export async function POST(request: NextRequest) {
   });
   if (!proof.ok) {
     return NextResponse.json({ error: "preuve invalide" }, { status: 403, headers: corsHeaders(request) });
+  }
+  if (!hasLegacyPremium(walletAddress, owner)) {
+    return NextResponse.json(
+      { error: LEGACY_PREMIUM_REQUIRED_ERROR },
+      { status: 403, headers: corsHeaders(request) },
+    );
   }
 
   const cid = envelopeCidFor(bundle);
@@ -124,7 +131,7 @@ export async function POST(request: NextRequest) {
 /** Reads a stored envelope by its identifier. Content-addressed, so the answer can be cached forever. */
 export async function GET(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`legacy-envelope-get:${ip}`, { max: 60, windowMs: 60_000 });
+  const rl = await checkRateLimit(`legacy-envelope-get:${ip}`, { max: 60, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const cid = (request.nextUrl.searchParams.get("cid") || "").trim();

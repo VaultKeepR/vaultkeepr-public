@@ -746,7 +746,7 @@ export function syncLegacyToCrdt(doc: VaultDoc, vault: Vault): VaultDoc {
       d.cloudFolders.pop();
     }
     if (!d.cloudFolders) {
-      (d as any).cloudFolders = [];
+      d.cloudFolders = [];
     }
     for (const f of newCloudFolders) {
       d.cloudFolders.push(f);

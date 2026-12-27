@@ -17,6 +17,7 @@ import {
 } from "@vaultkeepr/core";
 import { useVault } from "@/lib/vault-web/useVault";
 import { useVaultLocale } from "../i18n";
+import { requestPostImportOffer } from "@/lib/vault-web/postImportNotice";
 import {
   detectFormat,
   importVault,
@@ -82,7 +83,7 @@ function importedFolderNodes(vault: Vault, names: string[]): FolderNode[] {
 
 export function DataSection() {
   const { t } = useVaultLocale();
-  const { state, masterKey, saveVault } = useVault();
+  const { state, masterKey, saveVault, passkeyUnlock } = useVault();
   const { push } = useToasts();
   const vault = state.vault;
   const [plainDialogOpen, setPlainDialogOpen] = useState(false);
@@ -263,7 +264,11 @@ export function DataSection() {
           .replace("{collapsed}", String(deduped.removed)),
         "success"
       );
+      if (passkeyUnlock) {
+        push(t("postImportReenrollStaysActivePasskey"), "success");
+      }
       setPreview(null);
+      requestPostImportOffer("postImportNoticeImported");
     } catch {
       push(t("saveFailedToast"), "danger");
     } finally {

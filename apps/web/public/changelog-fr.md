@@ -8,6 +8,157 @@
 
 ---
 
+## [1.8.15] -- 2026-12-27
+
+La version 1.8.15 couvre l’extension Chrome 1.8.15, iOS 1.8.15 (build 39) et Android 1.8.15 (versionCode 58).
+La 1.8.14 était une version de l’extension uniquement ; iOS et Android passent directement de 1.8.13 à 1.8.15.
+Aucune action requise : les coffres existants restent lisibles.
+
+### Extension (Chrome) -- 1.8.14 -> 1.8.15
+
+#### Corrections
+- **Coffre fragmenté (Shamir), stockage on-chain par relais signé** : l’extension signe la demande de stockage des fragments dans le service worker, puis vérifie la réponse du relais et la propriété on-chain avant d’annoncer un succès. La configuration du coffre fragmenté est authentifiée par une preuve datée et contrôlée côté serveur pour le palier payant ; un refus affiche un message clair et aucune part locale n’est enregistrée avant succès.
+- **Récupération des manifestes Shamir** : les manifestes créés avec un compte intelligent (AA) sont retrouvés via la clé de recherche AA, avec repli sur l’ancienne clé.
+- **Invitation d’héritage numérique vérifiée** : l’envoi porte une preuve datée du propriétaire et la réponse du serveur est contrôlée avant tout message de succès. Un refus Premium, un refus de preuve ou une autre erreur affichent un message distinct ; en cas d’échec, le bénéficiaire n’est pas ajouté et les champs saisis sont conservés.
+- **Héritage numérique, accès Premium** : la création et la modification exigent Premium, Cloud Pro ou Ultimate. Un compte gratuit conserve la consultation d’un héritage existant, les liens de réclamation et la révocation, sans heartbeat, invitation ni modification ; la synchronisation des métadonnées est coupée hors Premium.
+- **Offre de passkey après import** : la proposition est affichée une fois sur un appareil compatible, uniquement après un import, un appairage ou une récupération explicite, jamais après un déverrouillage ordinaire par mot de passe, clé d’appareil ou mot de passe de secours. L’enrôlement est additif et conserve les passkeys existantes ; l’offre est désormais stylée en modale (fond, carte, boutons, états occupé, erreur, succès).
+- **Lignes des réglages** : l’action passe sur une ligne sous le texte aux largeurs étroites du popup, sans tronquer les libellés FR/EN.
+- **Bundle de fond allégé** : le service worker ne charge plus Readability, qui reste utilisé dans le document hors écran ; le budget de l’extension est respecté sans minifier le code livré.
+
+### iOS -- 1.8.13 -> 1.8.15 (build 37 -> 39)
+
+#### Corrections
+- **Coffre fragmenté (Shamir)** : configuration authentifiée par preuve datée et contrôle serveur du palier payant ; stockage on-chain via le relais signé existant (signature EIP-712) ; récupération des manifestes sous la clé de recherche du compte intelligent (AA) avec repli sur l’ancienne clé.
+- **Offre biométrique après import** : la proposition n’est armée que par les imports et récupérations explicites, jamais par un déverrouillage ordinaire ; une préférence biométrique existante est conservée.
+- **Invitation d’héritage numérique** : l’envoi d’une invitation et la génération d’un lien portent une preuve datée du propriétaire.
+- **Héritage numérique, accès Premium** : paywall si le compte est gratuit sans héritage actif ; un héritage existant reste consultable et révocable en lecture seule, sans heartbeat, activation, édition ni invitation. La réclamation reste ouverte même après l’expiration du Premium du propriétaire.
+- **Projet Xcode** : le module natif Secure Enclave référencé par le projet est suivi dans le dépôt et identique au plugin.
+
+### Android -- 1.8.13 -> 1.8.15 (versionCode 56 -> 58)
+
+#### Corrections
+- **Coffre fragmenté (Shamir)** : configuration authentifiée par preuve datée et contrôle serveur du palier payant ; stockage on-chain via le relais signé existant (signature EIP-712) ; récupération des manifestes sous la clé de recherche du compte intelligent (AA) avec repli sur l’ancienne clé.
+- **Offre biométrique après import** : la proposition n’est armée que par les imports et récupérations explicites, jamais par un déverrouillage ordinaire ; une préférence biométrique existante est conservée.
+- **Invitation d’héritage numérique** : l’envoi d’une invitation et la génération d’un lien portent une preuve datée du propriétaire.
+- **Héritage numérique, accès Premium** : paywall si le compte est gratuit sans héritage actif ; un héritage existant reste consultable et révocable en lecture seule, sans heartbeat, activation, édition ni invitation. La réclamation reste ouverte même après l’expiration du Premium du propriétaire.
+
+### Héritage numérique, serveur, documentation et blog
+
+#### Corrections
+- **Contrôle Premium côté serveur** : la création et la modification de l’héritage (enveloppe, bénéficiaires, pointeur, invitations, activation et encodage d’appel) lisent les justificatifs d’offre du serveur, sans faire confiance à un indicateur client. La consultation, la réclamation, les notifications et la révocation restent accessibles ; les configurations existantes d’un compte gratuit sont préservées en lecture seule.
+- **Preuves datées** : les actions de création et de modification de l’héritage, dont invitation, jeton d’invitation, activation et encodage d’appel, vérifient une preuve datée du propriétaire.
+- **Textes d’héritage numérique** : la documentation, les fiches et les articles alignent la fonctionnalité Premium, le bénéficiaire désigné par e-mail ou identifiant de compte, une enveloppe chiffrée par bénéficiaire stockée hors chaîne, la référence et les délais conservés par le contrat, la réclamation avec le compte enregistré ou le lien reçu par e-mail, les frais de réseau pouvant rester à la charge du bénéficiaire selon le mode de désignation et XChaCha20-Poly1305. Les chiffres non sourcés et les mentions de Shamir ou de « 3 sur 5 » pour l’héritage sont retirés ; Shamir reste la récupération fragmentée.
+- **Blog et redirections** : les doublons sont fusionnés, les liens internes et le hreflang corrigés, huit anciennes URL redirigées en 301, les textes e-mail et légaux alignés, et le prix annuel affiché dans les chaînes publiques harmonisé à 17,99 €.
+
+## [1.8.14] -- 2026-12-14
+
+Version de l'extension uniquement : iOS et Android restent en 1.8.13 (build 37 / versionCode 56).
+Aucune action requise : les coffres existants, y compris les profils ayant enregistre une passkey
+en 1.8.13, restent lisibles.
+
+### Extension (Chrome) -- 1.8.13 -> 1.8.14
+
+#### Corrections
+- **Deverrouillage avec la passkey reellement utilisee** : le mot de passe PRF est desormais scelle dans une enveloppe AES-GCM par credential au lieu d'un bloc unique re-scelle sur la plus recente, donc un profil avec deux passkeys enregistrees se deverrouille avec l'une ou l'autre ; le point de dechiffrement du chemin de deverrouillage remonte son propre echec au lieu du message generique « PRF unlock failed ».
+- **L'appairage survit a la fermeture du popup** : le flux sur le meme appareil garde la paire de cles de session dans l'onglet ouvert (`?vk-flow=device-sync`), les echecs de copie et de demarrage affichent un message localise, et aucune matiere de cle durable n'est ecrite.
+- **Copie honnete de l'appairage sur le meme appareil** : l'ecran d'appairage web indique le sens reel (l'extension de cet ordinateur emet un code, le navigateur envoie le coffre), le QR est etiquete comme reserve au telephone, la couche de reception expose une action Copier l'URI, et le groupe des cles d'API est localise.
+- **Espaces de fin de ligne** retires de la couche de deverrouillage ; le build de release reste identique octet pour octet.
+
+### Coeur (tous les clients) -- lecture hybride post-quantique
+
+#### Ajouts
+- **Lecture hybride v5 ouverte par defaut, avec interrupteur** : `isPqHybridReadEnabled()` est independant du drapeau d'ecriture et valide dans un binaire de production ; `VK_PQ_HYBRID_READ=0` refuse une enveloppe v5 au point de refus unique, avant toute derivation ou decapsulation. L'ecriture reste fermee par defaut.
+- Un test par client (web, extension, CLI, iOS, Android) prouvant que l'ecriture reste fermee par defaut et qu'un interrupteur arme refuse v5.
+
+## [1.8.13] -- 2026-12-07
+
+Correctifs et fiabilite. Aucune action requise : les coffres existants restent lisibles et
+la mise a jour est compatible avec les versions precedentes.
+
+### Android -- 1.8.12 -> 1.8.13 (versionCode 55 -> 56)
+
+#### Corrections
+- **Lecture d'un coffre publie dans un format plus recent** : le client le refuse desormais avec un message explicite au lieu d'echouer sans explication.
+- **Pointeur de synchronisation** : la version de format et la version du client sont annoncees puis relues ; un pointeur plus ancien qu'un coffre deja publie est refuse plutot qu'accepte silencieusement.
+- **Entrees de pointeur sans information de version** : traitees comme des coffres d'ancien format, donc toujours lisibles.
+
+### iOS -- 1.8.12 -> 1.8.13 (build 36 -> 37)
+
+Memes corrections de lecture et de pointeur que sur Android.
+
+### Extension (Chrome) -- 1.8.12 -> 1.8.13
+
+Memes corrections de lecture et de pointeur que sur Android, dans le service worker.
+
+### CLI & Agent -- 0.2.2 -> 0.3.0
+
+- Lecture des coffres publies dans le nouveau format.
+- Refus explicite (`version-too-new`) d'un coffre plus recent que le lecteur, avant toute inspection du contenu.
+- Le CLI s'arrete au format qu'il sait lire, sans tentative de repli.
+
+## [1.8.12] -- 2026-11-05
+
+### Android -- 1.8.11 -> 1.8.12 (versionCode 48 -> 53)
+
+#### Ajouts
+- **Autofill clavier** : suggestions en ligne quand le clavier propose l'identifiant.
+- **Image de lancement** : image brandée pendant le chargement de l'app, logo système à 288 dp sur Android 12+.
+- **Restauration d'une sauvegarde** : depuis l'écran d'accueil, avec progression d'import.
+- **Ouverture du coffre à la clé d'appareil** : la clé d'appareil ouvre le coffre, le mot de passe saisi est adopté, le mot de passe de secours est essayé dans le même champ, et un échec de dérivation affiche « Mot de passe incorrect. »
+- **Build de démo** : build dédié aux captures des fiches stores (coffre de démonstration, premium forcé), injecté par plugin de config.
+
+#### Corrections
+- **Synchronisation** : le coffre est tiré dès que l'app revient au premier plan.
+- **Autofill** : proposé uniquement sur les formulaires de connexion.
+
+#### Sécurité
+- **Coffre fragmenté (rapport de MieRebus)** : après l'envoi de la transaction de dépôt, le propriétaire on-chain est relu ; un front-run qui aurait pris le slot est détecté et signalé au lieu de marquer l'étape « terminée ». La course à la première écriture est inhérente au contrat (le premier inscrit est choisi par l'appelant) : la mitigation est côté client.
+- **Secrets biométriques** : enveloppés par une clé AndroidKeyStore.
+- **Échecs silencieux** : le reset de la clé secrète, la suppression legacy, la synchronisation autofill, l'initialisation d'identité et le nettoyage du verrou avertissent au lieu d'échouer en silence.
+
+### iOS -- 1.8.11 -> 1.8.12 (build 32 -> 34)
+
+#### Ajouts
+- **Ouverture du coffre à la clé d'appareil** : la clé d'appareil ouvre le coffre, le mot de passe saisi est adopté, le mot de passe de secours est essayé dans le même champ, et un échec de dérivation affiche « Mot de passe incorrect. »
+- **Build de démo** : build dédié aux captures des fiches stores.
+
+#### Corrections
+- **Autofill** : la clé est recréée quand l'ensemble biométrique change.
+
+#### Sécurité
+- **Coffre fragmenté (rapport de MieRebus)** : lecture du propriétaire on-chain après le dépôt, comme sur Android.
+- **Secrets biométriques** : scellés par une clé Secure Enclave.
+- **Échecs silencieux** : le reset de la clé secrète, la suppression legacy et l'initialisation d'identité avertissent au lieu d'échouer en silence.
+
+### Extension (Chrome) -- 1.8.11 -> 1.8.12
+
+#### Ajouts
+- **Effacement du presse-papiers** : à la demande depuis un toast du popup.
+- **Build de démo** : build dédié aux captures des fiches stores.
+
+#### Corrections
+- **Sélecteur d'identifiants (SPA)** : la navigation ferme les overlays périmés ; un effet de fermeture périmé ne referme pas le sélecteur rouvert ; l'ouverture refuse un sélecteur ancré à un nœud détaché ; le sélecteur s'ouvre au clic primaire sur le champ, pas seulement au focus ; le debounce survit au démontage de la fenêtre.
+- **Cache d'identifiants** : la lecture en cache réutilise la requête en vol au lieu de la doubler.
+- **Corpus E2E** : 25/25 — numéro de carte brut, date d'expiration en `<select>`, email d'inscription, changement de mot de passe, abstention sur « mot de passe oublié ».
+- **Premium de démo** : survit à la réécriture du stockage par load().
+- **Icônes** : les sources sont suivies ; une extraction fraîche compile.
+
+### Serveur et site
+
+#### Modifié
+- **Chiffres de la landing re-mesurés** : 4 926 tests (toutes suites), Scorecard 8/10 (scan du 2026-10-23). Avant : 813 tests et 7,6/10 (scan du 2026-10-07).
+- **`lastmod` du sitemap** : vient maintenant du dernier commit git touchant chaque page, généré dans `apps/web/src/data/sitemap-lastmod.json`. `changefreq` et `priority` ne sont plus émis.
+- **Données structurées** : `HowTo` retiré de la page d'accueil ; `Product` retiré des pages comparatif.
+- **Guides de migration** (Bitwarden, Proton Pass) : les étapes d'export JSON non chiffré demandent maintenant de supprimer le fichier après l'import.
+- **Blog** (Hashnode) : les 86 anciens articles ont été retirés (sauvegarde conservée), quatre nouveaux articles comparatifs et sécurité ont été publiés, et 14 URL indexées redirigent en 301 vers les pages correspondantes via Cloudflare.
+
+#### Sécurité
+- **Pages sécurité** : un seul discours sur les récompenses — pas de prime permanente pour les signalements e-mail, récompenses distribuées via le Vault Challenge public, signalements confirmés crédités dans le changelog — et accusé de réception sous 48 h partout ; l'ancienne route `/security/fr` redirige (308) vers `/fr/security`.
+- **Coffre fragmenté (web, rapport de MieRebus)** : lecture du propriétaire on-chain après le dépôt sur l'écran de configuration Shamir, comme sur mobile.
+
+#### Supprimé
+- Bannière promotionnelle en haut de la landing.
+
 ## [1.8.11] -- 2026-10-19
 
 ### Android -- 1.8.10 -> 1.8.11 (versionCode 44 -> 48)

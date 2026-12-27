@@ -1,3 +1,8 @@
+vi.mock("@/app/api/premium/checkPremium", () => ({
+  getWalletTier: () => "premium",
+  isWalletPremium: () => true,
+  isAnyWalletPremium: () => true,
+}));
 import { describe, it, expect, afterAll, beforeEach, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,6 +45,7 @@ vi.mock("@vaultkeepr/smart-account", () => ({
 const TMP_DIR = mkdtempSync(join(tmpdir(), "vk-legacy-d5-"));
 const IPFS_ORIGIN = "http://127.0.0.1:9";
 process.env.VAULT_CID_STORE_DIR = TMP_DIR;
+process.env.PREMIUM_STORE_DIR = TMP_DIR;
 process.env.LEGACY_CONTRACT_ADDRESS = "0x3333333333333333333333333333333333333333";
 process.env.IPFS_API_URL = IPFS_ORIGIN;
 
@@ -81,6 +87,7 @@ import { POST as latestPost } from "../latest/route";
 import { armWebLegacy } from "@/lib/legacyArmClient";
 import * as legacyPart from "@/lib/legacyPart";
 import { formatProofMessage } from "@/lib/proofMessage";
+import { grantLegacyPremium } from "@/lib/__tests__/legacyPremiumTestUtils";
 import { buildSyncPayload } from "@/lib/vault-web/syncPayload";
 import { createVaultWithPassword } from "@/lib/vault-web/cryptoOrchestration";
 
@@ -205,6 +212,7 @@ async function fetchRaw(cid: string): Promise<string> {
 describe("legacy D5 (full chain for an heir by address and an heir by email)", () => {
   it("arms, resyncs, claims, opens and reads the new entry for both heir kinds", async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
+    grantLegacyPremium(owner.address);
     const heirByAddress = privateKeyToAccount(generatePrivateKey());
     const created = await createVaultWithPassword(PASSWORD);
     const vault = addEntry({ ...created.vault, secretKey: created.secretKey }, {

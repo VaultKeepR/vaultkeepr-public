@@ -344,14 +344,14 @@ describe("mergeDocuments", () => {
 
 
       const [docA, docB] = makeUnrelatedPair();
-      let deviceA = addEntry(docA, makeEntry({
+      const deviceA = addEntry(docA, makeEntry({
         id: "e1",
         username: "user-from-A",
         password: "pass-A",
         notes: "notes-A",
         modifiedAt: 10_000
       }));
-      let deviceB = addEntry(docB, makeEntry({
+      const deviceB = addEntry(docB, makeEntry({
         id: "e1",
         username: "user-from-B",
         password: "pass-B",
@@ -370,12 +370,12 @@ describe("mergeDocuments", () => {
 
     it("picks local's value when local is newer", () => {
       const [docA, docB] = makeUnrelatedPair();
-      let deviceA = addEntry(docA, makeEntry({
+      const deviceA = addEntry(docA, makeEntry({
         id: "e1",
         username: "newer-from-A",
         modifiedAt: 30_000
       }));
-      let deviceB = addEntry(docB, makeEntry({
+      const deviceB = addEntry(docB, makeEntry({
         id: "e1",
         username: "older-from-B",
         modifiedAt: 20_000
@@ -417,7 +417,7 @@ describe("mergeDocuments", () => {
 
     it("applies the fix to documents (SecureDocument REPLACE case)", () => {
       const [docA, docB] = makeUnrelatedPair();
-      let deviceA = addDocument(docA, {
+      const deviceA = addDocument(docA, {
         id: "doc1",
         type: "id_card" as SecureDocument["type"],
         label: "A-label",
@@ -429,7 +429,7 @@ describe("mergeDocuments", () => {
         addedAt: "2026-01-01T00:00:00Z",
         modifiedAt: 10_000
       });
-      let deviceB = addDocument(docB, {
+      const deviceB = addDocument(docB, {
         id: "doc1",
         type: "id_card" as SecureDocument["type"],
         label: "B-label",
@@ -452,8 +452,8 @@ describe("mergeDocuments", () => {
 
     it("does not change the id field even if values differ", () => {
       const [docA, docB] = makeUnrelatedPair();
-      let deviceA = addEntry(docA, makeEntry({ id: "e1", modifiedAt: 10_000 }));
-      let deviceB = addEntry(docB, makeEntry({ id: "e1", modifiedAt: 20_000 }));
+      const deviceA = addEntry(docA, makeEntry({ id: "e1", modifiedAt: 10_000 }));
+      const deviceB = addEntry(docB, makeEntry({ id: "e1", modifiedAt: 20_000 }));
 
       const merged = mergeDocuments(deviceA, deviceB);
       expect(merged.entries["e1"].id).toBe("e1");
@@ -461,12 +461,12 @@ describe("mergeDocuments", () => {
 
     it("handles 3-way merge correctly with mixed timestamps", () => {
       const [docA, docB] = makeUnrelatedPair();
-      let deviceA = addEntry(docA, makeEntry({
+      const deviceA = addEntry(docA, makeEntry({
         id: "e1",
         username: "A",
         modifiedAt: 10_000
       }));
-      let deviceB = addEntry(docB, makeEntry({
+      const deviceB = addEntry(docB, makeEntry({
         id: "e1",
         username: "B",
         modifiedAt: 20_000

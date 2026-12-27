@@ -4,30 +4,43 @@ import { useCallback } from "react";
 import { Button, Modal, useToasts } from "@vaultkeepr/ui";
 import { useVaultLocale, type VaultMessageKey } from "../i18n";
 import { usePasskeyEnroll } from "./usePasskeyEnroll";
+import type { PostImportNoticeVariant } from "@/lib/vault-web/postImportNotice";
 
 interface PostImportNoticeModalProps {
-  bodyKey: VaultMessageKey;
+  variant?: PostImportNoticeVariant;
+  bodyKey?: VaultMessageKey;
   onClose(): void;
 }
 
-export function PostImportNoticeModal({ bodyKey, onClose }: PostImportNoticeModalProps) {
+export function PostImportNoticeModal({ variant = "create", bodyKey, onClose }: PostImportNoticeModalProps) {
   const { t } = useVaultLocale();
   const { push } = useToasts();
   const { enroll, busy, errorKey } = usePasskeyEnroll();
+  const isImport = variant === "import-passkey";
   const handleEnroll = useCallback(async () => {
     const enrolled = await enroll();
     if (enrolled) {
-      push(t("postImportNoticeEnrolled"), "success");
+      push(t(isImport ? "postImportReenrollDonePasskey" : "postImportNoticeEnrolled"), "success");
       onClose();
     }
-  }, [enroll, push, t, onClose]);
+  }, [enroll, push, t, onClose, isImport]);
   return (
-    <Modal open onClose={onClose} title={t("postImportNoticeTitle")}>
+    <Modal
+      open
+      onClose={onClose}
+      title={t(isImport ? "postImportReenrollTitlePasskey" : "postImportNoticeTitle")}
+    >
       <div className="flex flex-col gap-3">
-        <p data-testid="post-import-notice" className="text-sm text-vk-text">
-          {t(bodyKey)}
+        <p
+          data-testid="post-import-notice"
+          data-variant={variant}
+          className="text-sm text-vk-text"
+        >
+          {t(isImport ? "postImportReenrollBodyPasskey" : (bodyKey ?? "postImportNoticeCreated"))}
         </p>
-        <p className="text-sm text-vk-muted">{t("postImportNoticeBody")}</p>
+        {!isImport ? (
+          <p className="text-sm text-vk-muted">{t("postImportNoticeBody")}</p>
+        ) : null}
         {errorKey ? (
           <p data-testid="post-import-enroll-error" role="alert" className="text-xs text-vk-destructive">
             {t(errorKey)}
@@ -40,7 +53,7 @@ export function PostImportNoticeModal({ bodyKey, onClose }: PostImportNoticeModa
             disabled={busy}
             onClick={() => void handleEnroll()}
           >
-            {t("postImportNoticeEnroll")}
+            {t(isImport ? "postImportReenrollAction" : "postImportNoticeEnroll")}
           </Button>
           <Button
             type="button"
@@ -49,7 +62,7 @@ export function PostImportNoticeModal({ bodyKey, onClose }: PostImportNoticeModa
             onClick={onClose}
             variant="secondary"
           >
-            {t("postImportNoticeLater")}
+            {t(isImport ? "postImportReenrollLater" : "postImportNoticeLater")}
           </Button>
         </div>
       </div>

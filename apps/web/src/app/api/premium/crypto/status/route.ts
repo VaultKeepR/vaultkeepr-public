@@ -10,7 +10,7 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit"
 
 export async function GET(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(ip, { max: 30, windowMs: 60_000 });
+  const rl = await checkRateLimit(ip, { max: 30, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs, "crypto/status");
   const orderId = request.nextUrl.searchParams.get("orderId");
   if (!orderId) return NextResponse.json({ error: "Missing orderId" }, { status: 400 });

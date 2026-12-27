@@ -1,3 +1,9 @@
+import { vi } from "vitest";
+vi.mock("@/app/api/premium/checkPremium", () => ({
+  getWalletTier: () => "premium",
+  isWalletPremium: () => true,
+  isAnyWalletPremium: () => true,
+}));
 import { describe, it, expect, afterAll } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,9 +15,11 @@ import { createEnvelopeBundle, envelopeCidFor, getPublicKeyFromPrivate } from "@
 import { POST } from "./route";
 import { getLatestEnvelopeForWallet } from "./store";
 import { formatProofMessage } from "@/lib/proofMessage";
+import { grantLegacyPremium } from "@/lib/__tests__/legacyPremiumTestUtils";
 
 const TMP_DIR = mkdtempSync(join(tmpdir(), "vk-legacy-owner-binding-"));
 process.env.VAULT_CID_STORE_DIR = TMP_DIR;
+process.env.PREMIUM_STORE_DIR = TMP_DIR;
 
 const MASTER_KEY = "0x" + "ab".repeat(32);
 
@@ -46,7 +54,9 @@ function post(body: Record<string, unknown>) {
 describe("legacy envelope owner binding", () => {
   it("does not let a signer attach an envelope to another owner's legacy pointer", async () => {
     const signer = privateKeyToAccount(generatePrivateKey());
+    grantLegacyPremium(signer.address);
     const victim = privateKeyToAccount(generatePrivateKey());
+    grantLegacyPremium(victim.address);
     const heirKey = generatePrivateKey();
 
     const spoofed = bundleFor(victim.address, heirKey);

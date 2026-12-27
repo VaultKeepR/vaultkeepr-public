@@ -146,6 +146,7 @@ export function CreateVaultScreen({
         });
         if (res?.ok) {
           await setEntries(migrateEntries(pgpResult.vault.entries));
+          await markPostSyncPending("reenroll");
           await setLocked(false);
           toast.success(
             `${pgpResult.vault.entries.length} ${t("vaultContext.importAdded")}`
@@ -190,6 +191,7 @@ export function CreateVaultScreen({
         });
         if (res?.ok) {
           await setEntries(migrateEntries(result.vault.entries));
+          await markPostSyncPending("reenroll");
           await setLocked(false);
           toast.success(
             `${result.vault.entries.length} ${t("vaultContext.importAdded")}`
@@ -236,6 +238,7 @@ export function CreateVaultScreen({
       });
       if (res?.ok) {
         await setEntries(migrateEntries(list));
+        await markPostSyncPending("reenroll");
         await setLocked(false);
         toast.success(`${list.length} ${t("vaultContext.importAdded")}`);
         window.location.reload();

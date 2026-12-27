@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
   const rlKey = `vault-delete:${ip}`;
-  const rl = checkRateLimit(rlKey, { max: 3, windowMs: 600_000 });
+  const rl = await checkRateLimit(rlKey, { max: 3, windowMs: 600_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
 
@@ -195,11 +195,11 @@ export async function DELETE(request: NextRequest) {
 
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`vault-delete-verify:${ip}`, { max: 5, windowMs: 600_000 });
+  const rl = await checkRateLimit(`vault-delete-verify:${ip}`, { max: 5, windowMs: 600_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
 
-  const rlWallet = checkRateLimit(`vault-delete-wallet:${walletAddress.toLowerCase()}`, { max: 5, windowMs: 600_000 });
+  const rlWallet = await checkRateLimit(`vault-delete-wallet:${walletAddress.toLowerCase()}`, { max: 5, windowMs: 600_000 });
   if (!rlWallet.allowed) return rateLimitResponse(rlWallet.retryAfterMs);
 
 

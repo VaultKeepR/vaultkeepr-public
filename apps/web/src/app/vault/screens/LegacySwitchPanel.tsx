@@ -13,6 +13,7 @@ import {
   type SmartAccountLike
 } from "@vaultkeepr/legacy";
 import { armWebLegacy } from "@/lib/legacyArmClient";
+import { formatProofMessage } from "@/lib/proofMessage";
 import { isValidVaultSecretKey } from "@/lib/vault-web/webLocalIdentity";
 import { useVault } from "@/lib/vault-web/useVault";
 import { useVaultLocale, type VaultMessageKey } from "../i18n";
@@ -240,15 +241,16 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export function LegacySwitchPanel() {
+export function LegacySwitchPanel({ premium }: { premium?: { isPremium: boolean } | null }) {
   const vault = useVault();
   const account = vault.state.status === "unlocked" ? vault.getSyncIdentityAccount() : null;
   const context = JSON.stringify([vault.state.status, vault.walletAddress, account?.address, vault.kdfMode, vault.getSessionRevision?.()]);
-  return <LegacySwitchPanelForAccount key={context} vault={vault} />;
+  return <LegacySwitchPanelForAccount key={context} vault={vault} premium={premium} />;
 }
 
-function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVault> }) {
+function LegacySwitchPanelForAccount({ vault, premium }: { vault: ReturnType<typeof useVault>; premium?: { isPremium: boolean } | null }) {
   const { t } = useVaultLocale();
+  const premiumActive = premium?.isPremium === true;
   const { push } = useToasts();
   const [ownerAddress, setOwnerAddress] = useState<string | null>(null);
   const [status, setStatus] = useState<LegacyStatus | null>(null);
@@ -596,6 +598,10 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
    * refuses a second registration while one is active.
    */
   const handleActivate = async (revokeFirst = false) => {
+    if (!premiumActive) {
+      setErrorKey("legacyErrorPremiumRequired");
+      return;
+    }
     if (!ownerAddress) return;
     if (!armable) {
       setErrorKey("legacyErrorBeneficiaryRequired");
@@ -717,6 +723,10 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
   };
 
   const handleHeartbeat = async () => {
+    if (!premiumActive) {
+      setErrorKey("legacyErrorPremiumRequired");
+      return;
+    }
     if (heartbeatBusy || !ownerAddress) return;
     setHeartbeatBusy(true);
     setErrorKey(null);
@@ -782,12 +792,29 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
   // The email only announces the designation. The private claim link carries the secret that opens the envelope,
   // so the owner sends it themselves: it never travels through the mail server.
   const handleInviteEmail = async (beneficiary: LegacyBeneficiary) => {
+    if (!premiumActive) {
+      setErrorKey("legacyErrorPremiumRequired");
+      return;
+    }
     if (!ownerAddress || !beneficiary.email) return;
+    const identity = vault.getSyncIdentityAccount();
+    if (!identity) {
+      setErrorKey("legacyErrorNoIdentity");
+      return;
+    }
     try {
+      const message = formatProofMessage(identity.address, "legacy-invite", Date.now());
+      const signature = await identity.signMessage({ message });
       const res = await fetch("/api/legacy/invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ownerAddress, beneficiary: { label: beneficiary.label, email: beneficiary.email } })
+        body: JSON.stringify({
+          ownerAddress,
+          walletAddress: identity.address,
+          signature,
+          message,
+          beneficiary: { label: beneficiary.label, email: beneficiary.email }
+        })
       });
       if (!res.ok) throw new Error(String(res.status));
       const data = (await res.json()) as { emailSent?: boolean };
@@ -919,22 +946,36 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
         </div>
       </div>
 
+      {!premiumActive ? (
+        <div
+          data-testid={active ? "legacy-premium-readonly" : "legacy-premium-required"}
+          className="rounded-vk-sm border border-vk-border bg-vk-surface p-3 text-xs text-vk-muted"
+        >
+          <p className="font-medium text-vk-text">
+            {t(active ? "legacyPremiumExistingReadOnly" : "legacyPremiumRequired")}
+          </p>
+          {!active ? <p className="mt-1">{t("legacyPremiumRequiredDescription")}</p> : null}
+        </div>
+      ) : null}
+
       {active && isPlaceholderEnvelopeCid(status?.envelopeCid ?? "") ? (
         <div
           data-testid="legacy-migration-warning"
           className="flex flex-col gap-2 rounded-vk-sm border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-400"
         >
           <p>{t("legacyMigrationWarning")}</p>
-          <Button
-            type="button"
-            data-testid="legacy-migration-rearm"
-            variant="accent-ink"
-            onClick={() => void handleActivate(true)}
-            disabled={Boolean(mutation) || statusLoading || !chainReady || !identityReady || !armable}
-            className="self-start"
-          >
-            {t("legacyMigrationRearm")}
-          </Button>
+          {premiumActive ? (
+            <Button
+              type="button"
+              data-testid="legacy-migration-rearm"
+              variant="accent-ink"
+              onClick={() => void handleActivate(true)}
+              disabled={Boolean(mutation) || statusLoading || !chainReady || !identityReady || !armable}
+              className="self-start"
+            >
+              {t("legacyMigrationRearm")}
+            </Button>
+          ) : null}
         </div>
       ) : null}
 
@@ -947,15 +988,17 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
             {t("legacyConfigLocked")}
           </p>
           <div className="flex gap-2">
-            <Button variant="accent-ink"
-              type="button"
-              data-testid="legacy-heartbeat"
-              onClick={() => void handleHeartbeat()}
-              disabled={heartbeatBusy || !chainReady || !identityReady}
-              className="self-start"
-            >
-              {heartbeatBusy ? t("legacyHeartbeatSending") : t("legacyHeartbeat")}
-            </Button>
+            {premiumActive ? (
+              <Button variant="accent-ink"
+                type="button"
+                data-testid="legacy-heartbeat"
+                onClick={() => void handleHeartbeat()}
+                disabled={heartbeatBusy || !chainReady || !identityReady}
+                className="self-start"
+              >
+                {heartbeatBusy ? t("legacyHeartbeatSending") : t("legacyHeartbeat")}
+              </Button>
+            ) : null}
             <Button
               type="button"
               data-testid="legacy-revoke"
@@ -968,7 +1011,7 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
             </Button>
           </div>
         </div>
-      ) : (
+      ) : premiumActive ? (
         <div className="flex flex-col gap-3 rounded-vk-sm border border-vk-border bg-vk-surface p-4">
           <div className="flex flex-wrap gap-4">
             <label className="flex flex-col gap-1 text-sm text-vk-text">
@@ -1012,8 +1055,9 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
             {t("legacyActivate")}
           </Button>
         </div>
-      )}
+      ) : null}
 
+      {premiumActive || active ? (
       <div className="flex flex-col gap-2">
         <SectionHeader title={t("legacyBeneficiariesTitle")} />
         <p className="text-xs text-vk-muted">{t("legacyBeneficiariesHint")}</p>
@@ -1033,53 +1077,55 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
                   <p className="truncate text-sm font-medium text-vk-text">{b.label}</p>
                   <p className="truncate text-xs text-vk-muted">{b.email ?? b.address ?? "—"}</p>
                 </div>
-                <div className="flex shrink-0 gap-1.5">
-                  {b.email ? (
+                {premiumActive ? (
+                  <div className="flex shrink-0 gap-1.5">
+                    {b.email ? (
+                      <Button
+                        type="button"
+                        data-testid={`legacy-invite-email-${b.id}`}
+                        aria-label={t("legacyInviteEmail")}
+                        onClick={() => void handleInviteEmail(b)}
+                        variant="secondary"
+                        size="xs"
+                      >
+                        {t("legacyInviteEmail")}
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
-                      data-testid={`legacy-invite-email-${b.id}`}
-                      aria-label={t("legacyInviteEmail")}
-                      onClick={() => void handleInviteEmail(b)}
+                      data-testid={`legacy-invite-link-${b.id}`}
+                      aria-label={t("legacyInviteLinkCopy")}
+                      onClick={() => {
+                        const claim = claimForBeneficiary(b);
+                        if (claim) void handleCopyClaimLink(claim);
+                        else push(t("legacyClaimLinkMissing"), "danger");
+                      }}
+                      disabled={!claimForBeneficiary(b)}
                       variant="secondary"
                       size="xs"
                     >
-                      {t("legacyInviteEmail")}
+                      {t("legacyInviteLinkCopy")}
                     </Button>
-                  ) : null}
-                  <Button
-                    type="button"
-                    data-testid={`legacy-invite-link-${b.id}`}
-                    aria-label={t("legacyInviteLinkCopy")}
-                    onClick={() => {
-                      const claim = claimForBeneficiary(b);
-                      if (claim) void handleCopyClaimLink(claim);
-                      else push(t("legacyClaimLinkMissing"), "danger");
-                    }}
-                    disabled={!claimForBeneficiary(b)}
-                    variant="secondary"
-                    size="xs"
-                  >
-                    {t("legacyInviteLinkCopy")}
-                  </Button>
-                  {!active ? (
-                    <Button
-                      type="button"
-                      data-testid={`legacy-beneficiary-remove-${b.id}`}
-                      aria-label={t("legacyBeneficiaryRemove")}
-                      onClick={() => handleRemoveBeneficiary(b.id)}
-                      disabled={mutation?.startedWrite}
-                      variant="danger-outline"
-                      size="xs"
-                    >
-                      ✕
-                    </Button>
-                  ) : null}
-                </div>
+                    {!active ? (
+                      <Button
+                        type="button"
+                        data-testid={`legacy-beneficiary-remove-${b.id}`}
+                        aria-label={t("legacyBeneficiaryRemove")}
+                        onClick={() => handleRemoveBeneficiary(b.id)}
+                        disabled={mutation?.startedWrite}
+                        variant="danger-outline"
+                        size="xs"
+                      >
+                        ✕
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>
         )}
-        {!active ? (
+        {!active && premiumActive ? (
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex min-w-[8rem] flex-1 flex-col gap-1 text-sm text-vk-text">
               {t("legacyBeneficiaryLabel")}
@@ -1141,6 +1187,7 @@ function LegacySwitchPanelForAccount({ vault }: { vault: ReturnType<typeof useVa
           </div>
         ) : null}
       </div>
+      ) : null}
 
       {claims && !mutation?.startedWrite && claims.claims.length > 0 ? (
         <div className="flex flex-col gap-2">

@@ -77,7 +77,7 @@ The honest limit: the **first** restore on a new device does need one of the thr
 
 ## If you lose the master password mid-transfer
 
-Eliminating master password lockouts without centralized resets is achieved through [Shamir's secret sharing in password managers](/blog/shamir-secret-sharing-password-manager).
+Eliminating master password lockouts without centralized resets is achieved through [Shamir's secret sharing in password managers](/blog/shamir-secret-sharing-explained).
 
 Every mode above transfers only ciphertext, so a lost device or a compromised transfer channel exposes nothing readable. The master password is the key, and if you lose it the way back is Shamir 3-of-5 recovery, which is opt-in: three of your five recovery shares, held off the device and with people you trust, reconstruct access. No email reset exists, because an email reset would mean the key exists somewhere outside your devices. [Download VaultKeepR](/download) and, if you want that safety net, set up the fragments with the vault, not after a loss: the setup needs a backup password and shares kept away from the phone.
 

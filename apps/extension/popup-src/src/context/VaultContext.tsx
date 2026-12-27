@@ -1,3 +1,6 @@
+import { markPostSyncPending } from "../components/PostSyncPrfPrompt";
+import { evaluatePairPrfCoverageFromStorage } from "../lib/pairPrfCoverage";
+import { getCachedPassword } from "../lib/getCachedPassword";
 import {
   createContext,
   useCallback,
@@ -156,6 +159,20 @@ const VaultContext = createContext<VaultContextValue | null>(null);
 
 /** Error code of a pointer write refused on a key-less device (background/passage-guard.js). */
 const PASSAGE_READ_ONLY_CODE = "passage-read-only";
+
+async function hasActivePasskeyUnlock(): Promise<boolean> {
+  try {
+    const password = await getCachedPassword();
+    if (!password) return false;
+    const coverage = await evaluatePairPrfCoverageFromStorage({
+      authType: "password",
+      masterPassword: password
+    });
+    return coverage.covered;
+  } catch {
+    return false;
+  }
+}
 
 export function useVault() {
   const ctx = useContext(VaultContext);
@@ -1036,7 +1053,9 @@ export function VaultProvider({
             entries,
             pgpResult.vault.entries
           );
+          const passkeyActive = await hasActivePasskeyUnlock();
           await setEntries(migrateEntries(merged));
+          if (!passkeyActive) await markPostSyncPending();
           await setLocked(false);
           const parts: string[] = [];
           if (stats.added > 0)
@@ -1052,6 +1071,7 @@ export function VaultProvider({
               String(pgpResult.vault.entries.length)
             )
           );
+          if (passkeyActive) toast.success(t("postImportReenroll.staysActivePasskey"));
         } catch (e) {
           toast.error(
             t("common.error") +
@@ -1087,7 +1107,9 @@ export function VaultProvider({
             entries,
             result.vault.entries
           );
+          const passkeyActive = await hasActivePasskeyUnlock();
           await setEntries(migrateEntries(merged));
+          if (!passkeyActive) await markPostSyncPending();
           await setLocked(false);
           const parts: string[] = [];
           if (stats.added > 0)
@@ -1103,6 +1125,7 @@ export function VaultProvider({
               String(result.vault.entries.length)
             )
           );
+          if (passkeyActive) toast.success(t("postImportReenroll.staysActivePasskey"));
         } catch (e) {
           toast.error(
             t("common.error") +
@@ -1141,7 +1164,9 @@ export function VaultProvider({
 
       if (importedSecretKey) await restoreSecretKey(importedSecretKey);
       const { entries: merged, stats } = mergeImportedEntries(entries, list);
+      const passkeyActive = await hasActivePasskeyUnlock();
       await setEntries(migrateEntries(merged));
+      if (!passkeyActive) await markPostSyncPending();
       const parts: string[] = [];
       if (stats.added > 0)
       parts.push(`${stats.added} ${t("vaultContext.importAdded")}`);
@@ -1156,6 +1181,7 @@ export function VaultProvider({
           String(list.length)
         )
       );
+      if (passkeyActive) toast.success(t("postImportReenroll.staysActivePasskey"));
     },
     [
     entries,

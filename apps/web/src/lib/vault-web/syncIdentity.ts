@@ -1,5 +1,6 @@
 import { getHiddenWalletFromPassword, getHiddenWalletFromSecretKey } from "@vaultkeepr/core";
-import { computeLookupIdHash } from "@vaultkeepr/recovery";
+import { computeAaLookupIdHash, fragmentedLookupCandidates } from "@vaultkeepr/recovery";
+export { computeAaLookupIdHash, fragmentedLookupCandidates };
 import { getAddress } from "viem";
 import { privateKeyToAccount, type LocalAccount } from "viem/accounts";
 import { computeSmartAccountAddress } from "../../../../../packages/smart-account/src/kernel";
@@ -106,14 +107,4 @@ export async function buildFragmentedSetupAuth(
   const signature = await identity.account.signMessage({ message });
   if (!aaAddress) return { walletAddress: target, signature };
   return { walletAddress: target, ownerAddress: getAddress(identity.address), signature };
-}
-
-export function computeAaLookupIdHash(recoveryId: string, aaAddress: string): string {
-  return computeLookupIdHash(`${recoveryId}:${aaAddress.toLowerCase()}`);
-}
-
-export function fragmentedLookupCandidates(recoveryId: string, aaAddress: string | null): string[] {
-  const legacy = computeLookupIdHash(recoveryId);
-  if (!aaAddress) return [legacy];
-  return [computeAaLookupIdHash(recoveryId, aaAddress), legacy];
 }

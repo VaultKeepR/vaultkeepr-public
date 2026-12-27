@@ -8,6 +8,156 @@
 
 ---
 
+## [1.8.15] -- 2026-12-27
+
+Version 1.8.15 covers Chrome extension 1.8.15, iOS 1.8.15 (build 39) and Android 1.8.15 (versionCode 58).
+1.8.14 was an extension-only release; iOS and Android move directly from 1.8.13 to 1.8.15.
+No action required: existing vaults stay readable.
+
+### Extension (Chrome) -- 1.8.14 -> 1.8.15
+
+#### Fixed
+- **Fragmented vault (Shamir), on-chain storage through signed relay**: the extension signs the fragment storage request in the service worker, then checks the relay response and on-chain ownership before reporting success. Fragmented vault setup is authenticated with a dated proof and checked server-side for the paid plan; a refusal shows a clear message and no local share is saved before success.
+- **Shamir manifest recovery**: manifests created with a Smart Account (AA) are found through the AA lookup hash, with a fallback to the legacy key.
+- **Verified digital inheritance invitation**: sending an invitation now carries a dated owner proof, and the server response is checked before any success message. A Premium refusal, a proof refusal or another error shows a distinct message; on failure, the beneficiary is not added and the entered fields are kept.
+- **Digital inheritance, Premium access**: creating and changing an inheritance requires Premium, Cloud Pro or Ultimate. A free account keeps read access to an existing inheritance, claim links and revocation, without heartbeat, invitation or changes; metadata sync is stopped outside Premium.
+- **Post-import passkey offer**: the offer appears once on a supported device, only after an explicit import, pairing or recovery, never after an ordinary password, device-key or backup-password unlock. Enrollment is additive and keeps existing passkeys; the offer is now styled as a modal (backdrop, card, buttons, busy, error and success states).
+- **Settings rows**: the action moves to its own line below the text at narrow popup widths, without truncating FR/EN labels.
+- **Lighter background bundle**: the service worker no longer bundles Readability, which stays in the offscreen document; the extension budget is met without minifying shipped code.
+
+### iOS -- 1.8.13 -> 1.8.15 (build 37 -> 39)
+
+#### Fixed
+- **Fragmented vault (Shamir)**: setup authenticated with a dated proof and a server-side paid-plan check; on-chain storage through the existing signed relay (EIP-712 signature); manifest recovery under the Smart Account (AA) lookup hash with a fallback to the legacy key.
+- **Post-import biometric offer**: the offer is armed only by explicit imports and recoveries, never by an ordinary unlock; an existing biometric preference is preserved.
+- **Digital inheritance invitation**: sending an invitation and generating an invite link carry a dated owner proof.
+- **Digital inheritance, Premium access**: paywall for a free account without an active inheritance; an existing inheritance stays readable and revocable in read-only mode, without heartbeat, activation, edits or invitation. Claiming remains open even after the owner's Premium expires.
+- **Xcode project**: the Secure Enclave native module referenced by the project is tracked in the repository and identical to the plugin.
+
+### Android -- 1.8.13 -> 1.8.15 (versionCode 56 -> 58)
+
+#### Fixed
+- **Fragmented vault (Shamir)**: setup authenticated with a dated proof and a server-side paid-plan check; on-chain storage through the existing signed relay (EIP-712 signature); manifest recovery under the Smart Account (AA) lookup hash with a fallback to the legacy key.
+- **Post-import biometric offer**: the offer is armed only by explicit imports and recoveries, never by an ordinary unlock; an existing biometric preference is preserved.
+- **Digital inheritance invitation**: sending an invitation and generating an invite link carry a dated owner proof.
+- **Digital inheritance, Premium access**: paywall for a free account without an active inheritance; an existing inheritance stays readable and revocable in read-only mode, without heartbeat, activation, edits or invitation. Claiming remains open even after the owner's Premium expires.
+
+### Digital inheritance, server, documentation and blog
+
+#### Fixed
+- **Server-side Premium check**: creating and changing an inheritance (envelope, beneficiaries, latest pointer, invitations, activation and call encoding) reads the server's entitlement records and never trusts a client flag. Reading, claiming, notifications and revocation remain available; existing configurations of a free account are preserved in read-only mode.
+- **Dated proofs**: creating and changing an inheritance, including invitation, invite token, activation and call encoding, checks a dated owner proof.
+- **Digital inheritance wording**: documentation, fact sheets and articles align on the Premium feature, a beneficiary designated by email address or account identifier, one encrypted envelope per beneficiary stored off-chain, the contract keeping a reference and the delays, claiming with the registered account or the link received by email, network fees that may remain the beneficiary's responsibility depending on the designation method, and XChaCha20-Poly1305. Unsourced figures and Shamir or "3 of 5" mentions for inheritance are removed; Shamir remains fragmented recovery.
+- **Blog and redirects**: duplicates are merged, internal links and hreflang corrected, eight legacy URLs redirected with 301 responses, email and legal copy aligned, and the yearly price shown in public strings aligned to €17.99.
+
+## [1.8.14] -- 2026-12-14
+
+Extension-only release: iOS and Android stay on 1.8.13 (build 37 / versionCode 56). No action
+required: existing vaults, including profiles that enrolled a passkey in 1.8.13, keep working.
+
+### Extension (Chrome) -- 1.8.13 -> 1.8.14
+
+#### Fixed
+- **Unlock with the passkey that was actually used**: the PRF password is now sealed in one AES-GCM envelope per credential instead of a single blob re-sealed on the newest one, so a profile with two enrolled passkeys unlocks with either of them; the decrypt site of the unlock path reports its own failure instead of a generic "PRF unlock failed".
+- **Pairing survives a popup close**: the same-device flow keeps the session keypair in the opened tab (`?vk-flow=device-sync`), copy failures and start errors show a localized message, and no durable key material is written.
+- **Honest same-device onboarding copy**: the web pairing screen states the real direction (the extension on this computer emits a code, the browser sends the vault), the QR is labelled phone-only, the receive overlay exposes a Copy URI action, and the API keys group is localized.
+- **Trailing whitespace** removed from the unlock overlay; the release build is byte-identical.
+
+### Core (all clients) -- post-quantum hybrid read switch
+
+#### Added
+- **Hybrid v5 read switch, not a product capability**: `isPqHybridReadEnabled()` is independent of the write flag and valid in a production binary; `VK_PQ_HYBRID_READ=0` refuses a v5 envelope at the single refusal point, before any derivation or decapsulation. Writes stay closed by default, and shipped clients do not open v5 in their sync or unlock flows yet (see the post-quantum page).
+- One test per client (web, extension, CLI, iOS, Android) proving that writes stay closed by default and that an armed switch refuses v5.
+
+## [1.8.13] -- 2026-12-07
+
+Fixes and reliability. No action required: existing vaults stay readable and the update is
+compatible with previous versions.
+
+### Android -- 1.8.12 -> 1.8.13 (versionCode 55 -> 56)
+
+#### Fixed
+- **Reading a vault published in a newer format**: the client now refuses it with an explicit message instead of failing without explanation.
+- **Sync pointer**: the format version and client version are announced and read back; a pointer older than an already published vault is refused rather than silently accepted.
+- **Pointer entries without version information**: treated as older-format vaults, so they stay readable.
+
+### iOS -- 1.8.12 -> 1.8.13 (build 36 -> 37)
+
+Same reading and pointer fixes as Android.
+
+### Extension (Chrome) -- 1.8.12 -> 1.8.13
+
+Same reading and pointer fixes as Android, inside the service worker.
+
+### CLI & Agent -- 0.2.2 -> 0.3.0
+
+- Reads vaults published in the new format.
+- Explicit refusal (`version-too-new`) of a vault newer than the reader, before any content inspection.
+- The CLI stops at the format it can read, without a fallback attempt.
+
+## [1.8.12] -- 2026-11-05
+
+### Android -- 1.8.11 -> 1.8.12 (versionCode 48 -> 53)
+
+#### Added
+- **Keyboard autofill**: inline suggestions when the keyboard offers the identifier.
+- **Launch image**: a branded image while the app loads, system logo at 288 dp on Android 12+.
+- **Backup restore**: from the home screen, with import progress.
+- **Opening the vault with the device key**: the device key opens the vault, the password entered is adopted, the backup password is tried in the same field, and a failed derivation shows "Incorrect password."
+- **Demo build**: a build dedicated to store-listing screenshots (demo vault, premium forced), injected by a config plugin.
+
+#### Fixed
+- **Sync**: the vault is pulled as soon as the app returns to the foreground.
+- **Autofill**: offered only on sign-in forms.
+
+#### Security
+- **Fragmented vault (MieRebus report)**: after the deposit transaction is sent, the on-chain owner is re-read; a front-run that had taken the slot is detected and reported instead of marking the step "done". The race for the first write is inherent to the contract (the first writer is chosen by the caller): the mitigation is client-side.
+- **Biometric secrets**: wrapped by an AndroidKeyStore key.
+- **Silent failures**: secret-key reset, legacy deletion, autofill sync, identity initialization and lock cleanup now warn instead of failing silently.
+
+### iOS -- 1.8.11 -> 1.8.12 (build 32 -> 34)
+
+#### Added
+- **Opening the vault with the device key**: the device key opens the vault, the password entered is adopted, the backup password is tried in the same field, and a failed derivation shows "Incorrect password."
+- **Demo build**: a build dedicated to store-listing screenshots.
+
+#### Fixed
+- **Autofill**: the key is recreated when the biometric set changes.
+
+#### Security
+- **Fragmented vault (MieRebus report)**: on-chain owner read after the deposit, as on Android.
+- **Biometric secrets**: sealed by a Secure Enclave key.
+- **Silent failures**: secret-key reset, legacy deletion and identity initialization now warn instead of failing silently.
+
+### Extension (Chrome) -- 1.8.11 -> 1.8.12
+
+#### Added
+- **Clipboard clearing**: on demand from a popup toast.
+- **Demo build**: a build dedicated to store-listing screenshots.
+
+#### Fixed
+- **Credential picker (SPA)**: navigation closes stale overlays; a stale close effect no longer closes the reopened picker; opening refuses a picker anchored to a detached node; the picker opens on a primary click in the field, not only on focus; the debounce survives the window unmounting.
+- **Credential cache**: a cache read reuses the in-flight request instead of duplicating it.
+- **E2E corpus**: 25/25. Raw card number, expiry date in a `<select>`, sign-up email, password change, abstention on "forgot password".
+- **Demo premium**: survives the storage rewrite by load().
+- **Icons**: sources are tracked; a fresh extraction compiles.
+
+### Server and website
+
+#### Changed
+- **Landing receipts re-measured**: 4,926 tests (all suites), Scorecard 8/10 (scan of 2026-10-23). Previously 813 tests and 7.6/10 (scan of 2026-10-07).
+- **Sitemap `lastmod`** now comes from the last git commit touching each page, generated into `apps/web/src/data/sitemap-lastmod.json`. `changefreq` and `priority` are no longer emitted.
+- **Structured data**: `HowTo` removed from the home page; `Product` removed from comparison pages.
+- **Migration guides** (Bitwarden, Proton Pass): the unencrypted JSON export steps now say to delete the file after import.
+- **Blog** (Hashnode): the 86 previous articles were removed (backup kept), four new comparison and security articles were published, and 14 indexed URLs now 301 to the matching pages via Cloudflare.
+
+#### Security
+- **Security pages**: one single story on rewards (no permanent bounty for email reports, rewards distributed through the public Vault Challenge, confirmed reports credited in the changelog) and a 48-hour acknowledgement everywhere; the old `/security/fr` route redirects (308) to `/fr/security`.
+- **Fragmented vault (web, MieRebus report)**: on-chain owner read after the deposit on the Shamir setup screen, as on mobile.
+
+#### Removed
+- Top banner on the landing page.
+
 ## [1.8.11] -- 2026-10-19
 
 ### Android -- 1.8.10 -> 1.8.11 (versionCode 44 -> 48)

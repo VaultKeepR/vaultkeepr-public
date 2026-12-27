@@ -13,7 +13,7 @@ __vitestConfig.setConfig({ testTimeout: 60_000 });
 
 
 
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import {
   encryptVault,
   decryptVault,
@@ -27,10 +27,15 @@ import {
 "./index";
 import { createKeyEnvelope, decryptKeyEnvelope } from "./envelope";
 import type { Secp256k1KeyEnvelope } from "./types";
-import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import { randomBytes } from "@noble/ciphers/utils.js";
+import { secp256k1 } from "@noble/curves/secp256k1.js";
 
-
+// Argon2 runs synchronously in WASM; yield to the event loop between cases so Vitest worker
+// RPC messages (onTaskUpdate) are handled instead of timing out after 60 s of blocked macrotasks.
+afterEach(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+});
 
 function makeTestVault() {
   let vault = createEmptyVault();
@@ -312,9 +317,6 @@ describe("Tampering resistance", () => {
 
 describe("ECIES envelope round-trip", () => {
   it("should encrypt and decrypt a master key via ECIES envelope", () => {
-    const { secp256k1 } = require("@noble/curves/secp256k1.js");
-
-
     const recipientPriv = secp256k1.utils.randomSecretKey();
     const recipientPub = secp256k1.getPublicKey(recipientPriv, false);
     const recipientPubHex = bytesToHex(recipientPub);
@@ -338,8 +340,6 @@ describe("ECIES envelope round-trip", () => {
   });
 
   it("should fail decryption with wrong recipient key", () => {
-    const { secp256k1 } = require("@noble/curves/secp256k1.js");
-
     const recipientPriv = secp256k1.utils.randomSecretKey();
     const recipientPub = secp256k1.getPublicKey(recipientPriv, false);
     const recipientPubHex = bytesToHex(recipientPub);

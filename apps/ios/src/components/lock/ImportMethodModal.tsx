@@ -79,9 +79,12 @@ export function ImportMethodModal({
           {}
           <View style={s.content}>
             <Text style={s.title}>
+              {t("postImportReenroll.titleBiometric")}
+            </Text>
+            <Text style={s.body}>
               {t("common.importModalTitle").replace("{count}", String(entryCount))}
             </Text>
-            <Text style={s.body}>{t("common.importModalDesc")}</Text>
+            <Text style={s.body}>{t("postImportReenroll.bodyBiometric")}</Text>
 
             {error ? <Text style={s.errorText}>{error}</Text> : null}
 
@@ -101,7 +104,7 @@ export function ImportMethodModal({
                 <Fingerprint size={20} color="#fff" strokeWidth={1.6} style={{ marginRight: 10 }} />
                 }
                     <Text style={s.btnBiometricText}>
-                      {loading ? t("common.loading") : t("common.importModalBiometric")}
+                      {loading ? t("common.loading") : t("postImportReenroll.action")}
                     </Text>
                   </TouchableOpacity>
               }

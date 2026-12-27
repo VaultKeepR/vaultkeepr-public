@@ -43,6 +43,7 @@ import { useLocale } from "../context/LocaleContext";
 
 const STORAGE_REMIND_KEY = "vaultKeeperPrfEnrollmentRemind";
 const STORAGE_SKIP_COUNT_KEY = "vaultKeeperPrfEnrollmentSkipCount";
+export type PostSyncPrfPromptKind = "create" | "reenroll";
 
 export interface PostSyncPrfPromptProps {
 
@@ -51,11 +52,12 @@ export interface PostSyncPrfPromptProps {
 
 
   open: boolean;
+  kind?: PostSyncPrfPromptKind;
 
   onClose: () => void;
 }
 
-export function PostSyncPrfPrompt({ open, onClose }: PostSyncPrfPromptProps) {
+export function PostSyncPrfPrompt({ open, kind = "create", onClose }: PostSyncPrfPromptProps) {
   const { t } = useLocale();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +84,7 @@ export function PostSyncPrfPrompt({ open, onClose }: PostSyncPrfPromptProps) {
     setBusy(true);
     setError(null);
     try {
-      const res = await enrollPrfPasskey();
+      const res = await enrollPrfPasskey({ allowExistingCredentials: true });
       if (res.ok) {
         try {
           await chrome.storage.local.remove(STORAGE_REMIND_KEY);
@@ -97,7 +99,7 @@ export function PostSyncPrfPrompt({ open, onClose }: PostSyncPrfPromptProps) {
     } finally {
       setBusy(false);
     }
-  }, [busy, onClose]);
+  }, [busy, kind, onClose]);
 
   const handleSkip = useCallback(async () => {
 
@@ -151,6 +153,7 @@ export function PostSyncPrfPrompt({ open, onClose }: PostSyncPrfPromptProps) {
         transition={{ duration: 0.2 }}
         role="dialog"
         aria-modal="true"
+        aria-busy={busy}
         aria-labelledby="vk-prf-prompt-title"
         data-testid="post-sync-prf-prompt">
         
@@ -162,7 +165,7 @@ export function PostSyncPrfPrompt({ open, onClose }: PostSyncPrfPromptProps) {
           transition={{ duration: 0.25, ease: "easeOut" }}>
           
           <div className="vk-prf-prompt-inner">
-            <div className="vk-prf-prompt-icon">
+            <div className="vk-prf-prompt-icon" data-testid="post-sync-prf-icon">
               <ShieldCheck size={32} strokeWidth={1.6} />
             </div>
 
@@ -170,15 +173,15 @@ export function PostSyncPrfPrompt({ open, onClose }: PostSyncPrfPromptProps) {
               id="vk-prf-prompt-title"
               className="vk-prf-prompt-title">
               
-              {t("postSyncPrf.title")}
+              {t(kind === "reenroll" ? "postImportReenroll.titlePasskey" : "postSyncPrf.title")}
             </h2>
 
             <p className="vk-prf-prompt-body">
-              {t("postSyncPrf.body")}
+              {t(kind === "reenroll" ? "postImportReenroll.bodyPasskey" : "postSyncPrf.body")}
             </p>
 
             {!supported &&
-            <div className="vk-prf-prompt-warning">
+            <div className="vk-prf-prompt-warning" data-testid="post-sync-prf-warning">
                 <AlertTriangle
                 size={16}
                 strokeWidth={1.8}
@@ -189,12 +192,13 @@ export function PostSyncPrfPrompt({ open, onClose }: PostSyncPrfPromptProps) {
             }
 
             {error &&
-            <div className="vk-prf-prompt-error">{error}</div>
+            <div className="vk-prf-prompt-error" role="alert" data-testid="post-sync-prf-error">{error}</div>
             }
 
             <button
               type="button"
               className="vk-prf-prompt-btn-primary"
+              data-testid="post-sync-prf-primary"
               onClick={handleEnroll}
               disabled={busy || !supported}
               autoFocus>
@@ -206,7 +210,7 @@ export function PostSyncPrfPrompt({ open, onClose }: PostSyncPrfPromptProps) {
               }
               {busy ?
               t("sync.inProgress") || t("common.loading") :
-              t("postSyncPrf.enable")}
+              t(kind === "reenroll" ? "postImportReenroll.action" : "postSyncPrf.enable")}
             </button>
 
             {
@@ -216,13 +220,14 @@ export function PostSyncPrfPrompt({ open, onClose }: PostSyncPrfPromptProps) {
             <button
               type="button"
               className="vk-prf-prompt-btn-skip-first"
+              data-testid="post-sync-prf-skip"
               onClick={() => setConfirmSkip(true)}
               disabled={busy}>
               
-                {t("postSyncPrf.skipFirst")}
+                {t(kind === "reenroll" ? "postImportReenroll.later" : "postSyncPrf.skipFirst")}
               </button> :
 
-            <div className="vk-prf-prompt-confirm-panel">
+            <div className="vk-prf-prompt-confirm-panel" data-testid="post-sync-prf-confirm-panel">
                 <div className="vk-prf-prompt-confirm-text">
                   <strong>{t("postSyncPrf.skipWarningTitle")}</strong>
                   {t("postSyncPrf.skipWarningBody")}
@@ -231,6 +236,7 @@ export function PostSyncPrfPrompt({ open, onClose }: PostSyncPrfPromptProps) {
                   <button
                   type="button"
                   className="vk-prf-prompt-btn-back"
+                  data-testid="post-sync-prf-confirm-back"
                   onClick={() => setConfirmSkip(false)}
                   disabled={busy}>
                   
@@ -239,6 +245,7 @@ export function PostSyncPrfPrompt({ open, onClose }: PostSyncPrfPromptProps) {
                   <button
                   type="button"
                   className="vk-prf-prompt-btn-confirm-skip"
+                  data-testid="post-sync-prf-confirm-skip"
                   onClick={handleSkip}
                   disabled={busy}>
                   
@@ -268,51 +275,81 @@ export function PostSyncPrfPrompt({ open, onClose }: PostSyncPrfPromptProps) {
 
 
 
+const LEGACY_PENDING_KEY = "vaultKeeperPostSyncPending";
+const LEGACY_KIND_KEY = "vaultKeeperPostSyncKind";
+const PENDING_OFFER_KEY = "vaultKeeperPasskeyOfferPending";
+const PENDING_KIND_KEY = "vaultKeeperPasskeyOfferKind";
+const OFFER_EVENT = "vk-passkey-offer-pending";
+
+export function isPrfOfferSupported(): boolean {
+  return typeof window !== "undefined" &&
+    typeof window.PublicKeyCredential !== "undefined" &&
+    typeof navigator !== "undefined" && !!navigator.credentials?.create;
+}
+
+function notifyOfferChanged(): void {
+  try {
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(OFFER_EVENT));
+  } catch {}
+}
+
+export async function getPostSyncPrfPromptKind(): Promise<PostSyncPrfPromptKind> {
+  try {
+    const local = await chrome.storage.local.get(PENDING_KIND_KEY);
+    if (local?.[PENDING_KIND_KEY] === "reenroll") return "reenroll";
+    if (local?.[PENDING_KIND_KEY] === "create") return "create";
+    const session = await chrome.storage.session.get(LEGACY_KIND_KEY);
+    return session?.[LEGACY_KIND_KEY] === "reenroll" ? "reenroll" : "create";
+  } catch {
+    return "create";
+  }
+}
+
 export async function shouldShowPostSyncPrfPrompt(): Promise<boolean> {
   try {
-    const session = await chrome.storage.session.get(
-      "vaultKeeperPostSyncPending"
-    );
-    if (!session?.vaultKeeperPostSyncPending) return false;
-    const local = await chrome.storage.local.get("vaultKeeperPrfCredentials");
-    const creds = local.vaultKeeperPrfCredentials;
-    if (Array.isArray(creds) && creds.length > 0) return false;
-    return true;
+    if (!isPrfOfferSupported()) return false;
+    const local = await chrome.storage.local.get(PENDING_OFFER_KEY);
+    let pending = local?.[PENDING_OFFER_KEY] === true;
+    if (!pending) {
+      const session = await chrome.storage.session.get(LEGACY_PENDING_KEY);
+      pending = session?.[LEGACY_PENDING_KEY] === true;
+    }
+    return pending;
   } catch {
     return false;
   }
 }
 
-
-export async function markPostSyncPending(): Promise<void> {
+export async function markPostSyncPending(kind: PostSyncPrfPromptKind = "create"): Promise<void> {
+  if (!isPrfOfferSupported()) return;
   try {
-    await chrome.storage.session.set({ vaultKeeperPostSyncPending: true });
+    await chrome.storage.local.set({
+      [PENDING_OFFER_KEY]: true,
+      [PENDING_KIND_KEY]: kind
+    });
+    try {
+      await chrome.storage.session.remove(LEGACY_PENDING_KEY);
+      await chrome.storage.session.remove(LEGACY_KIND_KEY);
+    } catch {}
+    notifyOfferChanged();
   } catch {}
 }
-
 
 export async function clearPostSyncPending(): Promise<void> {
   try {
-    await chrome.storage.session.remove("vaultKeeperPostSyncPending");
+    await chrome.storage.local.remove(PENDING_OFFER_KEY);
+    await chrome.storage.local.remove(PENDING_KIND_KEY);
   } catch {}
+  try {
+    await chrome.storage.session.remove(LEGACY_PENDING_KEY);
+    await chrome.storage.session.remove(LEGACY_KIND_KEY);
+  } catch {}
+  notifyOfferChanged();
 }
-
-
-
-
-
-
 
 export async function markUnlockPending(): Promise<void> {
   await markPostSyncPending();
 }
-
-
-
-
-
-
-
 
 export async function getPrfEnrollmentSkipCount(): Promise<number> {
   try {

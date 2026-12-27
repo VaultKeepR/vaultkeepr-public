@@ -26,7 +26,7 @@ export async function OPTIONS(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const headers = corsHeaders(request);
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`legacy-latest-read:${ip}`, { max: 30, windowMs: 60_000 });
+  const rl = await checkRateLimit(`legacy-latest-read:${ip}`, { max: 30, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: { key?: unknown };

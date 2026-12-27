@@ -78,7 +78,7 @@ export default function TermsPage() {
                 <strong>Smart Account (Account Abstraction):</strong> an embedded smart contract account automatically derived from your master password or hardware key to manage access and operations securely without requiring third-party apps.
               </li>
               <li>
-                <strong>Digital Legacy:</strong> an optional feature allowing you to configure an inactivity switch (Dead Man&apos;s Switch) to automatically transfer your end-to-end encrypted vault to designated beneficiaries via secure shards stored on decentralized storage (IPFS).
+                <strong>Digital Legacy:</strong> an optional feature allowing you to configure an inactivity switch (Dead Man&apos;s Switch) to automatically transfer your end-to-end encrypted vault to beneficiaries designated by an email address or an account identifier. An encrypted envelope is prepared for each beneficiary; the contract keeps a reference and the delays, and the encrypted envelope is stored off the blockchain.
               </li>
               <li>
                 <strong>Master password:</strong> chosen by you to encrypt or unlock the vault locally; we cannot
@@ -139,7 +139,7 @@ export default function TermsPage() {
                 them.
               </li>
               <li>
-                The correct designation and update of your beneficiaries&apos; addresses under the Digital Legacy feature, as well as the regular sending of heartbeats to prevent premature execution of the inheritance process.
+                The correct designation and update of your beneficiaries&apos; email addresses or account identifiers under the Digital Legacy feature, as well as the regular sending of heartbeats to prevent premature execution of the inheritance process.
               </li>
             </ul>
           </section>

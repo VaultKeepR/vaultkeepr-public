@@ -1,7 +1,10 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { join } from "path";
 
-type StoreData = Record<string, { wallet: string; pinnedAt: number }>;
+export type FragmentPinKind = "document" | "cloud" | "other";
+
+type PinEntry = { wallet: string; pinnedAt: number; kind?: FragmentPinKind };
+type StoreData = Record<string, PinEntry>;
 
 const FILENAME = "fragment-pins.json";
 let store: StoreData = {};
@@ -34,11 +37,11 @@ function persist(): void {
   }
 }
 
-export function recordFragmentPin(cid: string, walletAddress: string): void {
+export function recordFragmentPin(cid: string, walletAddress: string, kind: FragmentPinKind = "other"): void {
   load();
   const key = cid.trim();
   if (!key || !walletAddress) return;
-  store[key] = { wallet: walletAddress.trim().toLowerCase(), pinnedAt: Date.now() };
+  store[key] = { wallet: walletAddress.trim().toLowerCase(), pinnedAt: Date.now(), kind };
   persist();
 }
 
@@ -46,4 +49,23 @@ export function isFragmentPinOwner(cid: string, walletAddress: string): boolean 
   load();
   const entry = store[cid.trim()];
   return !!entry && entry.wallet === walletAddress.trim().toLowerCase();
+}
+
+export function countDocumentPinsForWallet(walletAddress: string): number {
+  load();
+  const wallet = walletAddress.trim().toLowerCase();
+  let count = 0;
+  for (const entry of Object.values(store)) {
+    if (entry.wallet === wallet && entry.kind === "document") count++;
+  }
+  return count;
+}
+
+export function removeFragmentPin(cid: string, walletAddress: string): void {
+  load();
+  const key = cid.trim();
+  const entry = store[key];
+  if (!entry || entry.wallet !== walletAddress.trim().toLowerCase()) return;
+  delete store[key];
+  persist();
 }

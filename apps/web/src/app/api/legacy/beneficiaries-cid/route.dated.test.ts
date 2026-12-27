@@ -7,6 +7,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 const TMP_DIR = mkdtempSync(join(tmpdir(), "vk-legacy-dated-"));
 process.env.VAULT_CID_STORE_DIR = TMP_DIR;
+process.env.PREMIUM_STORE_DIR = TMP_DIR;
 
 // Offline: a dated proof is verified locally with viem, never over RPC.
 vi.mock("viem", async (importOriginal) => {
@@ -19,8 +20,10 @@ vi.mock("viem", async (importOriginal) => {
 
 import { POST } from "./route";
 import { formatProofMessage } from "@/lib/proofMessage";
+import { grantLegacyPremium } from "@/lib/__tests__/legacyPremiumTestUtils";
 
 const owner = privateKeyToAccount(generatePrivateKey());
+    grantLegacyPremium(owner.address);
 const stranger = privateKeyToAccount(generatePrivateKey());
 const CID = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi";
 const FIVE_MIN = 5 * 60 * 1000;

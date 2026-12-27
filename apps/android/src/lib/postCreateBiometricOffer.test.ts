@@ -18,7 +18,8 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
 import {
   markBiometricOfferPending,
   hasPendingBiometricOffer,
-  clearPendingBiometricOffer
+  clearPendingBiometricOffer,
+  getPendingBiometricOfferKind
 } from "./postCreateBiometricOffer";
 
 beforeEach(() => {
@@ -35,14 +36,34 @@ describe("post-create biometric offer", () => {
     markBiometricOfferPending();
     await Promise.resolve();
     expect(await hasPendingBiometricOffer()).toBe(true);
+    expect(await getPendingBiometricOfferKind()).toBe("create");
     await clearPendingBiometricOffer();
     expect(await hasPendingBiometricOffer()).toBe(false);
+  });
+
+  it("keeps the import kind for the re-enrollment prompt", async () => {
+    markBiometricOfferPending("import");
+    await Promise.resolve();
+    expect(await hasPendingBiometricOffer()).toBe(true);
+    expect(await getPendingBiometricOfferKind()).toBe("import");
+    await clearPendingBiometricOffer();
   });
 
   it("marks the offer only for a password-only vault creation, not a biometric creation", () => {
     const src = readFile("../context/VaultContext.tsx");
     expect(src).toContain("markBiometricOfferPending");
     expect(src).toMatch(/!bioEnabled && !backupPwd|!backupPwd/);
+  });
+
+  it("offers the prompt after an import/recovery unlocks a vault without an existing enrolment", () => {
+    const src = readFile("../context/VaultContext.tsx");
+    const start = src.indexOf("const unlockWithVault");
+    const end = src.indexOf("const hasDeviceKey", start);
+    const handler = src.slice(start, end);
+    expect(handler).toContain("const bioEnabled = await isBiometricPrefEnabled()");
+    expect(handler).toMatch(/if \(bioEnabled\)[\s\S]*?setBiometricPrefEnabled\(true, password\)[\s\S]*?else if \(opts\?\.offerBiometric\) \{\s*markBiometricOfferPending\("import"\);/);
+    const tabs = readFile("../screens/MainTabsScreen.tsx");
+    expect(tabs).toContain("backupPromptChecked, backupPromptVisible, biometricEnabled, vault");
   });
 
   it("offers the prompt from the unlocked screen after the backup prompt, with a Later action", () => {
@@ -59,4 +80,26 @@ describe("post-create biometric offer", () => {
     expect(modal).toContain("setBiometricEnabled(true, masterPassword)");
     expect(modal).toContain("onRequestClose");
   });
+  it("does not arm the offer on ordinary password or device-key unlock", () => {
+    const src = readFile("../context/VaultContext.tsx");
+    const unlock = src.slice(src.indexOf("const unlock = useCallback"), src.indexOf("const unlockWithBackupPassword"));
+    expect(unlock).not.toContain("markBiometricOfferPending");
+    const deviceKey = src.slice(src.indexOf("const unlockWithDeviceKey"), src.indexOf("const lock"));
+    expect(deviceKey).not.toContain("offerBiometric");
+    expect(deviceKey).not.toContain("markBiometricOfferPending");
+  });
+
+  it("arms the offer only on file, pairing and Shamir import/recovery calls", () => {
+    const pair = readFile("../screens/PairReceiveScreen.tsx");
+    const scanner = readFile("../screens/SyncScannerScreen.tsx");
+    const recovery = readFile("../screens/FragmentedRecoveryScreen.tsx");
+    const sync = readFile("../screens/SyncScreen.tsx");
+    expect(pair).toContain("offerBiometric: true");
+    expect(scanner).toContain("offerBiometric: true");
+    expect(recovery).toContain("offerBiometric: true");
+    expect((sync.match(/offerBiometric: true/g) || []).length).toBe(3);
+    const context = readFile("../context/VaultContext.tsx");
+    expect((context.match(/offerBiometric: true/g) || []).length).toBe(0);
+  });
+
 });

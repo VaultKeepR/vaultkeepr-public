@@ -1,3 +1,8 @@
+vi.mock("@/app/api/premium/checkPremium", () => ({
+  getWalletTier: () => "premium",
+  isWalletPremium: () => true,
+  isAnyWalletPremium: () => true,
+}));
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -68,7 +73,7 @@ function post(body: unknown) {
   const req = new NextRequest("https://app.vaultkeepr.xyz/api/fragmented/setup", {
     method: "POST",
     body: JSON.stringify(body),
-    headers: { "content-type": "application/json", "cf-connecting-ip": `10.1.0.${ipCounter}` }
+    headers: { "content-type": "application/json", "cf-ray": "test", "cf-connecting-ip": `10.1.0.${ipCounter}` }
   });
   return POST(req);
 }

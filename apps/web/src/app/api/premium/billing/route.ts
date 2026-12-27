@@ -46,7 +46,7 @@ function licensesForWallet(normalized: string): Array<{ key: string; record: Lic
 
 export async function GET(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`billing-status:${ip}`, { max: 20, windowMs: 60_000 });
+  const rl = await checkRateLimit(`billing-status:${ip}`, { max: 20, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
   const headers = corsHeaders(request);
 
@@ -74,7 +74,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`billing-portal:${ip}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`billing-portal:${ip}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
   const headers = corsHeaders(request);
 

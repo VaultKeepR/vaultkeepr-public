@@ -425,6 +425,7 @@ test("phase E 6: recovered shamir vault is adopted with a new master password", 
 
   await expect(page.getByTestId("vault-main")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-testid^="list-item-"]', { hasText: "Adopted Site" })).toBeVisible();
+  await dismissPostImportNotice(page);
 
   await page.getByTestId("lock-vault").click();
   await expect(page.getByTestId("vault-locked")).toBeVisible();

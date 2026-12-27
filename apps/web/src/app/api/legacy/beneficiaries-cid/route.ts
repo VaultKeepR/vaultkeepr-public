@@ -17,6 +17,7 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit"
 import { getCorsHeaders, normalizeAndValidateAddress } from "@/lib/cors";
 import { verifyWalletAuth, extractWalletCredentials } from "@/lib/walletAuth";
 import { OWNER_ACTIONS } from "@/lib/ownerProof";
+import { hasLegacyPremium, LEGACY_PREMIUM_REQUIRED_ERROR } from "@/lib/legacyPremium";
 import { getBeneCidStore, persistBeneCidStore } from "./store";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export async function OPTIONS(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`bene-cid-get:${ip}`, { max: 30, windowMs: 60_000 });
+  const rl = await checkRateLimit(`bene-cid-get:${ip}`, { max: 30, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const owner = normalizeAndValidateAddress(
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`bene-cid-post:${ip}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`bene-cid-post:${ip}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {
@@ -110,6 +111,12 @@ export async function POST(request: NextRequest) {
   if (!authenticated) {
     return NextResponse.json(
       { error: "Authentification requise (delegation ou signature)" },
+      { status: 403, headers: corsHeaders(request) }
+    );
+  }
+  if (!hasLegacyPremium(owner, authInput.walletAddress)) {
+    return NextResponse.json(
+      { error: LEGACY_PREMIUM_REQUIRED_ERROR },
       { status: 403, headers: corsHeaders(request) }
     );
   }

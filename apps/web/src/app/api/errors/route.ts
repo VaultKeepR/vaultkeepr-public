@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
 
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`errors:${ip}`, { max: 5, windowMs: 60_000 });
+  const rl = await checkRateLimit(`errors:${ip}`, { max: 5, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: unknown;

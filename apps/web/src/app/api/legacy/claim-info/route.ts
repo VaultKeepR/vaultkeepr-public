@@ -47,7 +47,7 @@ const LEGACY_ABI = [
  */
 export async function GET(request: NextRequest) {
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`legacy-claim-info:${ip}`, { max: 30, windowMs: 60_000 });
+  const rl = await checkRateLimit(`legacy-claim-info:${ip}`, { max: 30, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const owner = (request.nextUrl.searchParams.get("owner") || "").trim();

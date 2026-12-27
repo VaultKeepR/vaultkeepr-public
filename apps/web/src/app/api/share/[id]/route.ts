@@ -52,7 +52,7 @@ request: NextRequest,
 
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`share-download:${ip}`, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(`share-download:${ip}`, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {pinHash: string;};
@@ -117,7 +117,7 @@ request: NextRequest,
   const { id } = await params;
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`share-delete:${ip}`, { max: 20, windowMs: 60_000 });
+  const rl = await checkRateLimit(`share-delete:${ip}`, { max: 20, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const entry = getShareStore().get(id);

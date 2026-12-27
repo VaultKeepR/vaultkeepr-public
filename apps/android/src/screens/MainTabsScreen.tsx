@@ -212,7 +212,7 @@ export default function MainTabsScreen() {
     return () => {
       cancelled = true;
     };
-  }, [backupPromptChecked, backupPromptVisible, biometricEnabled]);
+  }, [backupPromptChecked, backupPromptVisible, biometricEnabled, vault]);
 
   useEffect(() => {
     const entries = vault?.entries ?? [];

@@ -6,6 +6,7 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit"
 import { getFragmentedStore, persistFragmentedStore, type FragmentedManifestEntry } from "../store";
 import { getCorsHeaders, normalizeAndValidateAddress } from "@/lib/cors";
 import { isAAAuthRequired, isAAGateApplicable, resolveFragmentedAuthPath, verifyAAOwnerSignature } from "@/lib/fragmentedSetupAuth";
+import { isAnyWalletPremium } from "@/app/api/premium/checkPremium";
 
 
 function corsHeaders(request?: NextRequest | null): Record<string, string> {
@@ -52,7 +53,7 @@ export async function OPTIONS(request: NextRequest) {
 export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`fragmented-setup:${ip}`, { max: 3, windowMs: 60_000 });
+  const rl = await checkRateLimit(`fragmented-setup:${ip}`, { max: 3, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   let body: {
@@ -69,8 +70,17 @@ export async function POST(request: NextRequest) {
     expiryTimestamp?: number;
   };
 
+  const MAX_SETUP_BODY_BYTES = 5 * 1024 * 1024;
   try {
-    body = await request.json();
+    const contentLength = parseInt(request.headers.get("content-length") || "0", 10);
+    if (contentLength > MAX_SETUP_BODY_BYTES) {
+      return NextResponse.json({ error: "Payload trop volumineux (max 5MB)" }, { status: 413, headers: corsHeaders(request) });
+    }
+    const raw = await request.text();
+    if (Buffer.byteLength(raw, "utf8") > MAX_SETUP_BODY_BYTES) {
+      return NextResponse.json({ error: "Payload trop volumineux (max 5MB)" }, { status: 413, headers: corsHeaders(request) });
+    }
+    body = JSON.parse(raw);
   } catch {
     return NextResponse.json({ error: "Body JSON invalide" }, { status: 400, headers: corsHeaders(request) });
   }
@@ -119,6 +129,9 @@ export async function POST(request: NextRequest) {
   if (!authValid) {
     return NextResponse.json({ error: "Signature ou délégation invalide" }, { status: 403, headers: corsHeaders(request) });
   }
+  if (!isAnyWalletPremium(walletAddress, ownerAddress)) {
+    return NextResponse.json({ error: "Premium requis pour le Shamir." }, { status: 403, headers: corsHeaders(request) });
+  }
 
   const lookupIdHash = (body.lookupIdHash || "").trim();
   const encryptedVault = body.encryptedVault;
@@ -139,23 +152,24 @@ export async function POST(request: NextRequest) {
 
   const threshold = body.threshold ?? 3;
   const total = body.total ?? 5;
-  if (!Number.isInteger(total) || total < 1 || total > 255) {
-    return NextResponse.json({ error: "total invalide" }, { status: 400, headers: corsHeaders(request) });
+  if (
+    !Number.isInteger(total) || total < 2 || total > 16 ||
+    !Number.isInteger(threshold) || threshold < 1 || threshold > total
+  ) {
+    return NextResponse.json({ error: "threshold/total invalides" }, { status: 400, headers: corsHeaders(request) });
   }
-  if (!Number.isInteger(threshold) || threshold < 1 || threshold > total) {
-    return NextResponse.json({ error: "threshold invalide" }, { status: 400, headers: corsHeaders(request) });
+  if (encryptedParts.length > total) {
+    return NextResponse.json({ error: "encryptedParts invalides" }, { status: 400, headers: corsHeaders(request) });
   }
   const seenIndexes = new Set<number>();
   for (const part of encryptedParts) {
     if (
-      !part ||
-      typeof part !== "object" ||
-      !Number.isInteger(part.fragmentIndex) ||
-      part.fragmentIndex < 0 ||
-      part.fragmentIndex >= total ||
+      !part || typeof part !== "object" ||
+      !Number.isInteger(part.fragmentIndex) || part.fragmentIndex < 0 || part.fragmentIndex >= total ||
+      typeof part.ciphertext !== "string" || typeof part.nonce !== "string" ||
       seenIndexes.has(part.fragmentIndex)
     ) {
-      return NextResponse.json({ error: "fragmentIndex invalide" }, { status: 400, headers: corsHeaders(request) });
+      return NextResponse.json({ error: "encryptedParts invalides" }, { status: 400, headers: corsHeaders(request) });
     }
     seenIndexes.add(part.fragmentIndex);
   }

@@ -103,7 +103,7 @@ export default function PrivacyPage() {
                 <strong>Smart Account (ERC-4337):</strong> on-chain operations you initiate through your ERC-4337 Smart Account (digital legacy activation, renewal or revocation) are broadcast via third-party bundler relays, with our proxy in front, on the Base network. The public account addresses and transaction calldata are publicly visible on the Base blockchain, in accordance with its decentralized nature. No personal plaintext information is stored on-chain.
               </li>
               <li>
-                <strong>Digital Legacy:</strong> if you configure the legacy transfer, we store the inactivity timer state, cooldown, and the public account addresses of the beneficiaries authorized to claim the encrypted vault shards. The vault shards themselves are encrypted locally (via ECDH / ECIES using the beneficiary&apos;s public key) before being uploaded to IPFS: we store no plaintext secrets.
+                <strong>Digital Legacy:</strong> if you configure the legacy transfer, we store the inactivity timer state, cooldown, and the beneficiary designations (an email address or an account identifier) you provide. An encrypted envelope is prepared for each beneficiary and stored off the blockchain; the contract keeps a reference and the delays. The envelope is encrypted locally (via ECDH / ECIES using the beneficiary&apos;s public key) before being stored: we store no plaintext secrets.
               </li>
               <li>
                 <strong>Email aliases:</strong> if you create forwarding aliases, we store the alias address, your

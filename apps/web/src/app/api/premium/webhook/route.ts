@@ -133,7 +133,7 @@ tier: string = "premium")
 export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`stripe-webhook:${ip}`, { max: 100, windowMs: 60_000 });
+  const rl = await checkRateLimit(`stripe-webhook:${ip}`, { max: 100, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   if (!webhookSecret) {

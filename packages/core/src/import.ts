@@ -10,7 +10,7 @@ import { utf8ToBytes, bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { deriveKeyFromPasswordArgon2, generateSaltArgon2 } from "./kdf-argon2";
 import { secureCompare } from "./secure";
 
-import type { Vault } from "./types";
+import type { Vault, VaultEntry } from "./types";
 import { createEmptyVault, createEntry } from "./vault";
 import { isEncryptedExport, importEncryptedVault } from "./encrypted-export";
 import { getCardBrand, getLast4, CARD_BRAND_LABELS } from "./cards";
@@ -167,7 +167,7 @@ export function import1PasswordPif(content: string): Vault {
       let username = "";
       let password = "";
       let totpSecret: string | undefined;
-      let notes =
+      const notes =
       typeof sc?.notesPlain === "string" ? sc.notesPlain.trim() : "";
       const fields = Array.isArray(sc?.fields) ?
       sc.fields as Record<string, unknown>[] :
@@ -1268,13 +1268,13 @@ vaultKeeperPassword?: string)
       const parsed = JSON.parse(trimmed);
       if (Array.isArray(parsed.entries)) {
         const vault = createEmptyVault();
-        vault.entries = parsed.entries.map((e: any) =>
+        vault.entries = parsed.entries.map((e: Record<string, unknown>) =>
         createEntry({
           ...e,
           url: e.url ?? "",
           username: e.username ?? "",
           password: e.password ?? ""
-        })
+        } as Omit<VaultEntry, "id">)
         );
         const secretKey =
         parsed.secretKey && typeof parsed.secretKey === "string" ?
@@ -1358,13 +1358,13 @@ content: string | Uint8Array)
       const parsed = JSON.parse(text);
       if (parsed && Array.isArray(parsed.entries)) {
         const vault = createEmptyVault();
-        vault.entries = parsed.entries.map((e: any) =>
+        vault.entries = parsed.entries.map((e: Record<string, unknown>) =>
         createEntry({
           ...e,
           url: e.url ?? "",
           username: e.username ?? "",
           password: e.password ?? ""
-        })
+        } as Omit<VaultEntry, "id">)
         );
         return { vault, skipped: [] };
       }

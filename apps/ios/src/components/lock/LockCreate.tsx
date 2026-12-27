@@ -35,6 +35,8 @@ import { useVault } from "../../context/VaultContext";
 import { useArgon2 } from "../../sync/Argon2WebView";
 import { useNfc } from "../../context/NfcContext";
 import type { DeriveKeyPasswordFn } from "../../storage/vaultStorage";
+import { isBiometricPrefEnabled } from "../../storage/vaultStorage";
+import { resolvePostImportBiometricNotice } from "../../lib/postImportBiometric";
 
 interface LockCreateProps {
   onBack: () => void;
@@ -125,6 +127,9 @@ export function LockCreate({ onBack, biometryType, hasStoredVault }: LockCreateP
     if (importedEntries) setImportedEntries(null);
     await clearPendingBackupNudge();
     await setBiometricEnabled(true, prfKey);
+    if (backupSetupPurpose === "import") {
+      Alert.alert(t("postImportReenroll.titleBiometric"), t("postImportReenroll.doneBiometric"));
+    }
     setShowBackupSetup(false);
   };
 
@@ -274,8 +279,12 @@ export function LockCreate({ onBack, biometryType, hasStoredVault }: LockCreateP
 
   const handleImportPassword = async (pwd: string) => {
     setShowImportModal(false);
-    await createVault(pwd, deriveKeyPwdViaWebView, importedEntries ?? undefined);
+    await createVault(pwd, deriveKeyPwdViaWebView, importedEntries ?? undefined, undefined, "import");
     setImportedEntries(null);
+    if (await isBiometricPrefEnabled()) {
+      const notice = await resolvePostImportBiometricNotice(t);
+      if (notice) Alert.alert(t("common.success"), notice.message);
+    }
   };
 
   return (

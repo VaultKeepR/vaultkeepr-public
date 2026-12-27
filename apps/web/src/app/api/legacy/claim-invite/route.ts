@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isAddress } from "viem";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { registerNotificationEmail } from "../emails/store";
+import { authorizeLegacyOwnerAction } from "@/lib/legacyOwnerProof";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,26 +17,32 @@ function isValidEmail(value: unknown): value is string {
 
 export async function POST(req: Request) {
   const ip = getClientIp(req.headers);
-  const rl = checkRateLimit(ip, { max: 10, windowMs: 60_000 });
+  const rl = await checkRateLimit(ip, { max: 10, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs, "legacy/claim-invite");
 
   try {
     const body = await req.json();
-    const { ownerAddress, email, locale = "en" } = body;
+    const { ownerAddress, email, locale = "en", walletAddress, signature, message } = body;
 
-    if (!ownerAddress || !isAddress(ownerAddress)) {
-      return NextResponse.json({ error: "Invalid owner address" }, { status: 400 });
+    const auth = await authorizeLegacyOwnerAction({
+      ownerAddress: typeof ownerAddress === "string" ? ownerAddress : "",
+      walletAddress: typeof walletAddress === "string" ? walletAddress : undefined,
+      signature: typeof signature === "string" ? signature : undefined,
+      message: typeof message === "string" ? message : undefined,
+      action: "legacyClaimInvite",
+    });
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
     if (!isValidEmail(email)) {
       return NextResponse.json({ error: "Email is required" }, { status: 400 });
     }
-
     const isFr = locale === "fr";
     const address = email.trim();
 
     // Même posture que /api/legacy/invite : on enregistre l'adresse pour la
     // notification de réclamation, on ne transporte ni lien privé ni secret.
-    registerNotificationEmail(ownerAddress, address);
+    registerNotificationEmail(auth.owner, address);
 
     console.log("[legacy/claim-invite] Notification address registered");
 
@@ -53,6 +60,9 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
+  const ip = getClientIp(req.headers);
+  const rl = await checkRateLimit(`legacy-claim-invite-get:${ip}`, { max: 30, windowMs: 60_000 });
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs, "legacy/claim-invite");
   const { searchParams } = new URL(req.url);
   const owner = searchParams.get("owner");
 

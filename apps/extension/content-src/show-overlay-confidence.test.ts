@@ -32,6 +32,16 @@ async function loadShim() {
   return import("./overlays-v2/shims/legacy");
 }
 
+async function settleOverlayLookup() {
+  await Promise.all([
+    import("./utils"),
+    import("./login-detect"),
+    import("./entries-cache"),
+  ]);
+  await Promise.resolve();
+  await Promise.resolve();
+}
+
 describe("showOverlay confidence gate (Fix #12)", () => {
   beforeEach(async () => {
     setupDOM();
@@ -82,6 +92,7 @@ describe("showOverlay confidence gate (Fix #12)", () => {
 
 
     expect(result).toBe("open");
+    await settleOverlayLookup();
 
     const stats = getDetectionStats();
     expect(Object.keys(stats.overlaysSuppressed)).toHaveLength(0);
@@ -91,6 +102,7 @@ describe("showOverlay confidence gate (Fix #12)", () => {
     const { showOverlay } = await loadShim();
     const result = showOverlay([], "https://example.com", null, null, true, null, 100);
     expect(result).toBe("open");
+    await settleOverlayLookup();
     const stats = getDetectionStats();
     expect(Object.keys(stats.overlaysSuppressed)).toHaveLength(0);
   });
@@ -106,6 +118,7 @@ describe("showOverlay confidence gate (Fix #12)", () => {
   it("permits an explicit user gesture to bypass the detection-confidence gate", async () => {
     const { showOverlay } = await loadShim();
     expect(showOverlay([], "https://example.com", null, null, true, null, 15)).toBe("open");
+    await settleOverlayLookup();
     expect(Object.keys(getDetectionStats().overlaysSuppressed)).toHaveLength(0);
   });
 
@@ -114,6 +127,7 @@ describe("showOverlay confidence gate (Fix #12)", () => {
 
     const result = showOverlay([], "https://example.com", null, null, true, null);
     expect(result).toBe("open");
+    await settleOverlayLookup();
     const stats = getDetectionStats();
     expect(Object.keys(stats.overlaysSuppressed)).toHaveLength(0);
   });

@@ -1,3 +1,8 @@
+vi.mock("@/app/api/premium/checkPremium", () => ({
+  getWalletTier: () => "premium",
+  isWalletPremium: () => true,
+  isAnyWalletPremium: () => true,
+}));
 import { describe, it, expect, afterAll, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,6 +21,7 @@ import type { Address } from "viem";
 const TMP_DIR = mkdtempSync(join(tmpdir(), "vk-legacy-d3-"));
 const IPFS_ORIGIN = "http://127.0.0.1:9";
 process.env.VAULT_CID_STORE_DIR = TMP_DIR;
+process.env.PREMIUM_STORE_DIR = TMP_DIR;
 process.env.LEGACY_CONTRACT_ADDRESS = "0x3333333333333333333333333333333333333333";
 process.env.IPFS_API_URL = IPFS_ORIGIN;
 
@@ -56,6 +62,7 @@ import { armWebLegacy } from "@/lib/legacyArmClient";
 import { fetchLegacyPart } from "@/lib/legacyPart";
 import { buildSyncPayload } from "@/lib/vault-web/syncPayload";
 import { createVaultWithPassword, sealVaultWithPassword } from "@/lib/vault-web/cryptoOrchestration";
+import { grantLegacyPremium } from "@/lib/__tests__/legacyPremiumTestUtils";
 
 const PASSWORD = "Synthetic-D3-Master-Password-1";
 const NEW_PASSWORD = "Synthetic-D3-Master-Password-2";
@@ -146,6 +153,7 @@ describe("legacy D3 (real web arm, sync, claim and open)", () => {
   it("opens the heir's vault from a real web sync payload, after a later sync and a password change", async () => {
     const { GET: storageGet } = await import("@/app/api/storage/get/route");
     const owner = privateKeyToAccount(generatePrivateKey());
+    grantLegacyPremium(owner.address);
     const heir = privateKeyToAccount(generatePrivateKey());
 
     // A real web vault, as created in the interface: it carries its stable secretKey.
@@ -242,6 +250,7 @@ describe("legacy D3 (real web arm, sync, claim and open)", () => {
 
   it("refuses to arm a vault without a stable account key, with a clear error", async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
+    grantLegacyPremium(owner.address);
     const heir = privateKeyToAccount(generatePrivateKey());
     const legacyVault = addEntry(createdWithoutSecretKey(), {
       url: "https://old.example.test",

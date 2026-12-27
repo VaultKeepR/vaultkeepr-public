@@ -81,7 +81,7 @@ describe("POST and GET /api/key-join: the phrase flow through the real routes", 
     const request = () =>
       new NextRequest("https://app.test/api/key-join", {
         method: "POST",
-        headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+        headers: { "content-type": "application/json", "cf-ray": "test", "cf-connecting-ip": ip },
         body: "{}"
       });
     for (let i = 0; i < 20; i += 1) {
@@ -103,7 +103,7 @@ describe("POST and GET /api/key-join: the phrase flow through the real routes", 
       const res = await POST(
         new NextRequest("https://app.test/api/key-join", {
           method: "POST",
-          headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.43" },
+          headers: { "content-type": "application/json", "cf-ray": "test", "cf-connecting-ip": "203.0.113.43" },
           body: JSON.stringify({
             id: "f".repeat(64),
             blob: { version: 1, salt: "00", encrypted: { nonce: "00", ciphertext: "00" } }

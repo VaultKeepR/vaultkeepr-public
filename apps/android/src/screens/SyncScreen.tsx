@@ -54,6 +54,7 @@ import { joinSyncPorts } from "../sync/joinSyncPorts";
 import { getStoredSecretKey } from "../storage/secretKeyStorage";
 import { useAutosave } from "../context/AutosaveContext";
 import { useLocale } from "../context/LocaleContext";
+import { openBiometricSettings, resolvePostImportBiometricNotice } from "../lib/postImportBiometric";
 import { C, R, shadows, useThemedStyles } from "../theme";
 import { copyWithAutoClear } from "../lib/secureClipboard";
 import type { DeriveKeyPasswordFn } from "../storage/vaultStorage";
@@ -969,6 +970,19 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
     });
   };
 
+  const announcePostImportBiometric = useCallback(async () => {
+    const notice = await resolvePostImportBiometricNotice(t);
+    if (!notice) return;
+    if (notice.kind === "setup") {
+      Alert.alert(t("postImportReenroll.titleBiometric"), notice.message, [
+        { text: t("postImportReenroll.action"), onPress: () => { void openBiometricSettings(); } },
+        { text: "OK" }
+      ]);
+    } else {
+      Alert.alert(t("common.success"), notice.message);
+    }
+  }, [t]);
+
   const handleOpenEncryptedImport = async () => {
     if (!pendingEncryptedJson) return;
     const pwd = encryptedImportPassword.trim();
@@ -989,8 +1003,9 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
       }
       // A backup file can open with the backup password instead of the vault password. The vault then
       // has to be sealed with the password that really protects it, never with the one typed here.
-      await unlockWithVault(result.vault, result.recoveredPassword ?? pwd, deriveKeyPwdViaWebView);
+      await unlockWithVault(result.vault, result.recoveredPassword ?? pwd, deriveKeyPwdViaWebView, { offerBiometric: true });
       await adoptRecoveryEnvelopeFromImport(pendingEncryptedJson);
+      await announcePostImportBiometric();
       setPendingEncryptedJson(null);
       setEncryptedImportPassword("");
       setViewState("list");
@@ -1018,7 +1033,8 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
       }
       // A backup file can open with the backup password instead of the vault password. The vault then
       // has to be sealed with the password that really protects it, never with the one typed here.
-      await unlockWithVault(result.vault, result.recoveredPassword ?? pwd, deriveKeyPwdViaWebView);
+      await unlockWithVault(result.vault, result.recoveredPassword ?? pwd, deriveKeyPwdViaWebView, { offerBiometric: true });
+      await announcePostImportBiometric();
       setPendingPgpDecryptedContent(null);
       setPgpVaultKeeperPassword("");
       setViewState("list");
@@ -1036,7 +1052,8 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
     }
     setSyncError(null);
     try {
-      await unlockWithVault(pendingImportVault, pwd, deriveKeyPwdViaWebView);
+      await unlockWithVault(pendingImportVault, pwd, deriveKeyPwdViaWebView, { offerBiometric: true });
+      await announcePostImportBiometric();
       setPendingImportVault(null);
       setImportPassword("");
       setViewState("list");

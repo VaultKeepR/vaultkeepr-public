@@ -22,7 +22,7 @@ export async function OPTIONS(request: NextRequest) {
 export async function POST(request: NextRequest) {
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`ipfs-unpin:${ip}`, { max: 30, windowMs: 60_000 });
+  const rl = await checkRateLimit(`ipfs-unpin:${ip}`, { max: 30, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
 
   const headers = corsHeaders(request);

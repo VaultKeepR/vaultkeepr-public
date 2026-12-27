@@ -37,7 +37,7 @@ export default function SettingsAdvancedScreen() {
   const { toggle: toggleTheme, isDark } = useTheme();
   useSecureScreen();
   const navigation = useNavigation();
-  const { vault, setVault, resetApp } = useVault();
+  const { vault, setVault, resetApp, biometricEnabled } = useVault();
   useVaultGuard();
 
   const [importBusy, setImportBusy] = useState(false);
@@ -133,7 +133,11 @@ export default function SettingsAdvancedScreen() {
       if (stats.added > 0) parts.push(`${stats.added} ${t("vaultContext.importAdded")}`);
       if (stats.skipped > 0) parts.push(`${stats.skipped} ${t("vaultContext.importSkipped")}`);
       if (stats.enriched > 0) parts.push(`${stats.enriched} ${t("vaultContext.importEnriched")}`);
-      Alert.alert(t("common.success"), parts.join(", ") || t("vaultContext.entriesImported").replace("{count}", String(imported.entries.length)));
+      const summary = parts.join(", ") || t("vaultContext.entriesImported").replace("{count}", String(imported.entries.length));
+      Alert.alert(
+        t("common.success"),
+        biometricEnabled ? `${summary}\n\n${t("postImportReenroll.staysActiveBiometric")}` : summary
+      );
     } else {
       setVault(imported);
       hapticSuccess();

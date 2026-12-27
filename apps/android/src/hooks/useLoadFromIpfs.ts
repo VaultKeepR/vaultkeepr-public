@@ -20,6 +20,7 @@ import { getStoredSecretKey } from "../storage/secretKeyStorage";
 import type { DeriveKeyFn } from "../sync/ipfsSync";
 import type { DeriveKeyPasswordFn } from "../storage/vaultStorage";
 import { exportCredentialsToAutofill } from "../storage/autofillStorage";
+import { openBiometricSettings, resolvePostImportBiometricNotice } from "../lib/postImportBiometric";
 
 import { logger } from "@vaultkeepr/logger";
 function toErrorMsg(e: unknown): string {
@@ -120,14 +121,29 @@ export function useLoadFromIpfs() {
         const v = await loadFromIpfs(cid, pwd, signature, undefined, deriveKeyViaWebView);
 
         const isLocked = !vault;
+        let biometricNotice: Awaited<ReturnType<typeof resolvePostImportBiometricNotice>> = null;
         if (isLocked) {
-          await unlockWithVault(v, pwd, deriveKeyPwdViaWebView);
+          await unlockWithVault(v, pwd, deriveKeyPwdViaWebView, { offerBiometric: true });
+          biometricNotice = await resolvePostImportBiometricNotice(t);
         } else {
           setVault(v);
         }
         await syncStorage.setStoredLastUpdatedAt(effectiveAddress, remoteUpdatedAt);
         setViewState("list");
-        Alert.alert(t("sync.synced"), t("sync.vaultUpdatedFromIpfs"));
+        if (biometricNotice?.kind === "setup") {
+          Alert.alert(
+            t("postImportReenroll.titleBiometric"),
+            `${t("sync.vaultUpdatedFromIpfs")}\n\n${biometricNotice.message}`,
+            [
+              { text: t("postImportReenroll.action"), onPress: () => { void openBiometricSettings(); } },
+              { text: "OK" }
+            ]
+          );
+        } else if (biometricNotice) {
+          Alert.alert(t("common.success"), `${t("sync.vaultUpdatedFromIpfs")}\n\n${biometricNotice.message}`);
+        } else {
+          Alert.alert(t("sync.synced"), t("sync.vaultUpdatedFromIpfs"));
+        }
 
 
         if (!isLocked) {

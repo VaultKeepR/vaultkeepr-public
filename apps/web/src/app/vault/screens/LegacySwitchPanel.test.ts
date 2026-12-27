@@ -112,6 +112,10 @@ beforeEach(() => {
       },
     }),
   );
+  localStorage.setItem(
+    "vaultKeeperLegacyBeneficiaries",
+    JSON.stringify([{ id: "b1", label: "Alice", email: "a@b.co" }]),
+  );
   globalThis.fetch = (async () =>
     new Response(
       JSON.stringify({
@@ -148,7 +152,7 @@ async function flush(): Promise<void> {
   });
 }
 
-async function mount(locale: "en" | "fr"): Promise<HTMLDivElement> {
+async function mount(locale: "en" | "fr", premium: { isPremium: boolean } = { isPremium: true }): Promise<HTMLDivElement> {
   localStorage.setItem("vk-vault-locale", locale);
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -159,7 +163,7 @@ async function mount(locale: "en" | "fr"): Promise<HTMLDivElement> {
       React.createElement(
         VaultLocaleProvider,
         null,
-        React.createElement(LegacySwitchPanel),
+        React.createElement(LegacySwitchPanel, { premium }),
       ),
     );
     await Promise.resolve();
@@ -201,4 +205,60 @@ describe("LegacySwitchPanel heir link notice", () => {
       expect(added).not.toMatch(/[\u2014\u2013]/);
     });
   }
+});
+
+describe("LegacySwitchPanel Premium restriction", () => {
+  it("shows the Premium paywall to a free account without an active legacy and hides activation", async () => {
+    const view = await mount("en", { isPremium: false });
+    expect(view.querySelector('[data-testid="legacy-premium-required"]')).not.toBeNull();
+    expect(view.textContent).toContain("Digital legacy requires Premium.");
+    expect(view.querySelector('[data-testid="legacy-activate"]')).toBeNull();
+    expect(view.querySelector('[data-testid="legacy-beneficiary-add"]')).toBeNull();
+  });
+
+  it("keeps consultation and revocation for a free account with an active legacy, without allowing changes", async () => {
+    state.active = true;
+    const view = await mount("en", { isPremium: false });
+    expect(view.querySelector('[data-testid="legacy-premium-readonly"]')).not.toBeNull();
+    expect(view.querySelector('[data-testid="legacy-revoke"]')).not.toBeNull();
+    expect(view.querySelector('[data-testid="legacy-heartbeat"]')).toBeNull();
+    expect(view.querySelector('[data-testid="legacy-activate"]')).toBeNull();
+    expect(view.querySelector('[data-testid="legacy-beneficiary-add"]')).toBeNull();
+    expect(view.querySelector('[data-testid="legacy-beneficiary-remove-b1"]')).toBeNull();
+    expect(view.querySelector('[data-testid="legacy-claim-copy-0x2222222222222222222222222222222222222222"]')).not.toBeNull();
+  });
+
+  it("keeps activation controls for a Premium account", async () => {
+    const view = await mount("en", { isPremium: true });
+    expect(view.querySelector('[data-testid="legacy-premium-required"]')).toBeNull();
+    expect(view.querySelector('[data-testid="legacy-activate"]')).not.toBeNull();
+  });
+
+  it("sends a dated owner proof with invitation requests", async () => {
+    const sent: Array<Record<string, any>> = [];
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      if (String(url).includes("/api/legacy/invite")) {
+        sent.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, any>);
+        return new Response(JSON.stringify({ emailSent: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ active: false, configured: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch;
+    const view = await mount("en", { isPremium: true });
+    const button = view.querySelector('[data-testid="legacy-invite-email-b1"]') as HTMLButtonElement | null;
+    expect(button).not.toBeNull();
+    await act(async () => {
+      button!.click();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(sent[0]?.walletAddress).toBe(OWNER);
+    expect(sent[0]?.ownerAddress).toBe(OWNER);
+    expect(sent[0]?.signature).toBe("0xsignature");
+    expect(sent[0]?.message).toContain(`:${OWNER}:legacy-invite:`);
+  });
 });

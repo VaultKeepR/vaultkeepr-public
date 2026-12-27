@@ -16,7 +16,10 @@ vi.mock("viem", async (importOriginal) => {
 vi.mock("@/lib/s3Storage", () => ({
   uploadCloudFragment: vi.fn(async () => "bafyCloudFragment"),
   deleteCloudFragments: vi.fn(async () => {}),
-  isS3Cid: vi.fn(() => true)
+  isS3Cid: vi.fn(() => true),
+  computeContentId: vi.fn(() => "s3_test"),
+  cloudFragmentKey: vi.fn((wallet: string, cid: string) => `cloud/${wallet.toLowerCase()}/${cid}`),
+  getWalletCloudUsage: vi.fn(async () => ({ totalBytes: 0, sizes: new Map<string, number>() }))
 }));
 
 const owner = privateKeyToAccount(generatePrivateKey());
@@ -63,6 +66,18 @@ describe("POST /api/cloud/upload: dated owner proof", () => {
     const p = await proof("cloud-upload", Date.now(), stranger);
     const res = await upload({ walletAddress: owner.address, encryptedPayload: "AAAA", ...p });
     expect(res.status).toBe(403);
+  });
+
+  it("refuses an upload that would exceed the free cloud quota", async () => {
+    const s3 = await import("@/lib/s3Storage");
+    vi.mocked(s3.getWalletCloudUsage).mockResolvedValueOnce({
+      totalBytes: 10 * 1024 * 1024,
+      sizes: new Map<string, number>()
+    });
+    const p = await proof("cloud-upload", Date.now());
+    const res = await upload({ walletAddress: owner.address, encryptedPayload: "AAAA", ...p });
+    expect(res.status).toBe(413);
+    expect((await res.json()).code).toBe("cloud_quota_exceeded");
   });
 
   it("still accepts the legacy exact message during the transition", async () => {

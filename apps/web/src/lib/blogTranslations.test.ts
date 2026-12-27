@@ -17,6 +17,15 @@ const FORBIDDEN_SLUGS = [
   "no-email-password-manager-2026",
   "best-self-hosted-password-managers",
   "best-password-manager-without-email",
+  // Retired by the 2026-12-27 article merges (301 table in blogRedirects.json).
+  "zero-knowledge-password-manager",
+  "zero-knowledge-architecture",
+  "password-managers-that-don-t-require-an-account-your-2026-guide",
+  "ipfs-for-password-security",
+  "ipfs-pour-la-securite-des-mots-de-passe",
+  "seed-phrase-storage-security",
+  "shamir-secret-sharing-password-manager",
+  "digital-inheritance-web3",
   // Declarable only after the EN side is extended past 364 words (§3 groupe C).
   "bitwarden-vs-vaultwarden-comparatif",
   "bitwarden-vs-vaultwarden",
@@ -51,10 +60,9 @@ describe("BLOG_TRANSLATION_PAIRS", () => {
         "passwordless-password-manager-guide"
       ],
       ["guide-migration-lastpass", "how-to-migrate-from-lastpass"],
-      ["heritage-numerique-web3", "digital-inheritance-web3"],
       [
-        "ipfs-pour-la-securite-des-mots-de-passe",
-        "ipfs-for-password-security"
+        "heritage-numerique-web3",
+        "digital-inheritance-password-manager"
       ],
       ["pourquoi-vaultkeepr", "why-were-building-vaultkeepr"],
       ["sauvegarde-nfc-chiffree", "nfc-encrypted-backup"],

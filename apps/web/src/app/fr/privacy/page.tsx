@@ -117,9 +117,11 @@ export default function PrivacyFrPage() {
               </li>
               <li>
                 <strong>Héritage numérique :</strong> si vous configurez le transfert, nous conservons l&apos;état du
-                minuteur d&apos;inactivité, le délai de grâce et les adresses publiques des bénéficiaires autorisés à
-                réclamer les fragments chiffrés. Les fragments sont chiffrés localement (ECDH / ECIES avec la clé
-                publique du bénéficiaire) avant d&apos;être envoyés sur IPFS : aucun secret en clair n&apos;est stocké.
+                minuteur d&apos;inactivité, le délai de grâce et les désignations de bénéficiaires (une adresse e-mail ou
+                un identifiant de compte) que vous fournissez. Une enveloppe chiffrée est préparée pour chaque
+                bénéficiaire et stockée hors de la blockchain ; le contrat garde une référence et les délais.
+                L&apos;enveloppe est chiffrée localement (ECDH / ECIES avec la clé publique du bénéficiaire) avant
+                d&apos;être stockée : aucun secret en clair n&apos;est stocké.
               </li>
               <li>
                 <strong>Alias e-mail :</strong> si vous créez des alias de redirection, nous stockons l&apos;adresse de

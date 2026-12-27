@@ -4,6 +4,16 @@ import { mkdtempSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 
+vi.mock("@/lib/legacyOwnerProof", async () => {
+  const { isAddress } = await import("viem");
+  return {
+    authorizeLegacyOwnerAction: async ({ ownerAddress }: { ownerAddress: string }) => {
+      if (!isAddress(ownerAddress)) return { ok: false, status: 400, error: "Invalid owner address" };
+      return { ok: true, owner: ownerAddress.toLowerCase(), signer: ownerAddress.toLowerCase() };
+    }
+  };
+});
+
 const chain = vi.hoisted(() => ({ fail: false, result: null as unknown }));
 
 vi.mock("viem", async (importOriginal) => {

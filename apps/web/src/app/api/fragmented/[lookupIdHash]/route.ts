@@ -19,7 +19,7 @@ _request: NextRequest,
 {
 
   const ip = getClientIp(_request.headers);
-  const rl = checkRateLimit(`fragmented-get:${ip}`, { max: 30, windowMs: 60_000 });
+  const rl = await checkRateLimit(`fragmented-get:${ip}`, { max: 30, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
   const { lookupIdHash } = await params;
   const hash = (lookupIdHash || "").trim();

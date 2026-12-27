@@ -54,7 +54,7 @@ How does your phone know the CID of the vault your laptop just uploaded?
 Traditional Web3 apps require you to connect a third-party signer, sign a transaction, and pay gas fees to update data on the blockchain. VaultKeepR avoids that for daily sync: the encrypted vault lives on IPFS, and your device authenticates the pointer lookup with a signature from its locally derived key:
 
 - **Signed pointer lookup**: your device signs a message with the key derived from your master password or secret key, and the sync service returns the current CID for your account address only after verifying that signature.
-- **No transaction per edit**: sync does not require an on-chain transaction or a token. The ERC-4337 account address is your identifier; the on-chain account is used only for digital inheritance, which is still in development.
+- **No transaction per edit**: sync does not require an on-chain transaction or a token. The ERC-4337 account address is your identifier; the on-chain account is used only for digital inheritance, which is available with Premium.
 - **Client-side merge**: Automerge CRDTs merge concurrent edits locally before republishing the encrypted vault.
 - **Privacy**: the sync service stores the encrypted pointer and ciphertext metadata, never plaintext passwords.
 

@@ -1,17 +1,27 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Pending offer to enable device biometric unlock after a password-only vault creation.
+// Pending offer to enable device biometric unlock after a password-only vault creation or import.
 const OFFER_KEY = "vaultKeeperBiometricOfferPending";
 
-export function markBiometricOfferPending(): void {
-  void AsyncStorage.setItem(OFFER_KEY, "1").catch(() => {});
+export type BiometricOfferKind = "create" | "import";
+
+export function markBiometricOfferPending(kind: BiometricOfferKind = "create"): void {
+  void AsyncStorage.setItem(OFFER_KEY, kind === "import" ? "import" : "1").catch(() => {});
 }
 
 export async function hasPendingBiometricOffer(): Promise<boolean> {
   try {
-    return (await AsyncStorage.getItem(OFFER_KEY)) === "1";
+    return (await AsyncStorage.getItem(OFFER_KEY)) !== null;
   } catch {
     return false;
+  }
+}
+
+export async function getPendingBiometricOfferKind(): Promise<BiometricOfferKind> {
+  try {
+    return (await AsyncStorage.getItem(OFFER_KEY)) === "import" ? "import" : "create";
+  } catch {
+    return "create";
   }
 }
 

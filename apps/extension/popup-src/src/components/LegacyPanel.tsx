@@ -29,6 +29,17 @@ import { getCachedPassword } from "../lib/getCachedPassword";
 import { logger } from "@vaultkeepr/logger";
 type LegacyView = "overview" | "setup";
 
+function legacyInviteErrorKey(status: number, serverError: string): string {
+  const message = serverError.toLowerCase();
+  if (status === 403 && /premium|paiement|payment/.test(message)) {
+    return "legacy.inviteErrorPremium";
+  }
+  if (status === 403 && /preuve|proof/.test(message)) {
+    return "legacy.inviteErrorProof";
+  }
+  return "legacy.inviteErrorGeneric";
+}
+
 interface BeneficiaryEntry {
   label: string;
   email?: string;
@@ -43,6 +54,19 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
 
   const getApiOrigin = () =>
   (window as unknown as {VAULT_APP_URL?: string;}).VAULT_APP_URL || "https://app.vaultkeepr.xyz";
+
+  const resolveOwnerAddress = async (): Promise<string> => {
+    try {
+      const res: any = await new Promise((resolve) =>
+      chrome.runtime.sendMessage({ type: "GET_SA_ADDRESS" }, resolve));
+      if (res?.address) return res.address as string;
+    } catch {}
+    try {
+      const stored: any = await chrome.storage.local.get("vaultKeeperSAAddress");
+      if (stored?.vaultKeeperSAAddress) return stored.vaultKeeperSAAddress as string;
+    } catch {}
+    return address || "";
+  };
 
   const [view, setView] = useState<LegacyView>("overview");
   const [isActive, setIsActive] = useState(false);
@@ -73,25 +97,28 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
   }, []);
 
 
+  const requestOwnerProof = useCallback((signer: string, action: string): Promise<{ signature: string; message: string } | null> =>
+    new Promise((resolve) => {
+      chrome.runtime.sendMessage({ type: "OWNER_PROOF", action, address: signer }, (res: any) => {
+        resolve(res?.ok && res.signature && res.message ? { signature: res.signature, message: res.message } : null);
+      });
+    }), []);
+
   const getAuthOptions = useCallback(async (ownerAddr: string): Promise<BeneSyncAuthOptions | undefined> => {
     // Each request asks the background for its own proof: the key stays there, and no delegation is sent.
     return {
-      proofFor: (action) =>
-        new Promise((resolve) => {
-          chrome.runtime.sendMessage({ type: "OWNER_PROOF", action, address: ownerAddr }, (res: any) => {
-            resolve(res?.ok && res.signature && res.message ? { signature: res.signature, message: res.message } : null);
-          });
-        })
+      proofFor: (action) => requestOwnerProof(ownerAddr, action)
     };
-  }, []);
+  }, [requestOwnerProof]);
 
 
   const syncBeneficiaries = useCallback(async (list: BeneficiaryEntry[], ownerAddr: string) => {
+    if (!isPremium) return;
     const pw = await getMasterPassword();
     if (!pw || !ownerAddr || list.length === 0) return;
     const auth = await getAuthOptions(ownerAddr);
     syncBeneficiariesToIpfs(ownerAddr, pw, list, auth).catch(() => {});
-  }, [getMasterPassword, getAuthOptions]);
+  }, [getMasterPassword, getAuthOptions, isPremium]);
 
   const statusColor = statusLevel === "green" ? "#34d399" : statusLevel === "yellow" ? "#fbbf24" : "#ef4444";
 
@@ -114,9 +141,9 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
   const syncedOnce = useRef(false);
   useEffect(() => {
     if (!syncedOnce.current) {syncedOnce.current = true;return;}
-    if (!address) return;
+    if (!address || !isPremium) return;
     syncBeneficiaries(beneficiaries, address);
-  }, [beneficiaries, address, syncBeneficiaries]);
+  }, [beneficiaries, address, isPremium, syncBeneficiaries]);
 
   const checkStatus = useCallback(async () => {
     if (!address) {setLoading(false);return;}
@@ -234,17 +261,33 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
     if (email && address) {
       setSendingInvite(true);
       try {
-        await fetch(`${getApiOrigin()}/api/legacy/invite`, {
+        const ownerAddress = await resolveOwnerAddress();
+        const proof = await requestOwnerProof(address, "legacy-invite");
+        const res = await fetch(`${getApiOrigin()}/api/legacy/invite`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            ownerAddress: address,
+            ownerAddress,
+            walletAddress: address,
+            signature: proof?.signature,
+            message: proof?.message,
             beneficiary: { email, label },
             locale: document.documentElement.lang || "fr"
           })
         });
+        if (!res.ok) {
+          const data: { error?: unknown } = await res.json().catch(() => ({}));
+          const serverError = typeof data?.error === "string" ? data.error : "";
+          toast.error(t(legacyInviteErrorKey(res.status, serverError)));
+          setSendingInvite(false);
+          return;
+        }
         toast.success(t("legacy.inviteSent"));
-      } catch {}
+      } catch {
+        toast.error(t("legacy.inviteErrorGeneric"));
+        setSendingInvite(false);
+        return;
+      }
       setSendingInvite(false);
     }
 
@@ -358,7 +401,7 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
   }
 
 
-  if (!isPremium) {
+  if (!isPremium && !isActive) {
     return (
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="legacy-panel">
         <header className="settings-header">
@@ -418,6 +461,16 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
                 {t("legacy.description")}
               </p>
             </div>
+
+            {!isPremium && isActive ?
+          <div style={{
+            background: "rgba(168,85,247,0.10)",
+            borderRadius: 12, border: "1px solid rgba(168,85,247,0.3)",
+            padding: "12px 14px", fontSize: 12, color: "var(--vk-text-muted)", lineHeight: 1.5
+          }}>
+                {t("legacy.premiumExistingReadOnly")}
+              </div> :
+          null}
 
             {isActive ?
           <>
@@ -494,7 +547,8 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
 
                 {}
                 {}
-                <button
+                {isPremium &&
+            <button
               type="button"
               onClick={sendingHeartbeat ? undefined : handleSendHeartbeat}
               disabled={sendingHeartbeat}
@@ -508,6 +562,7 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
                   <span style={actionLabelStyle}>{t("legacy.sendHeartbeat")}</span>
                   <ArrowRight size={16} stroke="var(--vk-text-muted)" style={{ marginLeft: "auto" }} />
                 </button>
+            }
 
                 {}
                 <button type="button" onClick={() => setView("setup")} style={actionBtnStyle}>
@@ -661,6 +716,8 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
           }
 
             {}
+            {isPremium &&
+        <>
             <SectionTitle>{t("legacy.delay")}</SectionTitle>
             <div style={{
             background: "var(--vk-surface)", borderRadius: 14,
@@ -714,6 +771,8 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
               {activating ? <span className="spinner" /> : <Shield size={18} />}
               {activating ? "..." : t("legacy.activate")}
             </button>
+        </>
+            }
           </div>
         }
       </div>

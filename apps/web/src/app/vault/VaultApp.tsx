@@ -6,7 +6,14 @@ import { isPremiumUntilValid, type PremiumTier } from "@vaultkeepr/premium";
 import { fetchWalletPremiumStatus } from "./premiumStatus";
 import { useVault } from "@/lib/vault-web/useVault";
 import { createIndexedDbVaultStore } from "@/lib/vault-web/storeIndexedDb";
-import { shouldShowPostImportNotice } from "@/lib/vault-web/postImportNotice";
+import {
+  POST_IMPORT_OFFER_EVENT,
+  shouldShowPostImportOffer,
+  resolvePostImportNoticeVariant,
+  type PostImportOfferBodyKey,
+  type PostImportNoticeVariant
+} from "@/lib/vault-web/postImportNotice";
+import type { VaultMessageKey } from "./i18n";
 import type { VaultStatus } from "@/lib/vault-web/state";
 import { clearGenHistory } from "@/lib/vault-web/genHistory";
 import { FirstRunScreen } from "./screens/FirstRunScreen";
@@ -23,7 +30,7 @@ import { buildCommands } from "./screens/paletteHelpers";
 import { AliasPanel, type PremiumView } from "./screens/AliasPanel";
 import { VaultShell } from "./shell/VaultShell";
 import type { PanelId } from "./shell/nav";
-import { useVaultLocale, type VaultMessageKey } from "./i18n";
+import { useVaultLocale } from "./i18n";
 import type { Vault } from "@vaultkeepr/core";
 import { logger } from "@vaultkeepr/logger";
 
@@ -135,9 +142,13 @@ function ShareScreen() {
   );
 }
 
-function SettingsScreen({ onOpenVault, onOpenPair }: { onOpenVault?: () => void; onOpenPair?: () => void }) {
+function SettingsScreen({ onOpenVault, onOpenPair, premium }: {
+  onOpenVault?: () => void;
+  onOpenPair?: () => void;
+  premium: PremiumView | null;
+}) {
   const { settings, update } = useSettings();
-  return <SettingsPanel settings={settings} update={update} onOpenVault={onOpenVault} onOpenPair={onOpenPair} />;
+  return <SettingsPanel settings={settings} update={update} onOpenVault={onOpenVault} onOpenPair={onOpenPair} premium={premium} />;
 }
 
 const tierLabels: Record<PremiumTier, string> = {
@@ -204,7 +215,7 @@ function PanelContent({
         ) : panel === "alias" ? (
           <AliasScreen premium={premium} />
         ) : (
-          <SettingsScreen onOpenVault={onOpenVault} onOpenPair={onOpenPair} />
+          <SettingsScreen onOpenVault={onOpenVault} onOpenPair={onOpenPair} premium={premium} />
         );
       return (
         <div className="mx-auto w-full max-w-3xl p-4 md:p-6">
@@ -338,7 +349,10 @@ function VaultUnlocked() {
 
 export function VaultApp() {
   const { state, unlockWithPassword, unlockWithPrf, startPairing, cancelPairing } = useVault();
-  const [postImportBody, setPostImportBody] = useState<VaultMessageKey | null>(null);
+  const [postImportModal, setPostImportModal] = useState<{
+    variant: PostImportNoticeVariant;
+    bodyKey?: VaultMessageKey;
+  } | null>(null);
   const prevStatusRef = useRef<VaultStatus>(state.status);
 
   useEffect(() => {
@@ -351,17 +365,34 @@ export function VaultApp() {
     const fromPairing = prevStatusRef.current === "pairing";
     const createdLocally = prevStatusRef.current === "no-vault";
     if ((fromPairing || createdLocally) && state.status === "unlocked") {
+      const entryKind = state.entryKind;
+      if (entryKind === "created" || entryKind === "pair-import" || entryKind === "join-code") {
+        void createIndexedDbVaultStore()
+          .get()
+          .then((blob) => {
+            if (!shouldShowPostImportOffer(blob, true)) return;
+            const variant = resolvePostImportNoticeVariant(entryKind, blob);
+            if (variant) setPostImportModal({ variant });
+          })
+          .catch((e) => { logger.warn("[web] post-import notice read failed:", (e as Error)?.message); return undefined; });
+      }
+    }
+    prevStatusRef.current = state.status;
+  }, [state.status, state.entryKind]);
+
+  useEffect(() => {
+    const onOfferRequested = (event: Event) => {
+      const bodyKey = ((event as CustomEvent<{ bodyKey?: PostImportOfferBodyKey }>).detail?.bodyKey) ?? "postImportNoticeCreated";
       void createIndexedDbVaultStore()
         .get()
         .then((blob) => {
-          if (shouldShowPostImportNotice(blob, true)) {
-            setPostImportBody(fromPairing ? "postImportNoticeAdopted" : "postImportNoticeCreated");
-          }
+          if (shouldShowPostImportOffer(blob, true)) setPostImportModal({ variant: "create", bodyKey });
         })
-        .catch((e) => { logger.warn("[web] post-import notice read failed:", (e as Error)?.message); return undefined; });
-    }
-    prevStatusRef.current = state.status;
-  }, [state.status]);
+        .catch((e) => { logger.warn("[web] post-import offer read failed:", (e as Error)?.message); return undefined; });
+    };
+    window.addEventListener(POST_IMPORT_OFFER_EVENT, onOfferRequested);
+    return () => window.removeEventListener(POST_IMPORT_OFFER_EVENT, onOfferRequested);
+  }, []);
 
   return (
     <ToastProvider>
@@ -379,8 +410,12 @@ export function VaultApp() {
             return <VaultUnlocked />;
         }
       })()}
-      {postImportBody ? (
-        <PostImportNoticeModal bodyKey={postImportBody} onClose={() => setPostImportBody(null)} />
+      {postImportModal ? (
+        <PostImportNoticeModal
+          variant={postImportModal.variant}
+          bodyKey={postImportModal.bodyKey}
+          onClose={() => setPostImportModal(null)}
+        />
       ) : null}
     </ToastProvider>
   );

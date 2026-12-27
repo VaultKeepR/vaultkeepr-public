@@ -7,7 +7,7 @@ import {
   Download, Shield, Globe, User, Cloud,
   RefreshCw, Trash2, Timer, ClipboardCopy, Languages, Mail,
   AlertTriangle, Copy, Fingerprint, KeyRound, Settings, QrCode,
-  X, ShieldCheck, Loader2 } from
+  } from
 "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useVault } from "../context/VaultContext";
@@ -19,6 +19,8 @@ import { MIN_BACKUP_PASSWORD_LENGTH } from "@vaultkeepr/core";
 import { useLocale } from "../context/LocaleContext";
 import { useTheme } from "../context/ThemeContext";
 import { useDemoMode } from "../context/DemoContext";
+import { markPostSyncPending } from "./PostSyncPrfPrompt";
+import { evaluatePairPrfCoverageFromStorage } from "../lib/pairPrfCoverage";
 
 import { AliasPanel } from "./AliasPanel";
 import { FragmentedSetupPanel } from "./FragmentedSetupPanel";
@@ -38,10 +40,8 @@ import { PairSendQrCode } from "./PairSendQrCode";
 import { LegacyPanel } from "./LegacyPanel";
 import { PqSelfTestPanel } from "./PqSelfTestPanel";
 import { PqMigrationPanel } from "./PqMigrationPanel";
-import { enrollPrfPasskey } from "../lib/enrollPrf";
 import { buildPrfCreateOptions, buildPrfDiagnosticLine, buildPrfGetOptions, buildPrfSalt, getCanonicalExtensionRpId, toCredentialDescriptor } from "../lib/prfWebauthn";
 import { classifyPrfCredential, credentialHealthLabelKey, type PrfCredentialLike } from "../lib/prfPasskeyState";
-import { evaluatePairPrfCoverageFromStorage } from "../lib/pairPrfCoverage";
 
 declare const __DEV__: boolean | undefined;
 
@@ -51,15 +51,10 @@ type UnlockDelegationUi =
 {status: "otherWallet";expiresAtMs: number;} |
 {status: "active";expiresAtMs: number;};
 
-function pairPrfNoticeText(kind: "covered" | "reEnroll", t: (k: string) => string, locale: string): string {
-  const key = kind === "covered" ? "pairImportPrf.covered" : "pairImportPrf.reEnroll";
-  const v = t(key);
-  if (v && v !== key) return v;
-  if (kind === "covered") {
-    return locale === "fr" ? "Empreinte active pour ce coffre" : "Fingerprint unlock active for this vault";
-  }
-  return locale === "fr" ? "Ré-activez votre empreinte pour ce coffre" : "Re-enable your fingerprint for this vault";
+function pairPrfCoveredText(t: (k: string) => string): string {
+  return t("postImportReenroll.staysActivePasskey");
 }
+
 
 const SESSION_OPTIONS = [
 { value: "close", labelKey: "settings.sessionDurationClose" },
@@ -115,9 +110,6 @@ export function SettingsView() {
   const [backupPwd, setBackupPwd] = useState("");
   const [backupPwdConfirm, setBackupPwdConfirm] = useState("");
   const [backupBusy, setBackupBusy] = useState(false);
-  const [pairPrfNotice, setPairPrfNotice] = useState<{ covered: boolean } | null>(null);
-  const [pairPrfEnrollBusy, setPairPrfEnrollBusy] = useState(false);
-  const [pairPrfEnrollError, setPairPrfEnrollError] = useState("");
 
 
   useEffect(() => {
@@ -386,30 +378,6 @@ export function SettingsView() {
     if (file) importVaultFile(file);
   };
 
-  const handlePairPrfEnroll = async () => {
-    setPairPrfEnrollBusy(true);
-    setPairPrfEnrollError("");
-    try {
-      const res = await enrollPrfPasskey();
-      if (res.ok) {
-        setPairPrfNotice({ covered: true });
-      } else {
-        setPairPrfEnrollError(res.error || t("passkey.enrollmentFailed"));
-      }
-    } catch (e) {
-      const err = e as Error;
-      setPairPrfEnrollError(err?.message || t("passkey.enrollmentFailed"));
-    } finally {
-      setPairPrfEnrollBusy(false);
-    }
-  };
-
-  const dismissPairPrfNotice = () => {
-    setPairPrfNotice(null);
-    setPairPrfEnrollError("");
-    setSettingsOpen(false);
-  };
-
   const handleActivatePremium = async () => {
     setPremiumKeyError("");
     const result = await activateKey(premiumKeyInput);
@@ -478,59 +446,6 @@ export function SettingsView() {
       </header>
 
       {}
-      {pairPrfNotice &&
-      <div
-        role="status"
-        aria-live="polite"
-        data-testid="pair-prf-notice"
-        style={{
-          margin: "10px 16px 0",
-          padding: "10px 12px",
-          borderRadius: 12,
-          display: "flex",
-          alignItems: "flex-start",
-          gap: 10,
-          background: pairPrfNotice.covered ? "rgba(16,185,129,0.1)" : "rgba(245,158,11,0.12)",
-          border: `1px solid ${pairPrfNotice.covered ? "rgba(16,185,129,0.3)" : "rgba(245,158,11,0.35)"}`
-        }}>
-        
-        {pairPrfNotice.covered ?
-        <ShieldCheck size={16} style={{ color: "#34d399", flexShrink: 0, marginTop: 1 }} /> :
-        <Fingerprint size={16} style={{ color: "#f59e0b", flexShrink: 0, marginTop: 1 }} />}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: "var(--vk-text, #fff)" }}>
-            {pairPrfNoticeText(pairPrfNotice.covered ? "covered" : "reEnroll", t, locale)}
-          </div>
-          {!pairPrfNotice.covered &&
-          <>
-            {pairPrfEnrollError &&
-            <div style={{ fontSize: 11, color: "#ef4444", marginTop: 4 }}>{pairPrfEnrollError}</div>}
-            <button
-            type="button"
-            className="settings-btn settings-btn-secondary"
-            onClick={handlePairPrfEnroll}
-            disabled={pairPrfEnrollBusy}
-            style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6 }}>
-              
-              {pairPrfEnrollBusy ?
-              <Loader2 size={13} style={{ animation: "spin 2s linear infinite" }} /> :
-              <Fingerprint size={13} />}
-              {t("postSyncPrf.enable")}
-            </button>
-          </>}
-        </div>
-        <button
-        type="button"
-        className="btn-icon"
-        onClick={dismissPairPrfNotice}
-        title={t("common.close")}
-        aria-label={t("common.close")}
-        style={{ flexShrink: 0 }}>
-          
-          <X size={14} />
-        </button>
-      </div>}
-
       {}
       <div className="settings-v2-scroll">
 
@@ -1975,28 +1890,25 @@ export function SettingsView() {
               }
 
               toast.success(t("pair.success") || "Vault importe avec succes !");
-
               if (payload.masterPassword) {
+                let covered = false;
                 try {
                   const coverage = await evaluatePairPrfCoverageFromStorage({
                     authType: payload.authType,
                     masterPassword: payload.masterPassword
                   });
-                  if (coverage.covered) {
-                    toast.info(pairPrfNoticeText("covered", t, locale));
-                    setSettingsOpen(false);
-                  } else {
-                    setPairPrfEnrollError("");
-                    setPairPrfNotice({ covered: false });
-                  }
+                  covered = coverage.covered;
                 } catch (covErr) {
                   console.warn("[PairQR] PRF coverage check failed:", covErr);
-                  setPairPrfEnrollError("");
-                  setPairPrfNotice({ covered: false });
                 }
-              } else {
-                setSettingsOpen(false);
+                if (covered) {
+                  toast.info(pairPrfCoveredText(t));
+                  setSettingsOpen(false);
+                  return;
+                }
               }
+              await markPostSyncPending("reenroll");
+              setSettingsOpen(false);
             } catch (e: any) {
               console.error("[PairQR] Import error:", e);
               toast.error(e?.message || "Import failed");
