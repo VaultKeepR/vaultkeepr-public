@@ -216,7 +216,13 @@ export default async function SecurityPage() {
               </div>
               <div>
                 <dt className="font-medium text-vk-text">Where should I send sensitive reports?</dt>
-                <dd className="mt-1">To the disclosure email listed above, not to public GitHub issues. If you cannot use email, use the contact channel referenced in the Privacy Policy.</dd>
+                <dd className="mt-1">
+                  Email{" "}
+                  <a href={`mailto:${securityEmail ?? "security@vaultkeepr.xyz"}`} className="text-vk-accent hover:underline">
+                    {securityEmail ?? "security@vaultkeepr.xyz"}
+                  </a>
+                  , not public GitHub issues.
+                </dd>
               </div>
             </dl>
           </section>

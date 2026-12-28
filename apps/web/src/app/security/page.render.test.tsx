@@ -33,6 +33,8 @@ describe("security pages: vulnerability report intake", () => {
     expect(html).toContain("C3B9 0A94 7B7E F1BF BEF5 6BD9 E4A2 D06E 0A66 29B7");
     expect(html).toContain("Last updated: December 2026");
     expect(html).not.toContain("contact channels described in our");
+    expect(html).not.toContain("If you cannot use email");
+    expect(html).not.toContain("contact channel referenced in the Privacy Policy");
   });
 
   it("renders the explicit email intake and mailto link on the French page", async () => {
