@@ -38,7 +38,7 @@ export default async function SecurityPage() {
     <LegalPageShell
       label="Security"
       title="Security"
-      updated="Last updated: May 2026"
+      updated="Last updated: December 2026"
       headExtra={<LegalLanguageSwitch enPath="/security" frPath="/fr/security" current="en" />}
       pageFooter={
         <p className="mt-12 pt-6 border-t border-vk-border text-sm text-vk-muted">
@@ -74,23 +74,13 @@ export default async function SecurityPage() {
               Please <strong>do not</strong> open a public issue for undisclosed security vulnerabilities. We treat
               reports in good faith seriously.
             </p>
-            {securityEmail ?
             <p>
-                Contact:{" "}
-                <a href={`mailto:${securityEmail}?subject=${encodeURIComponent(`Security report | ${APP_NAME}`)}`}>
-                  {securityEmail}
-                </a>
-                .
-              </p> :
-
-            <p>
-                Use the contact channels described in our{" "}
-                <Link href="/privacy" className="text-vk-accent hover:underline">
-                  Privacy Policy
-                </Link>{" "}
-                (section Contact) or the website operator for this deployment.
-              </p>
-            }
+              Send vulnerability reports by email to{" "}
+              <a href={`mailto:${securityEmail ?? "security@vaultkeepr.xyz"}?subject=${encodeURIComponent(`Security report | ${APP_NAME}`)}`}>
+                {securityEmail ?? "security@vaultkeepr.xyz"}
+              </a>
+              .
+            </p>
             <p>
               To encrypt your report, use our public PGP key for <code>{securityEmail ?? "security@vaultkeepr.xyz"}</code>{" "}
               (fingerprint <code className="break-all">C3B9 0A94 7B7E F1BF BEF5 6BD9 E4A2 D06E 0A66 29B7</code>):{" "}
@@ -226,7 +216,13 @@ export default async function SecurityPage() {
               </div>
               <div>
                 <dt className="font-medium text-vk-text">Where should I send sensitive reports?</dt>
-                <dd className="mt-1">To the disclosure email listed above, not to public GitHub issues. If you cannot use email, use the contact channel referenced in the Privacy Policy.</dd>
+                <dd className="mt-1">
+                  Email{" "}
+                  <a href={`mailto:${securityEmail ?? "security@vaultkeepr.xyz"}`} className="text-vk-accent hover:underline">
+                    {securityEmail ?? "security@vaultkeepr.xyz"}
+                  </a>
+                  , not public GitHub issues.
+                </dd>
               </div>
             </dl>
           </section>

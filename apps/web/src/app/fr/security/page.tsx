@@ -39,7 +39,7 @@ export default async function SecurityFrPage() {
       label="Sécurité"
       title="Sécurité"
       lang="fr"
-      updated="Dernière mise à jour : août 2026"
+      updated="Dernière mise à jour : décembre 2026"
       tocLabel="Sur cette page"
       headExtra={
         <div className="flex items-center gap-4">
@@ -78,23 +78,13 @@ export default async function SecurityFrPage() {
               Merci de <strong>ne pas</strong> ouvrir un ticket public pour une vulnérabilité non divulguée. Les signalements
               de bonne foi sont pris au sérieux.
             </p>
-            {securityEmail ? (
-              <p>
-                Contact :{" "}
-                <a href={`mailto:${securityEmail}?subject=${encodeURIComponent(`Rapport sécurité | ${APP_NAME}`)}`}>
-                  {securityEmail}
-                </a>
-                .
-              </p>
-            ) : (
-              <p>
-                Utilisez les canaux indiqués dans notre{" "}
-                <Link href="/fr/privacy" className="text-vk-accent hover:underline">
-                  politique de confidentialité
-                </Link>{" "}
-                (section Contact) ou l&apos;exploitant du site pour cette instance.
-              </p>
-            )}
+            <p>
+              Envoyez vos signalements de vulnérabilité par e-mail à{" "}
+              <a href={`mailto:${securityEmail ?? "security@vaultkeepr.xyz"}?subject=${encodeURIComponent(`Rapport sécurité | ${APP_NAME}`)}`}>
+                {securityEmail ?? "security@vaultkeepr.xyz"}
+              </a>
+              .
+            </p>
             <p>
               Pour chiffrer votre rapport, utilisez notre clé PGP publique pour{" "}
               <code>{securityEmail ?? "security@vaultkeepr.xyz"}</code>{" "}
