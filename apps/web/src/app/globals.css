@@ -1465,9 +1465,12 @@ html {
 .vk-prose ol li,
 .vk-post-body ol li {
   counter-increment: vk-step;
-  display: grid;
-  grid-template-columns: 34px 1fr;
-  gap: 14px;
+  /* Keep the list text in normal inline flow. A grid here turns every inline
+     child (strong, a, code, text run) into a separate grid cell, which wraps
+     tight list items one word per line. */
+  position: relative;
+  padding-left: 48px;
+  min-height: 32px;
   color: var(--vk-text-muted);
   font-size: 15.5px;
   line-height: 1.7;
@@ -1475,6 +1478,9 @@ html {
 .vk-prose ol li::before,
 .vk-post-body ol li::before {
   content: counter(vk-step);
+  position: absolute;
+  left: 0;
+  top: 2px;
   font-family: var(--vk-mono);
   font-size: 12.5px;
   font-weight: 500;
@@ -1488,7 +1494,6 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 2px;
 }
 .vk-prose ol li > p,
 .vk-post-body ol li > p {
