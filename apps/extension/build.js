@@ -75,11 +75,8 @@ function safeJoin(baseDir, name) {
 
     const alias = {};
     try {
-      const cryptoPath = require.resolve("crypto-browserify");
       const streamPath = require.resolve("stream-browserify");
-      alias["crypto"] = cryptoPath;
       alias["stream"] = streamPath;
-      alias["node:crypto"] = cryptoPath;
       alias["node:stream"] = streamPath;
     } catch (_) {}
     try {
