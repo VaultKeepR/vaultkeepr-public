@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { APP_NAME, APP_SLOGAN } from "@/lib/branding";
 import { isComingSoonEnabled } from "@/lib/comingSoon";
+import { fetchScorecardSnapshot } from "@/lib/scorecard";
 import { LandingFullPage } from "@/components/landing/LandingFullPage";
 import { ComingSoonPage } from "@/components/landing/ComingSoonPage";
 
@@ -35,5 +36,6 @@ export default async function LandingRoute() {
   if (isComingSoonEnabled()) {
     return <ComingSoonPage />;
   }
-  return <LandingFullPage />;
+  const scorecard = await fetchScorecardSnapshot();
+  return <LandingFullPage scorecard={scorecard} />;
 }

@@ -4,6 +4,7 @@ import { APP_NAME, APP_SLOGAN } from "@/lib/branding";
 import { getSiteKindFromHost, getAppOrigin } from "@/lib/siteHost";
 import { getSiteOrigin } from "@/lib/siteUrl";
 import { isComingSoonEnabled } from "@/lib/comingSoon";
+import { fetchScorecardSnapshot } from "@/lib/scorecard";
 import { HomeClient } from "./HomeClient";
 
 const marketingTitle =
@@ -70,8 +71,7 @@ export default async function Home() {
   const siteKind = getSiteKindFromHost(host);
   const vaultAppOrigin = getAppOrigin();
   const comingSoon = isComingSoonEnabled();
-
-
+  const scorecard = comingSoon ? null : await fetchScorecardSnapshot();
 
   const finalAppOrigin = siteKind === "combined" ? "" : vaultAppOrigin;
   const nonce = h.get("x-nonce") ?? undefined;
@@ -85,6 +85,7 @@ export default async function Home() {
       <HomeClient
         siteKind={siteKind}
         vaultAppOrigin={finalAppOrigin}
-        comingSoon={comingSoon} />
+        comingSoon={comingSoon}
+        scorecard={scorecard} />
     </>);
 }

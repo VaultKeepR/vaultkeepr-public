@@ -1,37 +1,25 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { blogSlugFromPath } from "@/lib/blogTranslations";
+import {
+  buildCsp,
+  CONTENT_SIGNAL,
+  createCspNonce,
+  DOCUMENT_CORP,
+  VAULT_PERMISSIONS_POLICY
+} from "@/lib/securityHeaders";
 
-
-
-
-
-
-
-
-
-
-
-function buildCsp(nonce: string): string {
-  const isDev = process.env.NODE_ENV !== "production";
-  const scriptSrc = isDev ?
-  `script-src 'self' 'nonce-${nonce}' 'unsafe-eval'` :
-  `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'`;
-
-  const directives = [
-  "default-src 'self'",
-
-  scriptSrc,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "img-src 'self' data: https: blob:",
-  "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' https: wss: blob:",
-  "frame-src 'self' https:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'"];
-
-  return directives.join("; ");
+function applyDocumentSecurityHeaders(
+  response: NextResponse,
+  nonce: string,
+  isVaultDocument: boolean = false
+): NextResponse {
+  response.headers.set("Content-Security-Policy", buildCsp(nonce));
+  response.headers.set("Content-Signal", CONTENT_SIGNAL);
+  response.headers.set("Cross-Origin-Resource-Policy", DOCUMENT_CORP);
+  if (isVaultDocument) {
+    response.headers.set("Permissions-Policy", VAULT_PERMISSIONS_POLICY);
+  }
+  return response;
 }
 
 export function middleware(request: NextRequest) {
@@ -116,7 +104,15 @@ export function middleware(request: NextRequest) {
   if (isVaultSubdomain && pathname === "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/vault";
-    return NextResponse.rewrite(url);
+    const nonce = createCspNonce();
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-nonce", nonce);
+    requestHeaders.set("content-security-policy", buildCsp(nonce));
+    requestHeaders.set("x-locale", "en");
+    const response = NextResponse.rewrite(url, {
+      request: { headers: requestHeaders }
+    });
+    return applyDocumentSecurityHeaders(response, nonce, true);
   }
 
 
@@ -168,9 +164,9 @@ export function middleware(request: NextRequest) {
   }
 
 
-  const nonceBytes = crypto.getRandomValues(new Uint8Array(16));
-  const nonce = btoa(String.fromCharCode(...nonceBytes));
+  const nonce = createCspNonce();
   requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("content-security-policy", buildCsp(nonce));
 
   const response = NextResponse.next({
     request: {
@@ -178,10 +174,11 @@ export function middleware(request: NextRequest) {
     }
   });
 
-  response.headers.set("Content-Security-Policy", buildCsp(nonce));
-  response.headers.set("Content-Signal", "search=yes,ai-train=yes,ai-input=yes,use=reference");
-
-  return response;
+  return applyDocumentSecurityHeaders(
+    response,
+    nonce,
+    pathname === "/vault" || pathname.startsWith("/vault/")
+  );
 }
 
 export const config = {
