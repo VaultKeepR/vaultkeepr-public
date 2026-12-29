@@ -3,6 +3,7 @@
 import { useLocale } from "@/context/LocaleContext";
 import dynamic from "next/dynamic";
 import type { SiteKind } from "@/lib/siteHost";
+import type { ScorecardSnapshot } from "@/lib/scorecard";
 import { LandingFullPage } from "@/components/landing/LandingFullPage";
 
 const ComingSoonPage = dynamic(
@@ -13,6 +14,7 @@ interface HomeClientProps {
   siteKind: SiteKind;
   vaultAppOrigin?: string;
   comingSoon?: boolean;
+  scorecard?: ScorecardSnapshot | null;
 }
 
 
@@ -21,10 +23,11 @@ interface HomeClientProps {
 
 export function HomeClient({
   siteKind,
-  comingSoon = false
+  comingSoon = false,
+  scorecard = null
 }: HomeClientProps) {
   if (comingSoon) {
     return <ComingSoonPage />;
   }
-  return <LandingFullPage />;
+  return <LandingFullPage scorecard={scorecard} />;
 }

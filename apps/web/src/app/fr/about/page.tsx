@@ -131,7 +131,7 @@ export default async function AboutFrPage() {
                 name: "VaultKeepR est-il open source ?",
                 acceptedAnswer: {
                   "@type": "Answer",
-                  text: "En grande partie. Le SDK cryptographique, les contrats Solidity, les clients CLI et agents, ainsi que le code source de l'extension navigateur et des apps iOS et Android sont open source sous licence MIT. L'application web hébergée, le backend et l'API gérés, et le serveur entreprise ne sont pas publics. Les artefacts publiés sont signés avec minisign."
+                  text: "En grande partie. Le SDK cryptographique, les contrats Solidity, les clients CLI et agents, ainsi que le code source de l'extension navigateur et des apps iOS et Android sont open source sous licence MIT. L'application web hébergée, le backend et l'API gérés, et le serveur entreprise ne sont pas publics. Les paquets npm du SDK portent une provenance de build SLSA ; les étapes de vérification sont dans SECURITY.md public, et l'attestation ne couvre pas les apps."
                 }
               }
             ]
@@ -316,7 +316,7 @@ export default async function AboutFrPage() {
             <div className="border border-vk-border rounded-2xl p-6">
               <h3 className="font-bold text-vk-text mb-2">VaultKeepR est-il open source ?</h3>
               <p className="text-sm text-vk-muted leading-relaxed">
-                En grande partie. Le SDK cryptographique, les contrats Solidity, les clients CLI et agents, ainsi que le code source de l'extension navigateur et des apps iOS et Android sont open source sous licence MIT. L'application web hébergée, le backend et l'API gérés, et le serveur entreprise ne sont pas publics. Les artefacts publiés sont signés avec minisign.
+                En grande partie. Le SDK cryptographique, les contrats Solidity, les clients CLI et agents, ainsi que le code source de l'extension navigateur et des apps iOS et Android sont open source sous licence MIT. L'application web hébergée, le backend et l'API gérés, et le serveur entreprise ne sont pas publics. Les paquets npm du SDK portent une provenance de build SLSA ; les étapes de vérification sont dans SECURITY.md public, et l'attestation ne couvre pas les apps.
               </p>
             </div>
           </div>

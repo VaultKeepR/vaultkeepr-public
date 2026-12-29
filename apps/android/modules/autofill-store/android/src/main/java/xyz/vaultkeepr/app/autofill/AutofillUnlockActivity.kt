@@ -1,5 +1,6 @@
 package xyz.vaultkeepr.app.autofill
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.hardware.biometrics.BiometricManager
@@ -48,6 +49,9 @@ class AutofillUnlockActivity : Activity() {
     authenticate()
   }
 
+  // USE_BIOMETRIC is declared by the app manifest (app.json android.permissions);
+  // the library module's own manifest cannot see it, hence the lint suppression.
+  @SuppressLint("MissingPermission")
   private fun authenticate() {
     // Null when there is no cache or the biometric enrollment changed: reopen the vault in the app.
     val cipher = AutofillCrypto.unlockCipher(this)

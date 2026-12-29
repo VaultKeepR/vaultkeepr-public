@@ -4600,21 +4600,22 @@ export const en: Translations = {
     receiptsTitle: "Everything here, you can verify yourself.",
     receiptsIntro:
       'No "bank-grade security" and no badges we designed ourselves. Each claim links to the thing itself.',
-    receipt1Num: "4,926 tests",
-    receipt1Text: "CI runs on every pull request. Coverage gate at 80% on new code.",
+    receipt1Num: "1,912 tests",
+    receipt1Text:
+      "Public CI on main, Dec 28, 2026: 1,798 pnpm tests + 114 Foundry tests passed. Coverage: at least 80% statements on the core crypto library only.",
     receipt1Check: "verify: CI runs",
-    receipt2Num: "Best Practices",
+    receipt2Num: "CodeQL",
     receipt2Text:
-      "OpenSSF Best Practices: public self-assessment, criteria and evidence open for review.",
-    receipt2Check: "verify: bestpractices.dev",
-    receipt3Num: "8/10",
+      "Security analysis on every push and pull request.",
+    receipt2Check: "verify: CodeQL runs",
+    receipt3Num: "{{score}}/10",
     receipt3Text:
-      "OpenSSF Scorecard, scan of Oct 23, 2026: pinned workflows, least-privilege tokens, signed releases.",
+      "OpenSSF Scorecard, scan of {{date}}: pinned workflows, least-privilege tokens, SDK build provenance.",
     receipt3Check: "verify: scorecard",
-    receipt4Num: "minisign",
+    receipt4Num: "SLSA",
     receipt4Text:
-      "Every release with binaries is signed. Key 26508045ED8C563D. Security policy and disclosure in the open repo.",
-    receipt4Check: "verify: releases",
+      "Build provenance for the npm SDK packages only, verified per SECURITY.md. Apps are not covered.",
+    receipt4Check: "verify: SDK provenance",
     founderKicker: "Why local-first",
     founderQuote:
       "VaultKeepR's AI used to call external APIs. I pushed local-first all the way: about ten days of migration, ten more of testing, and local models that were either several hundred megabytes too heavy or too weak to ship. I nearly went back. I didn't. The tags, the terms-of-service analysis, the site trust score now all run on your device. One less point of failure. Trust the math, not a company.",

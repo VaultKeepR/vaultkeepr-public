@@ -1,5 +1,6 @@
 package xyz.vaultkeepr.app.autofill
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
@@ -38,6 +39,9 @@ class BiometricKeyStoreModule : Module() {
     }
   }
 
+  // USE_BIOMETRIC is declared by the app manifest (app.json android.permissions);
+  // the library module's own manifest cannot see it, hence the lint suppression.
+  @SuppressLint("MissingPermission")
   private fun unlock(title: String, cancel: String, promise: Promise) {
     val activity = appContext.currentActivity
     if (activity == null) {

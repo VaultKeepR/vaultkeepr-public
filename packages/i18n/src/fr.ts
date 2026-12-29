@@ -1943,22 +1943,22 @@ export const fr: Translations = {
     receiptsTitle: "Tout ce qui est ici, vous pouvez le vérifier vous-même.",
     receiptsIntro:
       "Pas de « sécurité de niveau banque », pas de badges auto-attribués. Chaque affirmation renvoie vers la chose elle-même.",
-    receipt1Num: "4 926 tests",
+    receipt1Num: "1 912 tests",
     receipt1Text:
-      "La CI tourne à chaque pull request. Couverture minimale de 80 % sur le nouveau code.",
+      "CI publique sur main, 28 déc. 2026 : 1 798 tests pnpm + 114 tests Foundry réussis. Couverture : au moins 80 % de statements sur le cœur cryptographique uniquement.",
     receipt1Check: "vérifier : CI",
-    receipt2Num: "Best Practices",
+    receipt2Num: "CodeQL",
     receipt2Text:
-      "OpenSSF Best Practices : auto-évaluation publique, critères et preuves consultables.",
-    receipt2Check: "vérifier : bestpractices.dev",
-    receipt3Num: "8/10",
+      "Analyse de sécurité à chaque push et pull request.",
+    receipt2Check: "vérifier : exécutions CodeQL",
+    receipt3Num: "{{score}}/10",
     receipt3Text:
-      "OpenSSF Scorecard (scan du 23 oct. 2026) : workflows épinglés, permissions minimales, releases signées.",
+      "OpenSSF Scorecard (scan du {{date}}) : workflows épinglés, permissions minimales, provenance de build du SDK.",
     receipt3Check: "vérifier : scorecard",
-    receipt4Num: "minisign",
+    receipt4Num: "SLSA",
     receipt4Text:
-      "Chaque release avec binaires est signée. Clé 26508045ED8C563D. Politique de sécurité et divulgation dans le repo public.",
-    receipt4Check: "vérifier : releases",
+      "Provenance de build pour les paquets npm du SDK uniquement, vérifiable selon SECURITY.md. Les apps ne sont pas couvertes.",
+    receipt4Check: "vérifier : provenance SDK",
     founderKicker: "Pourquoi local-first",
     founderQuote:
       "L'IA de VaultKeepR appelait des API externes. J'ai poussé le local-first jusqu'au bout : une dizaine de jours de migration, dix autres de tests, et des modèles locaux soit trop lourds (plusieurs centaines de Mo), soit trop faibles. J'ai failli revenir en arrière. Je ne l'ai pas fait. Les tags, l'analyse des CGU, le score de fiabilité des sites tournent désormais sur votre appareil. Un point de faiblesse en moins. Trust the math, not a company.",

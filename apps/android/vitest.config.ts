@@ -11,6 +11,8 @@ export default defineConfig({
     // See apps/ios/vitest.config.ts — the default forks pool makes vitest
     // 3.2.7's worker RPC time out ("Timeout calling onTaskUpdate") even when
     // every test passes, failing the run with exit 1.
-    pool: "threads"
+    pool: "threads",
+    // Cap workers so 5 s tests do not starve when other suites run concurrently.
+    maxWorkers: "50%"
   }
 });

@@ -4,6 +4,10 @@ export default defineConfig({
   test: {
     environment: "node",
     testTimeout: 60000,
+    // Threads avoid the forks-pool worker RPC timeout seen on CPU-heavy crypto suites.
+    pool: "threads",
+    // Cap workers under turbo concurrency so crypto suites do not starve each other.
+    maxWorkers: "50%",
     coverage: {
       provider: "v8",
       reporter: ["text-summary", "lcov"],

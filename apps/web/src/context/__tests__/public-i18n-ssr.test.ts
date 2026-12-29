@@ -96,9 +96,16 @@ beforeEach(() => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_COMING_SOON", "false");
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://vaultkeepr.xyz");
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ score: 9.4, date: "2026-12-28T17:51:02Z" })
+  }));
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe("public i18n across the RSC/client SSR boundary", () => {
   it.each(pages)("renders the real $url page in $locale without JavaScript", async (page) => {

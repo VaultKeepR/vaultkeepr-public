@@ -1,5 +1,6 @@
 package xyz.vaultkeepr.app.autofill
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.drawable.Icon
@@ -22,6 +23,7 @@ import android.widget.RemoteViews
 import android.app.assist.AssistStructure
 import android.view.inputmethod.InlineSuggestionsRequest
 import android.widget.inline.InlinePresentationSpec
+import androidx.annotation.RequiresApi
 import androidx.autofill.inline.v1.InlineSuggestionUi
 
 class VaultKeeperAutofillService : AutofillService() {
@@ -62,7 +64,7 @@ class VaultKeeperAutofillService : AutofillService() {
       // Inline path (Android 11+): suggestions rendered by the IME in the keyboard strip. Metadata
       // is read without any auth prompt, so chips appear the moment the field is focused. Tapping a
       // chip opens AutofillUnlockActivity, which gates the secret behind biometrics and fills directly.
-      if (Build.VERSION.SDK_INT >= 30) {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         val inlineRequest = request.inlineSuggestionsRequest
         Log.d(TAG, "inline request: ${inlineRequest != null}")
         if (inlineRequest != null && tryRespondInline(inlineRequest, fields, pkg, domain, callback)) {
@@ -102,6 +104,7 @@ class VaultKeeperAutofillService : AutofillService() {
    * Builds one auth-protected inline dataset per matching credential. Returns false when metadata
    * is missing or nothing matches, so the caller falls back to the generic dropdown dataset.
    */
+  @RequiresApi(Build.VERSION_CODES.R)
   private fun tryRespondInline(
     inlineRequest: InlineSuggestionsRequest,
     fields: List<FieldTarget>,
@@ -138,6 +141,8 @@ class VaultKeeperAutofillService : AutofillService() {
    * One dataset = one chip. Values are null here; the pending intent opens AutofillUnlockActivity,
    * which authenticates and returns the real values as a fill dataset.
    */
+  @RequiresApi(Build.VERSION_CODES.R)
+  @SuppressLint("RestrictedApi") // InlineSuggestionUi.Content.slice is the documented way to pass AndroidX inline content to InlinePresentation.
   private fun inlineDataset(
     entry: AutofillMatch.Entry,
     fields: List<FieldTarget>,

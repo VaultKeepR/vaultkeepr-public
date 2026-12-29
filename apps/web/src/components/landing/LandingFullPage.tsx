@@ -13,6 +13,7 @@ import { CTASection } from "@/components/landing/CTASection";
 import { RevealRuntime } from "@/components/site/RevealRuntime";
 import { WorksWithMarquee } from "@/components/site/WorksWithMarquee";
 import { useLocale } from "@/context/LocaleContext";
+import type { ScorecardSnapshot } from "@/lib/scorecard";
 import Link from "next/link";
 
 /**
@@ -23,7 +24,11 @@ import Link from "next/link";
  * Server-rendered by default (no ssr:false): no ghost regions, no CLS. The only
  * client behaviour is the entrance animation runtime (zero dependency).
  */
-export function LandingFullPage() {
+interface LandingFullPageProps {
+  scorecard?: ScorecardSnapshot | null;
+}
+
+export function LandingFullPage({ scorecard = null }: LandingFullPageProps = {}) {
   const { locale } = useLocale();
   const downloadHref = locale === "fr" ? "/fr/download" : "/download";
 
@@ -66,7 +71,7 @@ export function LandingFullPage() {
             </ul>
           </section>
         )}
-        <ReceiptsSection />
+        <ReceiptsSection scorecard={scorecard} />
         <FounderSection />
         <HowItWorks />
         <FeaturesSection />

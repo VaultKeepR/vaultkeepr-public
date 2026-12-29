@@ -127,7 +127,7 @@ export default async function AboutPage() {
                 name: "Is VaultKeepR open source?",
                 acceptedAnswer: {
                   "@type": "Answer",
-                  text: "Mostly. The cryptographic SDK, the Solidity contracts, the CLI and agent clients, and the browser extension, iOS and Android app sources are open source under MIT. The hosted web app, the managed backend and API, and the enterprise server are not public. Release artifacts are signed with minisign."
+                  text: "Mostly. The cryptographic SDK, the Solidity contracts, the CLI and agent clients, and the browser extension, iOS and Android app sources are open source under MIT. The hosted web app, the managed backend and API, and the enterprise server are not public. The npm SDK packages carry SLSA build provenance; verification steps are in the public SECURITY.md, and the attestation does not cover the apps."
                 }
               }
             ]
@@ -312,7 +312,7 @@ export default async function AboutPage() {
             <details className="vk-reveal">
               <summary>Is VaultKeepR open source?</summary>
               <div className="vk-faq-a">
-                Mostly. The cryptographic SDK, the Solidity contracts, the CLI and agent clients, and the browser extension, iOS and Android app sources are open source under MIT. The hosted web app, the managed backend and API, and the enterprise server are not public. Release artifacts are signed with minisign.
+                Mostly. The cryptographic SDK, the Solidity contracts, the CLI and agent clients, and the browser extension, iOS and Android app sources are open source under MIT. The hosted web app, the managed backend and API, and the enterprise server are not public. The npm SDK packages carry SLSA build provenance; verification steps are in the public SECURITY.md, and the attestation does not cover the apps.
               </div>
             </details>
           </div>
