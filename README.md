@@ -155,7 +155,7 @@ vaultkeepr-public/
 
 ## Versioning
 
-SDK packages version independently within the workspace (`pnpm publish` per package — check the npm badge above for the live version of each). Repository tags (`vX.Y.Z`) cut the full workspace and client artifacts; client releases (browser extensions, mobile) are minisign-signed — see [Releases](https://github.com/VaultKeepR/vaultkeepr-public/releases).
+SDK packages version independently within the workspace (`pnpm publish` per package — check the npm badge above for the live version of each). Repository tags (`vX.Y.Z`) publish the SDK packages with SLSA build provenance — see [Releases](https://github.com/VaultKeepR/vaultkeepr-public/releases) and [SECURITY.md](./SECURITY.md).
 
 ## License
 
