@@ -3,4 +3,5 @@
     <string name="vk_picker_title">Choisir un identifiant</string>
     <string name="vk_picker_search_hint">Rechercher un site ou un identifiant...</string>
     <string name="vk_picker_no_result">Aucun résultat</string>
+    <string name="vk_picker_no_match_hint">Aucune entrée pour cette application : recherchez dans tout le coffre</string>
 </resources>
