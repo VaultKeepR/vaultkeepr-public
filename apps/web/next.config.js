@@ -354,7 +354,6 @@ const nextConfig = {
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
-        crypto: require.resolve("crypto-browserify"),
         stream: require.resolve("stream-browserify"),
         buffer: require.resolve("buffer"),
         process: require.resolve("process/browser")
@@ -368,7 +367,6 @@ const nextConfig = {
       config.plugins.push(
         new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
           const fallbackMap = {
-            crypto: "crypto-browserify",
             stream: "stream-browserify",
             buffer: "buffer",
             process: "process/browser"

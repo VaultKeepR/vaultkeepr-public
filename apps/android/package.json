@@ -40,7 +40,6 @@
     "@vaultkeepr/wallet-messages": "file:../../packages/wallet-messages",
     "autofill-store": "file:./modules/autofill-store",
     "buffer": "^6.0.3",
-    "crypto-browserify": "^3.12.1",
     "ethers": "^6.13.0",
     "expo": "~55.0.4",
     "expo-application": "~55.0.8",
