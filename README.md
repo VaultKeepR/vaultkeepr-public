@@ -19,6 +19,7 @@
   [![Base](https://img.shields.io/badge/deployed%20on-Base%20L2-0052FF.svg?logo=ethereum&logoColor=white)](https://basescan.org)
   [![GitGem](https://gitgem.org/api/badge/github/VaultKeepR/vaultkeepr-public.svg)](https://gitgem.org/VaultKeepR/vaultkeepr-public)
   [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/github-com-vaultkeepr-vaultkeepr-public-tree-main-packages-mcp-agent)
+  [![VaultKeepR MCP Agent on mcprush](https://mcprush.com/badge/vaultkeepr-mcp-agent/score.svg)](https://mcprush.com/to/vaultkeepr-mcp-agent?ref=badge)
 </div>
 
 ## What this repository is
