@@ -62,6 +62,9 @@ vi.mock("@vaultkeepr/core", () => ({
     signMessage: mocks.signMessage,
   })),
   localAccountFromPrivateKey: (key: string) => ({ address: WALLET, key }),
+  hasArgon2Provider: vi.fn(() => true),
+  setArgon2Provider: vi.fn(),
+  createJsArgon2Provider: vi.fn(),
 }));
 vi.mock("@vaultkeepr/logger", () => ({
   logger: { debug: vi.fn(), error: vi.fn(), warn: vi.fn(), info: vi.fn() },
