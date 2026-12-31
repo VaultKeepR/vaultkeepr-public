@@ -3,6 +3,7 @@ import { sealVaultWithPassword, type SealedVault } from "./cryptoOrchestration";
 import { downloadRemoteVault, fetchRemoteVaultCid } from "./syncClient";
 import { signSyncMessage, type SyncIdentity } from "./syncIdentity";
 import { decryptSyncPayload } from "./syncPayload";
+import "./argon2Setup";
 
 /**
  * Joining an account on the web with a pairing code, then reaching the vault it already published.

@@ -46,6 +46,11 @@ const jsDerive = async (pw: string, _sig: string, salt: Uint8Array) =>
 deriveKeyFromPasswordArgon2(pw, salt);
 
 describe("IPFS vault sync encryption", () => {
+  it("refuses sync derivation without an explicit deriveKeyFn", async () => {
+    await expect((encryptVaultPayload as any)(createEmptyVault(), "pw")).rejects.toThrow(/explicit deriveKeyFn/);
+    await expect((loadFromIpfs as any)("cid", "pw", "")).rejects.toThrow(/explicit deriveKeyFn/);
+  });
+
   describe("encryptVaultPayload roundtrip (without IPFS)", () => {
     it("produces a valid PasswordPayload JSON", async () => {
       const vault: Vault = {

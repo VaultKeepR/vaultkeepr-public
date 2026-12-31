@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "./lib/argon2Setup";
 import { App } from "./App";
 import { LocaleProvider } from "./context/LocaleContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";

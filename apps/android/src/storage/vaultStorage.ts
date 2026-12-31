@@ -3,7 +3,6 @@ import * as Keychain from "react-native-keychain";
 import { logger } from "@vaultkeepr/logger";
 import {
   decryptVault,
-  deriveKeyFromPasswordArgon2,
   generateSaltArgon2,
   parseVault,
   serializeVault,
@@ -127,14 +126,14 @@ export function setVaultStorageLocale(strings: Partial<typeof _localeStrings>): 
 
 export async function loadVault(
 password: string,
-deriveKeyFn?: DeriveKeyPasswordFn)
+deriveKeyFn: DeriveKeyPasswordFn)
 : Promise<Vault> {
   const raw = await AsyncStorage.getItem(STORAGE_KEY);
   if (!raw) throw new Error(_localeStrings.noVaultStored);
   const payload: StoredPayload = JSON.parse(raw);
   if (!payload.ciphertext || !payload.nonce || !payload.saltHex) throw new Error(_localeStrings.invalidVaultFormat);
   const salt = hexToBytes(payload.saltHex);
-  const deriveFn = deriveKeyFn ?? deriveKeyFromPasswordArgon2;
+  const deriveFn = deriveKeyFn;
   if (payloadUsesEnvelope(payload)) {
     // Envelope payload: the label picks the construction (secp256k1 or hybrid),
     // the password and the salt give the key material it is sealed to.
@@ -398,7 +397,7 @@ export async function clearAllVaultData(): Promise<void> {
 export async function saveVault(
 vault: Vault,
 password: string,
-deriveKeyFn?: DeriveKeyPasswordFn)
+deriveKeyFn: DeriveKeyPasswordFn)
 : Promise<void> {
   let salt: Uint8Array;
   let key: Uint8Array;
@@ -422,7 +421,7 @@ deriveKeyFn?: DeriveKeyPasswordFn)
     } else {
       salt = generateSaltArgon2();
     }
-    const deriveFn = deriveKeyFn ?? deriveKeyFromPasswordArgon2;
+    const deriveFn = deriveKeyFn;
     key = await deriveFn(password, salt);
     _cachedSalt = salt;
     _cachedKey = key;
@@ -486,7 +485,7 @@ deriveKeyFn?: DeriveKeyPasswordFn)
 
 export async function createAndSaveVault(
 password: string,
-deriveKeyFn?: DeriveKeyPasswordFn)
+deriveKeyFn: DeriveKeyPasswordFn)
 : Promise<Vault> {
   const vault = createEmptyVault();
   clearKeyCache();

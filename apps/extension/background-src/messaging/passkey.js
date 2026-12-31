@@ -8,6 +8,7 @@
 
 
 
+import "../argon2-provider.js";
 import {
   generatePasskeyKeyPair,
   generateCredentialId,

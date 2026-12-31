@@ -1,3 +1,4 @@
+import "../argon2-provider.js";
 import { getStoredSecretKey, getCachedPasswordAsync } from "../storage.js";
 import { getApiOrigin, fetchCidFromApi } from "../vault-sync.js";
 import {

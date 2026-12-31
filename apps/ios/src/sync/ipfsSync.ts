@@ -125,6 +125,15 @@ signatureHex: string,
 salt: Uint8Array)
 => Promise<Uint8Array>;
 
+function requireDeriveKeyFn(fn: DeriveKeyFn | undefined): DeriveKeyFn {
+  if (typeof fn !== "function") {
+    throw new Error(
+      "Argon2id derivation requires an explicit deriveKeyFn (WebView or native implementation); no pure-JS fallback is performed."
+    );
+  }
+  return fn;
+}
+
 
 export async function loadFromIpfs(
 cid: string,
@@ -133,6 +142,7 @@ signature: string,
 _unused: unknown,
 deriveKeyFn: DeriveKeyFn)
 : Promise<Vault> {
+  deriveKeyFn = requireDeriveKeyFn(deriveKeyFn);
   LOG("Fetch IPFS…");
   await applyPersonalReadGateways();
   let raw: string;
@@ -278,6 +288,7 @@ password: string,
 _signature: string | undefined,
 deriveKeyFn: DeriveKeyFn)
 : Promise<string> {
+  deriveKeyFn = requireDeriveKeyFn(deriveKeyFn);
   logger.debug("[encryptVaultPayload] Starting V4 (password-only)...");
   const salt = generateSaltArgon2();
 

@@ -34,10 +34,14 @@ import { logger } from "@vaultkeepr/logger";
 import { loadVault } from "../storage/vaultStorage";
 import { serializeVault } from "@vaultkeepr/core";
 import { API_BASE_URL, fetchVaultCidResult, publishVaultCid, signCidUpdate } from "../sync/cidPointer";
-import { encryptVaultPayload, uploadVaultWithOwnerProof } from "../sync/ipfsSync";
+import { encryptVaultPayload, uploadVaultWithOwnerProof, type DeriveKeyFn } from "../sync/ipfsSync";
 import { toPublishedPayloadJson } from "./pqPayloadPublish";
 
 declare const __DEV__: boolean | undefined;
+
+// Dev-only migration tool: explicit pure-JS Argon2id opt-in, same as the direct calls below.
+const jsDerive: DeriveKeyFn = async (pw, _signature, salt) => deriveKeyFromPasswordArgon2(pw, salt);
+const jsDerivePassword = async (pw: string, salt: Uint8Array) => deriveKeyFromPasswordArgon2(pw, salt);
 
 /** Same slot the app stores its encrypted payload in. */
 const PAYLOAD_KEY = "vault-keeper-payload";
@@ -162,7 +166,7 @@ export async function runDryRun(password: string): Promise<DryRunView> {
   const saltHex = (JSON.parse(raw) as { saltHex?: string }).saltHex;
   if (!saltHex) throw new Error("Payload sans sel : impossible de dériver la clé.");
   const passwordKey = await deriveKeyFromPasswordArgon2(password, hexToBytes(saltHex));
-  const vault = await loadVault(password);
+  const vault = await loadVault(password, jsDerivePassword);
   const vaultJson = serializeVault(vault);
   const outcome = await dryRunRealVaultMigration(raw, vaultJson, passwordKey);
   logger.debug(
@@ -224,7 +228,7 @@ export async function runApply(input: {
   if (!saltHex) return { ok: false, refusal: "no-salt", log: [] };
 
   const passwordKey = await deriveKeyFromPasswordArgon2(input.password, hexToBytes(saltHex));
-  const vault = await loadVault(input.password);
+  const vault = await loadVault(input.password, jsDerivePassword);
   const vaultJson = serializeVault(vault);
 
   const outcome: ApplyOutcome = applyRealVaultMigration({
@@ -306,7 +310,7 @@ export async function runRollback(address: string, password: string): Promise<Ap
 
   let vault: Awaited<ReturnType<typeof loadVault>>;
   try {
-    vault = await loadVault(password);
+    vault = await loadVault(password, jsDerivePassword);
   } catch (error) {
     return {
       ok: false,
@@ -317,7 +321,7 @@ export async function runRollback(address: string, password: string): Promise<Ap
   }
 
   try {
-    const published = await encryptVaultPayload(vault, password);
+    const published = await encryptVaultPayload(vault, password, undefined, jsDerive);
     const { cid } = await uploadVaultWithOwnerProof(published, address);
     const pointerPublished = await publishVaultCid(address, cid, await signCidUpdate(cid));
     logger.debug(`[pq-migration] step=rollback outcome=${pointerPublished ? "ok" : "publish-refused"}`);
