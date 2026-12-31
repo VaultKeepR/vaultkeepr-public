@@ -12,8 +12,15 @@
 export const EXACT_HOST_SETTING_KEY = "vk_exact_host_match";
 
 let exactHostMatchEnabled = false;
+/**
+ * Bumped on every applied change (direct setter or storage event). A load
+ * captures this revision when it starts and ignores its result if a newer
+ * change landed meanwhile: a slow startup read must not revert an opt-in.
+ */
+let settingRevision = 0;
 
 export function setExactHostMatchEnabled(value: unknown): boolean {
+  settingRevision += 1;
   exactHostMatchEnabled = value === true;
   return exactHostMatchEnabled;
 }
@@ -24,11 +31,18 @@ export function isExactHostMatchEnabled(): boolean {
 
 /** Loads the stored setting into the cache; keeps the current value on error. */
 export function loadExactHostMatchSetting(): Promise<boolean> {
+  const startedAt = settingRevision;
   return new Promise((resolve) => {
     let settled = false;
     const finish = (value: unknown) => {
       if (settled) return;
       settled = true;
+      if (settingRevision !== startedAt) {
+        // A storage event or explicit update landed after this read started:
+        // the stale result must never overwrite the newer value.
+        resolve(exactHostMatchEnabled);
+        return;
+      }
       resolve(setExactHostMatchEnabled(value));
     };
     try {

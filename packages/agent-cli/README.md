@@ -149,11 +149,13 @@ vaultkeepr-agent pin /usr/bin/gh
 
 `pin` resolves the argument (PATH lookup then `realpath`), hashes the file
 content with SHA-256 and stores the result in `bin-pins.json` (mode 600) in
-the agent config directory. `run` resolves the command once, matches the
-mandate allowlist, then requires a pin for that exact canonical path whose
-digest equals the file content read immediately before spawning; an unpinned
-binary or a changed digest is refused with an explicit error and no value is
-injected. Existing mandates keep working after the upgrade once their binaries
+the agent config directory. `run` resolves the command once and matches the
+mandate allowlist. Immediately before spawning — after building the child
+environment and journaling the attempt in the access log, with no `await`
+between the check and the spawn — it requires a pin for that exact canonical
+path whose digest equals the file content read at that point; an unpinned
+binary or a changed digest is refused with an explicit error, no process is
+spawned and no value is injected. Existing mandates keep working after the upgrade once their binaries
 are pinned; this fail-closed first-use behaviour is intentional. Re-run `pin`
 after a legitimate binary upgrade (it reports the previous digest). A residual
 TOCTOU window remains between the final content check and `exec` for an

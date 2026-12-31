@@ -354,8 +354,6 @@ export async function runCommand(
       throw new Error(`binary not found: ${options.argv[0]}`);
     }
     binPath = resolvedBin;
-    const pinStore = await loadBinPinStore(paths.pinsPath);
-    verifyBinaryPin(binPath, pinStore);
   } catch (error) {
     io.err(`error: ${errorMessage(error)}\n`);
     // A wrong --entry handle is the caller's mistake, not a mandate refusal:
@@ -385,6 +383,17 @@ export async function runCommand(
     });
   } catch (error) {
     io.err(`error: access log not written (${errorMessage(error)})\n`);
+    return 1;
+  }
+
+  // Verify the pinned binary identity immediately before spawning: this reads
+  // the file content right before spawnImpl, with no await in between. The
+  // known TOCTOU window is the residual one documented in README.md.
+  try {
+    const pinStore = await loadBinPinStore(paths.pinsPath);
+    verifyBinaryPin(binPath, pinStore);
+  } catch (error) {
+    io.err(`error: ${errorMessage(error)}\n`);
     return 1;
   }
 

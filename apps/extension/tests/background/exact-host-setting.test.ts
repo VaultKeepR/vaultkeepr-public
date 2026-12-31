@@ -70,4 +70,46 @@ describe("opt-in exact host setting", () => {
     await expect(loadExactHostMatchSetting()).resolves.toBe(false);
     expect(isExactHostMatchEnabled()).toBe(false);
   });
+
+  it("ignores a stale load result when a newer change landed while it was pending", async () => {
+    let pending: ((result: Record<string, unknown>) => void) | undefined;
+    const get = vi.fn((_key: string, cb: (result: Record<string, unknown>) => void) => {
+      pending = cb;
+      return undefined;
+    });
+    (globalThis as Record<string, unknown>).chrome = { storage: { local: { get } } };
+    const loaded = loadExactHostMatchSetting();
+    // Simulates a newer update landing before the read returns.
+    setExactHostMatchEnabled(true);
+    pending?.({ [EXACT_HOST_SETTING_KEY]: false });
+    await expect(loaded).resolves.toBe(true);
+    expect(isExactHostMatchEnabled()).toBe(true);
+  });
+
+  it("a startup read finishing late cannot overwrite a newer storage change event", async () => {
+    vi.resetModules();
+    type Listener = (changes: Record<string, { newValue?: unknown }>, area: string) => void;
+    const listeners: Listener[] = [];
+    let pending: ((result: Record<string, unknown>) => void) | undefined;
+    const get = vi.fn((_key: string, cb: (result: Record<string, unknown>) => void) => {
+      pending = cb;
+      return undefined;
+    });
+    (globalThis as Record<string, unknown>).chrome = {
+      storage: {
+        local: { get },
+        onChanged: { addListener: (listener: Listener) => listeners.push(listener) }
+      }
+    };
+    const setting = await import("../../lib/exact-host-setting");
+    expect(listeners).toHaveLength(1);
+    expect(pending).toBeTypeOf("function");
+    // User opts in through storage while the startup read is still pending.
+    listeners[0]({ [setting.EXACT_HOST_SETTING_KEY]: { newValue: true } }, "local");
+    expect(setting.isExactHostMatchEnabled()).toBe(true);
+    // The stale startup read now returns the former value: it must be ignored.
+    pending?.({ [setting.EXACT_HOST_SETTING_KEY]: false });
+    await Promise.resolve();
+    expect(setting.isExactHostMatchEnabled()).toBe(true);
+  });
 });
