@@ -357,43 +357,7 @@ try {
       // first click and every later click follow the same field/document
       // intent path (the old one-shot listener could be disarmed while the
       // overlay request was suppressed or superseded, losing the picker).
-      const onFirstLoginFocus = (e: Event) => {
-
-
-
-        if (isVaultKeeperUiEvent(e)) return;
-        const path = e.composedPath();
-        const t = path.find((el): el is HTMLInputElement =>
-        el instanceof HTMLInputElement || el instanceof HTMLSelectElement
-        ) || e.target as HTMLInputElement;
-        if (!t || t.tagName !== "INPUT") return;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+      const handleEarlyFieldActivation = (t: HTMLInputElement, e: Event) => {
         if (t.ownerDocument && t.ownerDocument !== document) {
           return;
         }
@@ -540,8 +504,39 @@ try {
           logger.debug("[VK-DEBUG] first login focus -> openLoginOverlayForField");
           openLoginOverlayForField(t);
         }
-      }
+      };
+      const resolveEarlyInput = (e: Event): HTMLInputElement | null => {
+        if (isVaultKeeperUiEvent(e)) return null;
+        const path = e.composedPath();
+        const t = path.find((el): el is HTMLInputElement =>
+        el instanceof HTMLInputElement || el instanceof HTMLSelectElement
+        ) || e.target as HTMLInputElement;
+        if (!t || t.tagName !== "INPUT") return null;
+        return t;
+      };
+      const onFirstLoginFocus = (e: Event) => {
+        const t = resolveEarlyInput(e);
+        if (!t) return;
+        handleEarlyFieldActivation(t, e);
+      };
       document.addEventListener("focusin", onFirstLoginFocus, true);
+      // A login field can already own focus before this document_idle script
+      // runs (autofocus or page script focus at load). Clicking that field
+      // emits no new focusin. Pointerdown precedes any focus change, so only
+      // an already-focused field is handled here; normal clicks still go
+      // through focusin exactly once.
+      const onEarlyLoginPointerDown = (e: Event) => {
+        if (!(e as MouseEvent).isTrusted) return;
+        const t = resolveEarlyInput(e);
+        if (!t || document.activeElement !== t) return;
+        const type = (t.type || "").toLowerCase();
+        if (!["password", "email", "text", "tel", "number"].includes(type)) return;
+        // Let sibling pointerdown listeners record the trusted click first.
+        queueMicrotask(() => {
+          if (t.isConnected) handleEarlyFieldActivation(t, e);
+        });
+      };
+      document.addEventListener("pointerdown", onEarlyLoginPointerDown, true);
 
       try {
         initInlineIcons();

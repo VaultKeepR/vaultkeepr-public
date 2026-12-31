@@ -486,3 +486,88 @@ describe("prefetchEntries (entries-cache)", () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 });
+describe("manual save snapshot after the 30 s TTL", () => {
+  beforeEach(async () => {
+    setupDOM();
+    vi.resetModules();
+    document.body.innerHTML = "";
+    (globalThis as unknown as {chrome: unknown;}).chrome = {
+      runtime: {
+        sendMessage: vi.fn(
+          (
+          msg: {type?: string;},
+          cb: (res: unknown) => void) =>
+          {
+            if (msg?.type === "GET_VAULT_ENTRIES") {
+              cb({ entries: [], locked: false });
+            } else {
+              cb({ ok: true });
+            }
+          }
+        ),
+        lastError: undefined
+      }
+    };
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("re-reads a live password field and renews an expired snapshot", async () => {
+    vi.useFakeTimers();
+    const mod = (await import("./autosave-observer")) as ModuleShape;
+    document.body.innerHTML = '<form><input id="u" type="email" autocomplete="username"><input id="p" type="password" autocomplete="current-password"></form>';
+    const user = document.getElementById("u") as HTMLInputElement;
+    const pass = document.getElementById("p") as HTMLInputElement;
+    user.value = "alice@example.invalid";
+    pass.value = "SYNTHETIC-ONLY-42!";
+
+    mod.captureManualCredentialsFromDom();
+    expect(mod.getUserTypedCredentials()?.capturedAt).toBe(Date.now());
+
+    vi.advanceTimersByTime(31_000);
+    expect(mod.getUserTypedCredentials()).toBeNull();
+
+    mod.captureManualCredentialsFromDom();
+    const fresh = mod.getUserTypedCredentials();
+    expect(fresh).not.toBeNull();
+    expect(fresh?.username).toBe("alice@example.invalid");
+    expect(fresh?.password).toBe("SYNTHETIC-ONLY-42!");
+    expect(fresh?.capturedAt).toBe(Date.now());
+  });
+
+  it("renews the snapshot on a late page fetch login signal and opens the save prompt", async () => {
+    vi.useFakeTimers();
+    const mod = (await import("./autosave-observer")) as ModuleShape;
+    document.body.innerHTML = '<form><input id="u" type="email" autocomplete="username"><input id="p" type="password" autocomplete="current-password"></form>';
+    (document.getElementById("u") as HTMLInputElement).value = "late@example.invalid";
+    (document.getElementById("p") as HTMLInputElement).value = "SYNTHETIC-LATE-42!";
+
+    mod.captureManualCredentialsFromDom();
+    vi.advanceTimersByTime(31_000);
+    expect(mod.getUserTypedCredentials()).toBeNull();
+
+    window.dispatchEvent(new window.MessageEvent("message", {
+      data: { channel: "vk-webauthn", direction: "page-to-content", type: "AUTH_LIKE_LOGIN" },
+      origin: window.location.origin,
+      source: window
+    }));
+
+    const { overlayManager } = await import("./overlays-v2/core/OverlayManager");
+    expect(overlayManager.isOpen("savePrompt")).toBe(true);
+    const spec = overlayManager.get<{ kind: "add" | "update"; data: { username: string; password: string } }>("savePrompt");
+    expect(spec?.props.data.username).toBe("late@example.invalid");
+    expect(spec?.props.data.password).toBe("SYNTHETIC-LATE-42!");
+  });
+
+  it("registers the page-to-content fetch listener only once", async () => {
+    const mod = (await import("./autosave-observer")) as ModuleShape;
+    const addSpy = vi.spyOn(window, "addEventListener");
+    mod.setUserTypedCredentials({ url: "https://example.com/login", username: "a", password: "b" });
+    mod.setUserTypedCredentials({ url: "https://example.com/login", username: "a", password: "c" });
+    const messageListeners = addSpy.mock.calls.filter(([type]) => type === "message");
+    expect(messageListeners).toHaveLength(1);
+  });
+});

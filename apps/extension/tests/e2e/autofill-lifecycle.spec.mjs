@@ -14,6 +14,8 @@ const artifact = resolve(process.env.EXTENSION_PATH || process.env.FILL_EXTENSIO
 const content = readFileSync(resolve(artifact, "content.js"), "utf8");
 const pages = {
   "/username-first": `<!doctype html><html><head></head><body><form onsubmit="return false"><label>Email <input id="username" name="username" type="email" autocomplete="username"></label><button type="button">Continue</button></form></body></html>`,
+  "/autofocus-login": `<!doctype html><html><head><title>Sign in</title></head><body><form onsubmit="return false"><label>Email <input id="username" name="username" type="email" autocomplete="username" autofocus></label><label>Password <input id="password" name="password" type="password" autocomplete="current-password"></label><button type="submit">Sign in</button></form></body></html>`,
+  "/autofocus-username-first": `<!doctype html><html><head><title>Sign in</title></head><body><form onsubmit="return false"><label>Email <input id="username" name="username" type="email" autocomplete="username" autofocus></label><button type="button">Continue</button></form></body></html>`,
   "/signup-email": `<!doctype html><html><head><meta charset="utf-8"><title>Sign Up</title></head><body><form id="signup" action="/signup/email" method="POST"><label for="email">Email</label><input type="email" id="email" name="email" autocomplete="email"><button type="submit">Continue</button></form></body></html>`,
   "/save-multistep": `<!doctype html><html><head><title>Sign in</title></head><body><form id="step1"><label>Email<input id="email" name="email" type="email" autocomplete="username"></label><button type="button" id="next">Continue</button></form><form id="step2" hidden><label>Password<input id="password" name="password" type="password" autocomplete="current-password"></label><button type="button" id="signin">Sign in</button></form><script>next.onclick=()=>{step2.hidden=false;step1.remove();};signin.onclick=()=>{fetch('/api/session',{method:'POST'}).catch(()=>{});};</script></body></html>`,
   "/save-noform": `<!doctype html><html><head><title>Sign in</title></head><body><div><label>Email<input id="email" name="email" type="email" autocomplete="username"></label><label>Password<input id="password" name="password" type="password" autocomplete="current-password"></label><button type="button" id="go">Sign in</button></div><script>go.onclick=()=>{document.title='done';};</script></body></html>`,
@@ -52,6 +54,14 @@ try {
     await page.locator("[data-vk-login-entry]").first().click();
     await page.waitForFunction(() => document.querySelector("#username").value.includes("user@test.com"), null, { timeout: timeoutMs() });
   });
+  for (const route of ["/autofocus-login", "/autofocus-username-first"]) {
+    await withPage(browser, route, async page => {
+      const active = await page.evaluate(() => document.activeElement?.id);
+      if (active !== "username") throw new Error(`Autofocus precondition failed: ${active}`);
+      await page.locator("#username").click();
+      await page.locator('[data-vk-isolated-host="1"] [data-vk-login][role="dialog"]').waitFor({ state: "visible", timeout: timeoutMs() });
+    });
+  }
   await withPage(browser, "/signup-email", async page => {
     await page.locator("#email").click();
     await page.locator('[data-vk-isolated-host="1"] [data-vk-signup][role="dialog"]').waitFor({ state: "visible", timeout: timeoutMs() });

@@ -1883,6 +1883,7 @@ export function initializeContentScript() {
 
       window.addEventListener("beforeunload", () => {
         checkFormlessAutosave();
+        try { captureManualCredentialsFromDom(); } catch {}
         maybeOfferManualSave();
       });
     }
@@ -1958,13 +1959,58 @@ export function clearUserTypedCredentials(): void {
   _userTypedSnapshot = null;
 }
 
-
-
-
-
-
-
-
+// Re-read the password currently present in the page DOM and refresh the
+// bounded snapshot. The TTL still drops stale in-memory copies when no fresh
+// DOM evidence exists (password field gone/cleared), while a real click,
+// submit, Enter, beforeunload or page fetch signal renews the snapshot even
+// after a long pause (>30 s) before submitting.
+export function captureManualCredentialsFromDom(): void {
+  try {
+    const url = window.location.href;
+    const pwField =
+    (document.activeElement as HTMLInputElement | null)?.type === "password" ?
+    document.activeElement as HTMLInputElement :
+    document.querySelector(
+      'input[type="password"]'
+    ) as HTMLInputElement | null;
+    if (!pwField || !pwField.value) return;
+    let username = "";
+    try {
+      const pair = findLoginPairForAnchor(pwField);
+      if (pair && pair.usernameInput && pair.usernameInput.value) {
+        username = pair.usernameInput.value;
+      } else if (pwField.form) {
+        const formPair = findLoginPairForForm(pwField.form);
+        if (formPair && formPair.usernameInput && formPair.usernameInput.value) {
+          username = formPair.usernameInput.value;
+        }
+      }
+    } catch (_) {}
+    if (!username) {
+      const userField = (pwField.form?.querySelector(
+        'input[type="text"], input[type="email"], input[autocomplete="username"], input[autocomplete="email"]'
+      ) || document.querySelector(
+        'input[type="text"], input[type="email"], input[autocomplete="username"], input[autocomplete="email"]'
+      )) as HTMLInputElement | null;
+      if (userField) username = userField.value || "";
+    }
+    // Multi-step / SPA flows often replace the username step DOM before the
+    // password is submitted: keep the last typed username on this origin.
+    if (!username && _lastTypedUsername &&
+      Date.now() - _lastTypedUsernameAt < TYPED_USERNAME_TTL_MS &&
+      _lastTypedUsernameHost === window.location.hostname) {
+      username = _lastTypedUsername;
+    }
+    setUserTypedCredentials({
+      url,
+      username,
+      password: pwField.value
+    });
+  } catch (err) {
+    // The typed credentials are not kept for a manual save: say so, without any credential data.
+    logger.warn("[VK] typed credentials not captured:", err && (err as Error).message);
+  }
+}
 
 export function setupManualCredentialTracking(): void {
   if (_manualCredSetupDone) return;
@@ -1974,57 +2020,6 @@ export function setupManualCredentialTracking(): void {
   try {
     document.documentElement.dataset.vkManualCred = "1";
   } catch (_) {}
-
-  const snapshotFromDom = () => {
-    try {
-      const url = window.location.href;
-      const pwField =
-      (document.activeElement as HTMLInputElement | null)?.type === "password" ?
-      document.activeElement as HTMLInputElement :
-      document.querySelector(
-        'input[type="password"]'
-      ) as HTMLInputElement | null;
-      if (!pwField || !pwField.value) return;
-
-
-
-      let username = "";
-      try {
-        const pair = findLoginPairForAnchor(pwField);
-        if (pair && pair.usernameInput && pair.usernameInput.value) {
-          username = pair.usernameInput.value;
-        } else if (pwField.form) {
-          const formPair = findLoginPairForForm(pwField.form);
-          if (formPair && formPair.usernameInput && formPair.usernameInput.value) {
-            username = formPair.usernameInput.value;
-          }
-        }
-      } catch (_) {}
-      if (!username) {
-        const userField = (pwField.form?.querySelector(
-          'input[type="text"], input[type="email"], input[autocomplete="username"], input[autocomplete="email"]'
-        ) || document.querySelector(
-          'input[type="text"], input[type="email"], input[autocomplete="username"], input[autocomplete="email"]'
-        )) as HTMLInputElement | null;
-        if (userField) username = userField.value || "";
-      }
-      // Multi-step / SPA flows often replace the username step DOM before the
-      // password is submitted: keep the last typed username on this origin.
-      if (!username && _lastTypedUsername &&
-        Date.now() - _lastTypedUsernameAt < TYPED_USERNAME_TTL_MS &&
-        _lastTypedUsernameHost === window.location.hostname) {
-        username = _lastTypedUsername;
-      }
-      setUserTypedCredentials({
-        url,
-        username,
-        password: pwField.value
-      });
-    } catch (err) {
-      // The typed credentials are not kept for a manual save: say so, without any credential data.
-      logger.warn("[VK] typed credentials not captured:", err && (err as Error).message);
-    }
-  };
 
   document.addEventListener(
     "input",
@@ -2049,7 +2044,7 @@ export function setupManualCredentialTracking(): void {
             }
           } catch {}
         }
-        snapshotFromDom();
+        captureManualCredentialsFromDom();
       }
     },
     true
@@ -2067,14 +2062,14 @@ export function setupManualCredentialTracking(): void {
         'button, input[type="submit"], input[type="button"], [role="button"]'
       ) as HTMLElement | null;
       if (!btn) return;
-      snapshotFromDom();
+      captureManualCredentialsFromDom();
       const isSubmit =
       btn.tagName === "BUTTON" &&
       ((btn as HTMLButtonElement).type || "submit").toLowerCase() === "submit";
       const isSubmitInput =
       btn.tagName === "INPUT" &&
       ((btn as HTMLInputElement).type || "").toLowerCase() === "submit";
-      if (isSubmit || isSubmitInput) snapshotFromDom();
+      if (isSubmit || isSubmitInput) captureManualCredentialsFromDom();
       const label = ((btn.textContent || (btn as HTMLInputElement).value || "") + " " + (btn.getAttribute("aria-label") || "")).toLowerCase();
       const nonSubmit = /show|hide|eye|copy|generate|regenerate|clear|cancel|close|back|forgot|reset|reveal|afficher|masquer|annuler|fermer|retour|effacer|copier|g[eé]n[eé]rer/i.test(label);
       if (nonSubmit) return;
@@ -2106,7 +2101,7 @@ export function setupManualCredentialTracking(): void {
   const isOwnUiEvent = (e: Event) => isVaultKeeperUiEvent(e);
   document.addEventListener("submit", (e) => {
     if (isOwnUiEvent(e)) return;
-    try { snapshotFromDom(); } catch {}
+    try { captureManualCredentialsFromDom(); } catch {}
     maybeOfferManualSave();
   }, true);
   document.addEventListener("keydown", (e) => {
@@ -2115,7 +2110,7 @@ export function setupManualCredentialTracking(): void {
     if (!t || t.tagName !== "INPUT") return;
     const ty = (t.type || "").toLowerCase();
     if (ty === "password" || ty === "email" || ty === "text") {
-      try { snapshotFromDom(); } catch {}
+      try { captureManualCredentialsFromDom(); } catch {}
       maybeOfferManualSave();
     }
   }, true);
@@ -2128,8 +2123,11 @@ export function setupManualCredentialTracking(): void {
 
 
 
+let _fetchXhrLoginDetectionInstalled = false;
 export function setupFetchXhrLoginDetection(): void {
   if (typeof window === "undefined") return;
+  if (_fetchXhrLoginDetectionInstalled) return;
+  _fetchXhrLoginDetectionInstalled = true;
   // A window.fetch/XHR patch from this ISOLATED content world never sees the
   // page's own network calls (different JS realm) — the real hook lives in
   // webauthn-page-script.ts (MAIN world). We just listen for its signal.
@@ -2141,6 +2139,7 @@ export function setupFetchXhrLoginDetection(): void {
     if (!d || d.channel !== "vk-webauthn" || d.direction !== "page-to-content") return;
     if (d.type === "AUTH_LIKE_LOGIN") {
       try {
+        captureManualCredentialsFromDom();
         maybeOfferManualSave();
       } catch (_) {}
     }

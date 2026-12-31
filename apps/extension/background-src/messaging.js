@@ -313,9 +313,11 @@ async function saveEntryToVaultInner(data, mode = "save") {
     hasPassword: !!data?.password
   });
 
-
-
-
+  const sess = await chrome.storage.session.get(["vaultEntries"]);
+  if (!Array.isArray(sess.vaultEntries)) {
+    logger.warn("[VK-bg-save] refusing write — vault session is locked or cleared");
+    return { ok: false, error: "vault-locked", savedLocal: false };
+  }
 
   if (mode === "add" && !data?.id) {
     data = { ...data, id: stableEntryId(data) };
@@ -323,8 +325,7 @@ async function saveEntryToVaultInner(data, mode = "save") {
   await appendPendingOp(mode === "add" ? "add" : "save", data);
   const ops = await getPendingOps();
 
-  const sess = await chrome.storage.session.get(["vaultEntries"]);
-  const currentEntries = sess.vaultEntries ?? [];
+  const currentEntries = sess.vaultEntries;
   const cachedPwd = await getCachedPasswordAsync();
   const updated = applyPendingOpsToEntries(currentEntries, ops);
   await chrome.storage.session.set({ vaultEntries: updated });
@@ -367,7 +368,7 @@ async function saveEntryToVaultInner(data, mode = "save") {
     }
   } else {
     logger.warn(
-      "[VK-bg-save] NO cached password — skipping local backup. The entry will be lost on the next SW restart. Reason:",
+      "[VK-bg-save] NO cached password — skipping local backup. The entry will be lost if the browser/extension session ends before sync. Reason:",
       typeof cachedPwd
     );
   }
@@ -403,11 +404,15 @@ async function updateOrDeleteEntryInner(data, mode) {
     mode,
     id: data?.id
   });
+  const sess = await chrome.storage.session.get(["vaultEntries"]);
+  if (!Array.isArray(sess.vaultEntries)) {
+    logger.warn("[VK-bg-save] refusing write — vault session is locked or cleared", { mode });
+    return { ok: false, error: "vault-locked", savedLocal: false };
+  }
   await appendPendingOp(mode === "update" ? "update" : "delete", data);
   const ops = await getPendingOps();
 
-  const sess = await chrome.storage.session.get(["vaultEntries"]);
-  const currentEntries = sess.vaultEntries ?? [];
+  const currentEntries = sess.vaultEntries;
   const cachedPwd = await getCachedPasswordAsync();
   const updated = applyPendingOpsToEntries(currentEntries, ops);
 
