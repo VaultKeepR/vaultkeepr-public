@@ -122,9 +122,21 @@ export function renderEmailPanel(
   const tone = options?.tone ?? "panel";
   const bg = tone === "warning" ? EMAIL_COLORS.warningBg : tone === "accent" ? EMAIL_COLORS.surfaceAccent : EMAIL_COLORS.surfaceRaised;
   const border = tone === "warning" ? EMAIL_COLORS.warningBorder : tone === "accent" ? "#4a2626" : EMAIL_COLORS.border;
+  const frameClassName =
+    tone === "warning"
+      ? "vk-panel-frame vk-warning-frame"
+      : tone === "accent"
+        ? "vk-panel-frame vk-panel-accent-frame"
+        : "vk-panel-frame";
   const className = tone === "warning" ? "vk-warning" : tone === "accent" ? "vk-panel vk-panel-accent" : "vk-panel";
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="${className}" bgcolor="${bg}" style="margin:0 0 ${options?.marginBottom ?? "22px"};background-color:${bg};border:1px solid ${border};border-radius:14px;">
-    <tr><td class="vk-panel-cell" style="padding:18px 20px;">${innerHtml}</td></tr>
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="${frameClassName}" bgcolor="${border}" style="margin:0 0 ${options?.marginBottom ?? "22px"};background-color:${border};border-radius:14px;">
+    <tr>
+      <td style="padding:1px;border-radius:13px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="${className}" bgcolor="${bg}" style="width:100%;background-color:${bg};border-radius:13px;">
+          <tr><td class="vk-panel-cell" style="padding:18px 20px;">${innerHtml}</td></tr>
+        </table>
+      </td>
+    </tr>
   </table>`;
 }
 
@@ -169,7 +181,9 @@ export function renderEmailLayout(options: EmailLayoutOptions): string {
     a { color:${EMAIL_COLORS.accent}; }
     @media screen and (max-width: 620px) {
       .vk-outer { padding:20px 10px !important; }
-      .vk-card { padding:30px 22px 26px !important; border-radius:16px !important; }
+      .vk-card { padding:30px 22px 26px !important; }
+      .vk-card-frame { border-radius:16px !important; }
+      .vk-card-panel { border-radius:15px !important; }
       .vk-header { padding:0 0 20px !important; }
       .vk-h1 { font-size:24px !important; line-height:1.25 !important; }
       .vk-copy { font-size:16px !important; line-height:1.65 !important; }
@@ -183,29 +197,37 @@ export function renderEmailLayout(options: EmailLayoutOptions): string {
     }
     @media (prefers-color-scheme: dark) {
       body, .vk-body, .vk-outer { background-color:${EMAIL_COLORS.bg} !important; color:${EMAIL_COLORS.body} !important; }
-      .vk-card { background-color:${EMAIL_COLORS.surface} !important; border-color:${EMAIL_COLORS.border} !important; }
+      .vk-card-frame { background-color:${EMAIL_COLORS.border} !important; }
+      .vk-card-panel { background-color:${EMAIL_COLORS.surface} !important; }
       .vk-heading { color:${EMAIL_COLORS.text} !important; }
       .vk-copy { color:${EMAIL_COLORS.body} !important; }
       .vk-muted { color:${EMAIL_COLORS.muted} !important; }
       .vk-soft { color:${EMAIL_COLORS.soft} !important; }
       .vk-accent-text { color:${EMAIL_COLORS.accent} !important; }
-      .vk-panel { background-color:${EMAIL_COLORS.surfaceRaised} !important; border-color:${EMAIL_COLORS.border} !important; }
-      .vk-panel-accent { background-color:${EMAIL_COLORS.surfaceAccent} !important; border-color:#4a2626 !important; }
-      .vk-warning { background-color:${EMAIL_COLORS.warningBg} !important; border-color:${EMAIL_COLORS.warningBorder} !important; }
+      .vk-panel-frame { background-color:${EMAIL_COLORS.border} !important; }
+      .vk-panel { background-color:${EMAIL_COLORS.surfaceRaised} !important; }
+      .vk-panel-accent-frame { background-color:#4a2626 !important; }
+      .vk-panel-accent { background-color:${EMAIL_COLORS.surfaceAccent} !important; }
+      .vk-warning-frame { background-color:${EMAIL_COLORS.warningBorder} !important; }
+      .vk-warning { background-color:${EMAIL_COLORS.warningBg} !important; }
       .vk-warning-text { color:${EMAIL_COLORS.warningText} !important; }
       .vk-btn-cell, .vk-btn { background-color:${EMAIL_COLORS.accentSolid} !important; color:${EMAIL_COLORS.accentForeground} !important; }
       .vk-link { color:${EMAIL_COLORS.accent} !important; }
     }
     [data-ogsc] body, [data-ogsb] body, [data-ogsc] .vk-outer, [data-ogsb] .vk-outer { background-color:${EMAIL_COLORS.bg} !important; color:${EMAIL_COLORS.body} !important; }
-    [data-ogsc] .vk-card, [data-ogsb] .vk-card { background-color:${EMAIL_COLORS.surface} !important; border-color:${EMAIL_COLORS.border} !important; }
+    [data-ogsc] .vk-card-frame, [data-ogsb] .vk-card-frame { background-color:${EMAIL_COLORS.border} !important; }
+    [data-ogsc] .vk-card-panel, [data-ogsb] .vk-card-panel { background-color:${EMAIL_COLORS.surface} !important; }
     [data-ogsc] .vk-heading, [data-ogsb] .vk-heading { color:${EMAIL_COLORS.text} !important; }
     [data-ogsc] .vk-copy, [data-ogsb] .vk-copy { color:${EMAIL_COLORS.body} !important; }
     [data-ogsc] .vk-muted, [data-ogsb] .vk-muted { color:${EMAIL_COLORS.muted} !important; }
     [data-ogsc] .vk-soft, [data-ogsb] .vk-soft { color:${EMAIL_COLORS.soft} !important; }
     [data-ogsc] .vk-accent-text, [data-ogsb] .vk-accent-text { color:${EMAIL_COLORS.accent} !important; }
-    [data-ogsc] .vk-panel, [data-ogsb] .vk-panel { background-color:${EMAIL_COLORS.surfaceRaised} !important; border-color:${EMAIL_COLORS.border} !important; }
-    [data-ogsc] .vk-panel-accent, [data-ogsb] .vk-panel-accent { background-color:${EMAIL_COLORS.surfaceAccent} !important; border-color:#4a2626 !important; }
-    [data-ogsc] .vk-warning, [data-ogsb] .vk-warning { background-color:${EMAIL_COLORS.warningBg} !important; border-color:${EMAIL_COLORS.warningBorder} !important; }
+    [data-ogsc] .vk-panel-frame, [data-ogsb] .vk-panel-frame { background-color:${EMAIL_COLORS.border} !important; }
+    [data-ogsc] .vk-panel, [data-ogsb] .vk-panel { background-color:${EMAIL_COLORS.surfaceRaised} !important; }
+    [data-ogsc] .vk-panel-accent-frame, [data-ogsb] .vk-panel-accent-frame { background-color:#4a2626 !important; }
+    [data-ogsc] .vk-panel-accent, [data-ogsb] .vk-panel-accent { background-color:${EMAIL_COLORS.surfaceAccent} !important; }
+    [data-ogsc] .vk-warning-frame, [data-ogsb] .vk-warning-frame { background-color:${EMAIL_COLORS.warningBorder} !important; }
+    [data-ogsc] .vk-warning, [data-ogsb] .vk-warning { background-color:${EMAIL_COLORS.warningBg} !important; }
     [data-ogsc] .vk-warning-text, [data-ogsb] .vk-warning-text { color:${EMAIL_COLORS.warningText} !important; }
     [data-ogsc] .vk-btn, [data-ogsb] .vk-btn, [data-ogsc] .vk-btn-cell, [data-ogsb] .vk-btn-cell { background-color:${EMAIL_COLORS.accentSolid} !important; color:${EMAIL_COLORS.accentForeground} !important; }
     [data-ogsc] .vk-link, [data-ogsb] .vk-link { color:${EMAIL_COLORS.accent} !important; }
@@ -233,11 +255,17 @@ export function renderEmailLayout(options: EmailLayoutOptions): string {
               </td>
             </tr>
             <tr>
-              <td class="vk-card" bgcolor="${EMAIL_COLORS.surface}" style="background-color:${EMAIL_COLORS.surface};border:1px solid ${EMAIL_COLORS.border};border-radius:18px;padding:38px 38px 34px;">
-                ${eyebrow ? renderEmailEyebrow(eyebrow, eyebrowTone) : ""}
-                <h1 class="vk-heading vk-h1" style="margin:0 0 20px;font-family:${EMAIL_FONT_STACK};font-size:26px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;color:${EMAIL_COLORS.text};">${escapeHtml(heading)}</h1>
-                ${bodyHtml}
-                ${cardNoteHtml ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;"><tr><td style="border-top:1px solid ${EMAIL_COLORS.border};padding:18px 0 0;"><div class="vk-muted" style="font-family:${EMAIL_FONT_STACK};font-size:13px;line-height:1.6;color:${EMAIL_COLORS.muted};">${cardNoteHtml}</div></td></tr></table>` : ""}
+              <td class="vk-card-frame" bgcolor="${EMAIL_COLORS.border}" style="padding:1px;background-color:${EMAIL_COLORS.border};border-radius:18px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="vk-card-panel" bgcolor="${EMAIL_COLORS.surface}" style="width:100%;background-color:${EMAIL_COLORS.surface};border-radius:17px;">
+                  <tr>
+                    <td class="vk-card" style="padding:38px 38px 34px;">
+                      ${eyebrow ? renderEmailEyebrow(eyebrow, eyebrowTone) : ""}
+                      <h1 class="vk-heading vk-h1" style="margin:0 0 20px;font-family:${EMAIL_FONT_STACK};font-size:26px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;color:${EMAIL_COLORS.text};">${escapeHtml(heading)}</h1>
+                      ${bodyHtml}
+                      ${cardNoteHtml ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;"><tr><td style="border-top:1px solid ${EMAIL_COLORS.border};padding:18px 0 0;"><div class="vk-muted" style="font-family:${EMAIL_FONT_STACK};font-size:13px;line-height:1.6;color:${EMAIL_COLORS.muted};">${cardNoteHtml}</div></td></tr></table>` : ""}
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
             <tr>

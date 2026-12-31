@@ -15,9 +15,10 @@ export interface AliasForwardBannerInput {
 export function buildAliasForwardBannerHtml(input: AliasForwardBannerInput): string {
   const font =
     "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#131010" style="width:100%;margin:0 0 20px;background-color:#131010;border-collapse:collapse;">
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 20px;border-collapse:collapse;">
   <tr>
-    <td style="padding:0;border-left:4px solid #e55757;border-radius:0 12px 12px 0;background-color:#131010;">
+    <td width="4" bgcolor="#e55757" style="width:4px;padding:0;font-size:0;line-height:0;background-color:#e55757;">&nbsp;</td>
+    <td bgcolor="#131010" style="padding:0;background-color:#131010;border-radius:0 12px 12px 0;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr>
           <td style="padding:14px 16px 6px;font-family:${font};">

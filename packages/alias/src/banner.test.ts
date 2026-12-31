@@ -16,6 +16,9 @@ describe("alias forward banner", () => {
     expect(html).toContain("Camille Martin &lt;camille@example.test&gt;");
     expect(html).toContain("courses@alias.vaultkeepr.xyz");
     expect(html).toContain('role="presentation"');
+    expect(html).not.toContain("border-left:4px");
+    expect(html).toContain('width="4"');
+    expect(html).toContain("border-radius:0 12px 12px 0");
   });
 
   it("escapes sender and alias values", () => {

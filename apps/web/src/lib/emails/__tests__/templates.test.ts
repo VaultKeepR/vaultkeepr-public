@@ -104,6 +104,30 @@ describe("branded email theme", () => {
     }
   });
 
+  it("draws rounded card and panel outlines with nested 1px frames instead of CSS borders", () => {
+    const invite = buildInviteEmailHtml("https://vaultkeepr.xyz/legacy/invite#demo", "fr");
+    const license = buildLicenseEmailHtml({
+      locale: "fr",
+      licenseKey: "VK-DEMO-1234-ABCD",
+      premiumUntil: "2027-03-31",
+    });
+    const otp = buildVaultDeleteOtpEmailHtml({
+      locale: "en",
+      code: "482913",
+      accountAddress: "0x1a2B3c4D5e6F7890AbCdEf1234567890aBcDeF12",
+    });
+    expect(invite).toContain('class="vk-card-frame"');
+    expect(invite).toContain('class="vk-card-panel"');
+    expect(invite).toContain('class="vk-panel-frame"');
+    expect(invite).toContain("background-color:#131010;border-radius:17px;");
+    expect(invite).toContain("padding:1px;background-color:#2b2020;border-radius:18px;");
+    expect(license).toContain("vk-panel-accent-frame");
+    expect(otp).toContain("vk-warning-frame");
+    for (const html of [invite, license, otp]) {
+      expect(html).not.toMatch(/class="vk-(?:card|panel)[^"]*"[^>]*style="[^"]*border:/);
+    }
+  });
+
   it("keeps the logo alt text and compact mobile styles", () => {
     const html = buildInviteEmailHtml("https://vaultkeepr.xyz/legacy/invite#demo", "fr");
     expect(html).toContain('alt="VaultKeepR"');
