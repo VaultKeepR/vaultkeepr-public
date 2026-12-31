@@ -3,6 +3,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
+    setupFiles: ["./src/testSetup.ts"],
+    // Align with packages/core public config and CI (Argon2id fixtures under parallel load).
     testTimeout: 60000,
     // Threads avoid the forks-pool worker RPC timeout seen on CPU-heavy crypto suites.
     pool: "threads",

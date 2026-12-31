@@ -54,6 +54,10 @@ import { argon2id } from "@noble/hashes/argon2.js";
 import { fetchFromStorage } from "@vaultkeepr/ipfs";
 import { getStoredSecretKey } from "../storage/secretKeyStorage";
 
+// The tests supply the derivation explicitly: core refuses to derive without a provider.
+const jsDerive = async (pw: string, _sig: string, salt: Uint8Array) =>
+deriveKeyFromPasswordArgon2(pw, salt);
+
 const SECRET_KEY = "vk-test-secret-key-0123456789abcdef";
 
 function sampleVault(): Vault {
@@ -99,7 +103,7 @@ describe("secret-key (passwordless) payloads: extension interop", () => {
   it("writes a payload the extension can decrypt with Argon2(secretKey)", async () => {
     vi.mocked(getStoredSecretKey).mockResolvedValue(SECRET_KEY);
 
-    const payload: PasswordPayload = JSON.parse(await encryptVaultPayload(sampleVault(), "unrelated-password"));
+    const payload: PasswordPayload = JSON.parse(await encryptVaultPayload(sampleVault(), "unrelated-password", undefined, jsDerive));
     expect(payload.version).toBe(4);
 
     // Read path of the extension: deriveKeyFromPasswordArgon2(storedSk, salt) then decryptVault.
@@ -116,26 +120,26 @@ describe("secret-key (passwordless) payloads: extension interop", () => {
     vi.mocked(getStoredSecretKey).mockResolvedValue(SECRET_KEY);
     vi.mocked(fetchFromStorage).mockResolvedValue(await extensionStylePayload(sampleVault(), SECRET_KEY));
 
-    const vault = await loadFromIpfs("bafytest", "phone-password", "");
+    const vault = await loadFromIpfs("bafytest", "phone-password", "", undefined, jsDerive);
 
     expect(vault.entries[0]?.password).toBe("s3cretP@ss");
   }, 120000);
 
   it("still loads a password-written payload when a secret key is also stored", async () => {
     vi.mocked(getStoredSecretKey).mockResolvedValueOnce(null); // write side: password-only identity
-    const payloadStr = await encryptVaultPayload(sampleVault(), "phone-password");
+    const payloadStr = await encryptVaultPayload(sampleVault(), "phone-password", undefined, jsDerive);
     vi.mocked(getStoredSecretKey).mockResolvedValue(SECRET_KEY); // read side: a secret key is now stored
     vi.mocked(fetchFromStorage).mockResolvedValue(payloadStr);
 
-    const vault = await loadFromIpfs("bafytest", "phone-password", "");
+    const vault = await loadFromIpfs("bafytest", "phone-password", "", undefined, jsDerive);
 
     expect(vault.entries[0]?.url).toBe("https://example.com");
   }, 120000);
 
   it("keeps the 'Mot de passe incorrect.' error for a wrong password on a password-only device", async () => {
-    vi.mocked(fetchFromStorage).mockResolvedValue(await encryptVaultPayload(sampleVault(), "right-password"));
+    vi.mocked(fetchFromStorage).mockResolvedValue(await encryptVaultPayload(sampleVault(), "right-password", undefined, jsDerive));
 
-    await expect(loadFromIpfs("bafytest", "wrong-password", "")).rejects.toThrow("Mot de passe incorrect.");
+    await expect(loadFromIpfs("bafytest", "wrong-password", "", undefined, jsDerive)).rejects.toThrow("Mot de passe incorrect.");
   }, 120000);
 
   it("reads a secret-key payload through the WebView derivation, not the JS one", async () => {

@@ -3,6 +3,7 @@ import { bytesToHex, deriveKeyFromPasswordArgon2, getHiddenWalletFromSecretKey, 
 import { resolveLocalIdentity, resolvePairedIdentity, type SyncIdentity } from "./syncIdentity";
 import { isValidVaultSecretKey } from "./webLocalIdentity";
 import type { StoredVaultBlob } from "./store";
+import "./argon2Setup";
 
 export function myVaultsMessage(eoa: string, ts: number): string {
   return `vaultkeepr-my-vaults:${eoa.trim().toLowerCase()}:${ts}`;

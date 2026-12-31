@@ -32,7 +32,7 @@ export async function remoteOpensWith(
   cid: string,
   password: string,
   signature: string,
-  derive?: Parameters<LoadFromIpfs>[4]
+  derive: Parameters<LoadFromIpfs>[4]
 ): Promise<boolean> {
   try {
     await load(cid, password, signature, undefined, derive);

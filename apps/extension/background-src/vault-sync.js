@@ -7,6 +7,7 @@
 
 
 
+import "./argon2-provider.js";
 import { isVaultKeeperTab, waitForTabLoad, stableEntryId } from "./utils.js";
 import { redactAddress, redactSignature, redactCid } from "./redact.js";
 import {

@@ -9,6 +9,7 @@
 
 
 
+import "./argon2-provider.js";
 import {
   sanitizeForChromeMessage,
   urlMatchesEntry,

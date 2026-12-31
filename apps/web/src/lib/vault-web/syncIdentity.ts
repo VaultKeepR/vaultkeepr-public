@@ -4,6 +4,7 @@ export { computeAaLookupIdHash, fragmentedLookupCandidates };
 import { getAddress } from "viem";
 import { privateKeyToAccount, type LocalAccount } from "viem/accounts";
 import { computeSmartAccountAddress } from "../../../../../packages/smart-account/src/kernel";
+import "./argon2Setup";
 
 export type SyncIdentitySource = "local" | "paired-secretkey" | "paired-argon2id" | "paired-legacy";
 

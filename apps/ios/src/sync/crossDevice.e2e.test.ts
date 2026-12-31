@@ -1,3 +1,4 @@
+import { deriveKeyFromPasswordArgon2 } from "@vaultkeepr/core";
 
 
 
@@ -58,6 +59,10 @@ import {
   MOBILE_MAX_PAYLOAD_VERSION } from
 "@vaultkeepr/core";
 
+// The tests supply the derivation explicitly: core refuses to derive without a provider.
+const jsDerive = async (pw: string, _sig: string, salt: Uint8Array) =>
+deriveKeyFromPasswordArgon2(pw, salt);
+
 
 
 class MockIpfs {
@@ -106,7 +111,7 @@ class Device {
       return;
     }
 
-    const remoteVault = await loadFromIpfs(remoteCid, password, "");
+    const remoteVault = await loadFromIpfs(remoteCid, password, "", undefined, jsDerive);
     const merged = mergeVaults(this.vault, remoteVault, this.mergeBase);
     this.vault = merged;
     this.storedCid = remoteCid;
@@ -121,7 +126,7 @@ class Device {
 
   async uploadToRemote(ipfs: MockIpfs, password: string): Promise<string> {
 
-    const payloadStr = await encryptVaultPayload(this.vault, password, "");
+    const payloadStr = await encryptVaultPayload(this.vault, password, "", jsDerive);
     const cid = await ipfs.upload(payloadStr);
     const parsed = JSON.parse(payloadStr) as {updatedAt?: number;};
     this.storedCid = cid;

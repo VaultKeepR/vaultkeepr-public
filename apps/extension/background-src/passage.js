@@ -9,6 +9,7 @@
  * that uploadToIpfsFromExtension uses for a key-less device (its effectiveAddress). The server stores
  * the legacy pointer under that address (lowercased).
  */
+import "./argon2-provider.js";
 import {
   PASSAGE_ENABLED,
   computeSmartAccountAddress,

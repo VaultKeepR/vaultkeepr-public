@@ -11,6 +11,7 @@ import {
 } from "@vaultkeepr/core";
 import { readTextFileOrNull, writePrivateFileAtomic } from "./config";
 import { stripTrailingSlashes } from "./text";
+import "./argon2Setup";
 
 /**
  * What the CLI needs to be a vault client: the vault password received from the

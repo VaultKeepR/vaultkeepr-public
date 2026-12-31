@@ -1,13 +1,8 @@
 import { keccak256, toHex, toBytes, bytesToHex, getAddress } from "viem";
-import { privateKeyToAccount, type LocalAccount } from "viem/accounts";
 import { argon2id } from "@noble/hashes/argon2.js";
-
-
-
-
+import { privateKeyToAccount, type LocalAccount } from "viem/accounts";
 
 const HW_ARGON2_OPTS = { t: 3, m: 65536, p: 4, dkLen: 32 };
-
 
 const _hwCache = new Map<string, LocalAccount>();
 
@@ -20,20 +15,110 @@ salt: Uint8Array,
 opts: {t: number;m: number;p: number;dkLen: number;})
 => Promise<Uint8Array> | Uint8Array;
 
-let _argon2Provider: Argon2ProviderFn | null = null;
+/**
+ * The provider is process-wide, not per module instance: a bundler can load
+ * two copies of this file (extension background and popup, for instance) and a
+ * derivation in one must see the provider registered by the other.
+ */
+type ProviderSlot = {
+  provider: Argon2ProviderFn | null;
+  waiters: Set<() => void>;
+};
 
+const PROVIDER_SLOT_KEY = "__vaultkeeprArgon2Provider";
 
-
-
-
-export function setArgon2Provider(fn: Argon2ProviderFn): void {
-  _argon2Provider = fn;
+function providerSlot(): ProviderSlot {
+  const holder = globalThis as unknown as Record<string, ProviderSlot | undefined>;
+  holder[PROVIDER_SLOT_KEY] ??= { provider: null, waiters: new Set() };
+  return holder[PROVIDER_SLOT_KEY] as ProviderSlot;
 }
 
+/** How long a derivation waits for the platform provider before refusing. */
+export const ARGON2_PROVIDER_TIMEOUT_MS = 20_000;
+let _providerTimeoutMs = ARGON2_PROVIDER_TIMEOUT_MS;
 
+/** Test only: shorten the wait so a refusal test does not sleep for the default. */
+export function setArgon2ProviderTimeoutMs(ms: number): void {
+  _providerTimeoutMs = ms;
+}
 
+/**
+ * No provider was registered before the derivation deadline. Deriving here in
+ * pure JavaScript is refused on purpose: it blocks the UI thread for seconds on
+ * a phone, so the platform implementation has to be registered first.
+ */
+export class Argon2ProviderMissingError extends Error {
+  constructor(timeoutMs: number) {
+    super(
+      `Argon2id derivation needs a provider and none was registered within ${timeoutMs} ms. ` +
+        `Call setArgon2Provider() with the platform implementation (native module, WebView or hash-wasm) before deriving the hidden wallet.`
+    );
+    this.name = "Argon2ProviderMissingError";
+  }
+}
 
+export function setArgon2Provider(fn: Argon2ProviderFn): void {
+  if (typeof fn !== "function") {
+    throw new TypeError("setArgon2Provider expects a function");
+  }
+  const slot = providerSlot();
+  slot.provider = fn;
+  for (const resolve of slot.waiters) resolve();
+  slot.waiters.clear();
+}
 
+/**
+ * Explicit provider for runtimes that accept the pure-JS Argon2id cost: node
+ * CLI, extension popup, web tab. Mobile apps must register their WebView or
+ * native implementation instead, because the JS one blocks the UI thread.
+ * Nothing registers this automatically: a runtime with no provider refuses to
+ * derive rather than freeze silently.
+ */
+export function createJsArgon2Provider(): Argon2ProviderFn {
+  return (input, salt, opts) => argon2id(input, salt, opts);
+}
+
+export function hasArgon2Provider(): boolean {
+  return providerSlot().provider !== null;
+}
+
+/** Test only: forget the registered provider so a later derivation waits again. */
+export function clearArgon2Provider(): void {
+  providerSlot().provider = null;
+}
+
+/**
+ * Resolve once a provider is registered, or reject when the deadline passes.
+ * The app registers its WebView/native implementation when the bridge is
+ * ready, which can be after the first derivation request on a cold start, so a
+ * derivation waits here instead of failing the launch.
+ */
+export function waitForArgon2Provider(timeoutMs: number = _providerTimeoutMs): Promise<void> {
+  const slot = providerSlot();
+  if (slot.provider) return Promise.resolve();
+  return new Promise<void>((resolve, reject) => {
+    const onProvider = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      slot.waiters.delete(onProvider);
+      reject(new Argon2ProviderMissingError(timeoutMs));
+    }, timeoutMs);
+    slot.waiters.add(onProvider);
+  });
+}
+
+async function deriveWithProvider(inputBytes: Uint8Array, salt: Uint8Array): Promise<Uint8Array> {
+  if (!providerSlot().provider) {
+    await waitForArgon2Provider();
+  }
+  const provider = providerSlot().provider;
+  if (!provider) {
+    throw new Argon2ProviderMissingError(_providerTimeoutMs);
+  }
+  return await provider(inputBytes, salt, HW_ARGON2_OPTS);
+}
 
 function deriveHwSalt(secretKey: string): Uint8Array {
   const hash = keccak256(toHex(secretKey));
@@ -62,12 +147,7 @@ async function _derivePrivateKey(masterPassword: string, secretKey?: string): Pr
   const salt = deriveHwSalt(secretKey);
   const input = `${secretKey}:${masterPassword}`;
   const inputBytes = new TextEncoder().encode(input);
-  let derived: Uint8Array;
-  if (_argon2Provider) {
-    derived = await _argon2Provider(inputBytes, salt, HW_ARGON2_OPTS);
-  } else {
-    derived = argon2id(inputBytes, salt, HW_ARGON2_OPTS);
-  }
+  const derived = await deriveWithProvider(inputBytes, salt);
   return bytesToHex(derived) as `0x${string}`;
 }
 
@@ -147,12 +227,7 @@ secretKey: string)
 : Promise<`0x${string}`> {
   const salt = deriveHwSalt(secretKey);
   const inputBytes = new TextEncoder().encode(secretKey);
-  let derived: Uint8Array;
-  if (_argon2Provider) {
-    derived = await _argon2Provider(inputBytes, salt, HW_ARGON2_OPTS);
-  } else {
-    derived = argon2id(inputBytes, salt, HW_ARGON2_OPTS);
-  }
+  const derived = await deriveWithProvider(inputBytes, salt);
   return bytesToHex(derived) as `0x${string}`;
 }
 
