@@ -1134,7 +1134,7 @@ export const fr: Translations = {
     restorePurchases: "Restaurer mes achats",
     licenseTitle: "Licence web (e-mail)",
     licenseDesc:
-      "Achat sur le site ? Saisissez votre clé VK-… Utilisez le même wallet que sur le web et dans l’extension.",
+      "Achat sur le site ? Saisissez votre clé VK-… Utilisez le même compte que sur le web et dans l’extension.",
     licensePlaceholder: "VK-XXXX-XXXX-XXXX-XXXX",
     activateLicense: "Activer la clé",
     planPremiumName: "Premium",
@@ -1360,7 +1360,7 @@ export const fr: Translations = {
     noRestore: "Aucun achat à restaurer.",
     purchaseError: "Erreur d'achat",
     needWalletForLicense:
-      "Connectez d’abord le wallet (même adresse que sur le web / l’extension).",
+      "Connectez d’abord votre compte (même adresse que sur le web / l’extension).",
     licenseApiUnavailable:
       "URL du serveur premium non configurée dans le build de l’app.",
     licenseEmpty: "Saisissez la clé de licence.",
@@ -1523,16 +1523,16 @@ export const fr: Translations = {
     back: "Retour",
     loading: "Chargement",
     premiumDescription:
-      "Un abonnement Premium actif sur iOS, l'extension ou la webapp est valable sur tous les appareils (même compte wallet ou email).",
+      "Un abonnement Premium actif sur iOS, l'extension ou la webapp est valable sur tous les appareils (même compte : adresse ou e-mail).",
     premiumFeaturesTitle: "Inclus avec Premium :",
     activateKeyHint: "Activer une clé reçue par email ou après achat.",
     buyLicense: "Acheter une licence",
     keyActivated: "Clé activée. Rechargez la page coffre pour voir le Premium.",
     connectWalletPremium:
-      "Connectez votre wallet pour voir le statut Premium ou activer une clé.",
+      "Connectez votre compte pour voir le statut Premium ou activer une clé.",
     syncCidDescription:
       "Vider le cache du CID pour forcer une récupération fraîche depuis l'API.",
-    connectWallet: "Connectez votre wallet.",
+    connectWallet: "Connectez votre compte.",
     aboutDescription:
       "Vault Keeper stocke vos mots de passe de manière décentralisée. Aucune donnée n'est envoyée à nos serveurs. Votre vault chiffré est stocké sur IPFS.",
     langEn: "English",
@@ -1703,9 +1703,9 @@ export const fr: Translations = {
     hintAutofillFields: "Détection des champs",
     hintAutofillTotp: "2FA / TOTP",
     tooltipExtTabIpfs:
-      "Chargez un coffre déjà sauvegardé sur IPFS : connectez le même wallet, saisissez le mot de passe maître, puis déverrouillez.",
+      "Chargez un coffre déjà sauvegardé sur IPFS : connectez le même compte, saisissez le mot de passe maître, puis déverrouillez.",
     tooltipExtTabLocalVault:
-      "Créez d’abord un coffre stocké uniquement dans ce navigateur. Connectez un wallet dans Paramètres plus tard pour synchroniser des sauvegardes chiffrées sur IPFS.",
+      "Créez d’abord un coffre stocké uniquement dans ce navigateur. Connectez un compte dans Paramètres plus tard pour synchroniser des sauvegardes chiffrées sur IPFS.",
     extLockedAutofillHint:
       "Astuce : après déverrouillage, utilisez l’extension sur les pages de connexion pour l’autofill : ou copiez depuis une entrée si le site est particulier.",
   },

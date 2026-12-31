@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildClaimEmailHtml,
-  buildInviteEmailHtml,
-  getClaimSubject,
-  getInviteSubject,
-} from "../../legacyEmails";
+import { buildInviteEmailHtml, getInviteSubject } from "../../legacyEmails";
 import {
   buildLegacyNotifyEmailHtml,
   getLegacyNotifySubject,
@@ -30,8 +25,6 @@ import {
 const TEMPLATE_HTML = [
   buildInviteEmailHtml("https://vaultkeepr.xyz/legacy/invite#demo", "fr"),
   buildInviteEmailHtml("https://vaultkeepr.xyz/legacy/invite#demo", "en"),
-  buildClaimEmailHtml("https://vaultkeepr.xyz/legacy/claim#demo", "fr"),
-  buildClaimEmailHtml("https://vaultkeepr.xyz/legacy/claim#demo", "en"),
   buildLicenseEmailHtml({
     locale: "fr",
     licenseKey: "VK-DEMO-1234-ABCD",
@@ -170,18 +163,6 @@ describe("legacy emails", () => {
     expect(getInviteSubject("en")).toContain("digital legacy beneficiary");
   });
 
-  it("renders the claim template in both languages with accented French", () => {
-    const fr = buildClaimEmailHtml("https://vaultkeepr.xyz/legacy/claim#demo", "fr");
-    const en = buildClaimEmailHtml("https://vaultkeepr.xyz/legacy/claim#demo", "en");
-    expect(fr).toContain("Héritage réclamable on-chain");
-    expect(fr).toContain("Réclamer l&#39;héritage");
-    expect(fr).toContain("période de grâce est limitée");
-    expect(en).toContain("Legacy claimable on chain");
-    expect(en).toContain("Claim the legacy");
-    expect(getClaimSubject("fr")).toContain("Héritage numérique");
-    expect(getClaimSubject("en")).toContain("claimable on chain");
-  });
-
   it("renders all five notification types in both languages", () => {
     const types: LegacyEmailType[] = [
       "heartbeat_warning",
@@ -211,7 +192,39 @@ describe("legacy emails", () => {
     const warningEn = buildLegacyNotifyEmailHtml("heartbeat_warning", "en", 14);
     expect(warningEn).toContain("Heartbeat Reminder");
     expect(warningEn).toContain("days remaining");
-    expect(getLegacyNotifySubject("claim_ready", "fr")).toContain("réclamer");
+    expect(getLegacyNotifySubject("claim_ready", "fr")).toContain("prêt à être réclamé");
+    expect(getLegacyNotifySubject("claim_ready", "en")).toContain("Ready to Claim");
+    const claimFr = buildLegacyNotifyEmailHtml("claim_ready", "fr", 0);
+    const claimEn = buildLegacyNotifyEmailHtml("claim_ready", "en", 0);
+    expect(claimFr).toContain("Héritage prêt à être réclamé");
+    expect(claimFr).not.toContain("Délai d'inactivité de votre héritage atteint");
+    expect(claimEn).toContain("Legacy Ready to Claim");
+    expect(claimEn).not.toContain("Legacy Inactivity Deadline Reached");
+    for (const html of [claimFr, claimEn]) {
+      expect(html).not.toContain("notre serveur le laisse");
+      expect(html).not.toContain("our server lets them");
+      expect(html).not.toContain("lien reçu par e-mail");
+      expect(html).not.toContain("link received by email");
+      expect(html).toContain("on-chain");
+    }
+    expect(claimFr).toContain("frais de réseau");
+    expect(claimEn).toContain("network fees");
+    expect(claimFr).toContain("localement dans votre navigateur");
+    expect(claimEn).toContain("locally in your browser");
+    expect(claimFr).toContain("ne reçoit ni votre clé de déchiffrement");
+    expect(claimEn).toContain("never receives your decryption key");
+    expect(claimFr).toContain("relais VaultKeepR peut la sponsoriser");
+    expect(claimEn).toContain("VaultKeepR relay may sponsor it");
+    const claimCriticalFr = buildLegacyNotifyEmailHtml("heartbeat_critical", "fr", 3);
+    const claimCriticalEn = buildLegacyNotifyEmailHtml("heartbeat_critical", "en", 3);
+    for (const html of [claimCriticalFr, claimCriticalEn]) {
+      expect(html).not.toContain("notre serveur le laisse");
+      expect(html).not.toContain("our server lets them");
+      expect(html).not.toContain("lien reçu par e-mail");
+      expect(html).not.toContain("link received by email");
+    }
+    expect(claimCriticalFr).toContain("localement dans son navigateur");
+    expect(claimCriticalEn).toContain("locally in their browser");
   });
 
   it("escapes daysRemaining in legacy notifications", () => {
@@ -244,13 +257,21 @@ describe("premium license email", () => {
     expect(fr).toContain("Clé de licence");
     expect(fr).toContain("31 mars 2027");
     expect(fr).toContain("Comment activer");
-    expect(fr).toContain("Paramètres › Premium › Saisir la clé");
+    expect(fr).toContain("Extension : Paramètres › Premium › collez la clé puis « Activer la clé »");
+    expect(fr).toContain("Web : ouvrez votre coffre avec la même adresse de compte que dans l’extension");
+    expect(fr).toContain("Mobile : abonnez-vous dans l’application (App Store / Google Play)");
+    expect(fr).not.toContain("Saisir la clé");
     expect(fr).not.toContain("How to activate");
     expect(en).toContain("Thank you for your purchase!");
     expect(en).toContain("Your <strong>Cloud Pro</strong> license is active.");
     expect(en).toContain("License key");
     expect(en).toContain("March 31, 2027");
     expect(en).toContain("How to activate");
+    expect(en).toContain("Extension: Settings › Premium › paste the key, then “Activate key”");
+    expect(en).toContain("Web: open your vault with the same account address you used in the extension");
+    expect(en).toContain("Mobile: subscribe in the app (App Store / Google Play)");
+    expect(en).not.toContain("Web / Extension →");
+    expect(en).not.toContain("Activate License");
     expect(en).not.toContain("Comment activer");
     expect(getLicenseEmailSubject("fr", "cloud_pro")).toBe(
       "VaultKeepR Cloud Pro — Votre clé de licence"
@@ -330,9 +351,12 @@ describe("contact notification email", () => {
     });
     expect(fr).toContain("Nouveau message de contact");
     expect(fr).toContain("Nom");
+    expect(fr).toContain("E-mail");
+    expect(fr).toContain("Répondez directement à cet e-mail pour répondre à l&#39;expéditeur.");
     expect(fr).toContain("Ligne 1<br>Ligne &lt;2&gt; &amp; suite");
     expect(en).toContain("New contact message");
     expect(en).toContain("Name");
+    expect(en).toContain("Reply directly to this email to answer the sender.");
     expect(en).toContain("Line 1<br>Line &lt;2&gt;");
     expect(fr).not.toContain("<script>");
     expect(fr).not.toContain("Ligne <2>");
@@ -368,5 +392,26 @@ describe("enterprise magic-link emails", () => {
     expect(adminEn).toContain("Platform operator sign-in");
     expect(adminEn).toContain("Platform Operator");
     expect(consoleEn).not.toContain("Connexion opérateur");
+    for (const html of [
+      buildMagicLinkEmailHtml({ kind: "console", locale: "fr", link, year: 2026 }),
+      buildMagicLinkEmailHtml({ kind: "console", locale: "en", link, year: 2026 }),
+      buildMagicLinkEmailHtml({ kind: "admin", locale: "fr", link, year: 2026 }),
+      buildMagicLinkEmailHtml({ kind: "admin", locale: "en", link, year: 2026 }),
+    ]) {
+      expect(html).not.toContain("Zero-knowledge");
+      expect(html).not.toContain("aucun secret n'est contenu");
+      expect(html).not.toContain("no secret is contained");
+      expect(html).toMatch(/usage unique|single-use/);
+      expect(html).toMatch(/personnel|personal/);
+      expect(html).toMatch(/Aucun mot de passe ni clé de coffre|No vault password or key/);
+    }
+    for (const text of [
+      buildMagicLinkText({ kind: "console", locale: "fr", link, year: 2026 }),
+      buildMagicLinkText({ kind: "admin", locale: "en", link, year: 2026 }),
+    ]) {
+      expect(text).not.toContain("Zero-knowledge");
+      expect(text).not.toContain("aucun secret n'est contenu");
+      expect(text).not.toContain("no secret is contained");
+    }
   });
 });

@@ -27,7 +27,8 @@ export function getMagicLinkContent(kind: MagicLinkKind, locale: EmailLocale): M
         cta: "Accéder au dashboard",
         footer:
           "VaultKeepR Platform — Accès réservé aux opérateurs autorisés. " +
-          "Zero-knowledge : aucun secret n'est contenu dans cet email.",
+          "Ce lien de connexion à usage unique est personnel : ne le partagez pas. " +
+          "Aucun mot de passe ni clé de coffre n'est inclus dans cet e-mail.",
         label: "Platform Operator",
         fallbackHelp: "Si le bouton ne fonctionne pas, copiez et collez ce lien dans votre navigateur :",
         rights: "Tous droits réservés.",
@@ -43,7 +44,8 @@ export function getMagicLinkContent(kind: MagicLinkKind, locale: EmailLocale): M
       cta: "Open the dashboard",
       footer:
         "VaultKeepR Platform — Access restricted to authorized operators. " +
-        "Zero-knowledge: no secret is contained in this email.",
+        "This single-use sign-in link is personal: do not share it. " +
+        "No vault password or key is included in this email.",
       label: "Platform Operator",
       fallbackHelp: "If the button does not work, copy and paste this link into your browser:",
       rights: "All rights reserved.",
@@ -61,7 +63,8 @@ export function getMagicLinkContent(kind: MagicLinkKind, locale: EmailLocale): M
       cta: "Se connecter",
       footer:
         "VaultKeepR Console — Dashboard admin IT. " +
-        "Zero-knowledge : aucun secret n'est contenu dans cet email.",
+        "Ce lien de connexion à usage unique est personnel : ne le partagez pas. " +
+        "Aucun mot de passe ni clé de coffre n'est inclus dans cet e-mail.",
       label: "Console Admin",
       fallbackHelp: "Si le bouton ne fonctionne pas, copiez et collez ce lien dans votre navigateur :",
       rights: "Tous droits réservés.",
@@ -77,7 +80,8 @@ export function getMagicLinkContent(kind: MagicLinkKind, locale: EmailLocale): M
     cta: "Sign in",
     footer:
       "VaultKeepR Console — IT admin dashboard. " +
-      "Zero-knowledge: no secret is contained in this email.",
+      "This single-use sign-in link is personal: do not share it. " +
+      "No vault password or key is included in this email.",
     label: "Console Admin",
     fallbackHelp: "If the button does not work, copy and paste this link into your browser:",
     rights: "All rights reserved.",

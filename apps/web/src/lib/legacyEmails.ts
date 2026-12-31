@@ -30,42 +30,8 @@ export function buildInviteEmailHtml(inviteLink: string, locale: "fr" | "en"): s
   });
 }
 
-export function buildClaimEmailHtml(claimLink: string, locale: "fr" | "en"): string {
-  const isFr = locale === "fr";
-  const body = isFr
-    ? "L'héritage numérique dont vous êtes bénéficiaire est réclamable. Ouvrez le lien privé ci-dessous : il envoie la réclamation ; une fois la réclamation validée, notre serveur vous laisse ouvrir et déchiffrer la part qui vous est destinée. Selon le mode de désignation, des frais réseau peuvent rester à la charge du bénéficiaire."
-    : "The digital legacy you are a beneficiary of is claimable. Open the private link below: it sends the claim; once the claim is validated, our server lets you open and decrypt the part set aside for you. Depending on how the beneficiary is designated, network fees may remain the beneficiary's responsibility.";
-  const warning = isFr
-    ? "La période de grâce est limitée. Réclamez l'enregistrement on-chain dès que possible."
-    : "The grace period is limited. Claim the on-chain record as soon as possible.";
-
-  const warningHtml = `<p class="vk-warning-text" style="margin:0;font-family:${EMAIL_FONT_STACK};font-size:14px;line-height:1.65;color:${EMAIL_COLORS.warningText};">${escapeHtml(warning)}</p>`;
-
-  const bodyHtml = [
-    renderEmailParagraph(escapeHtml(body)),
-    renderEmailButton(claimLink, isFr ? "Réclamer l'héritage" : "Claim the legacy"),
-    renderEmailPanel(warningHtml, { tone: "warning" }),
-  ].join("\n");
-
-  return renderEmailLayout({
-    locale,
-    title: `VaultKeepR — ${isFr ? "Héritage réclamable on-chain" : "Legacy claimable on chain"}`,
-    heading: isFr ? "Héritage réclamable on-chain" : "Legacy claimable on chain",
-    preheader: isFr ? "Un héritage numérique est réclamable." : "A digital legacy is claimable.",
-    eyebrow: isFr ? "Héritage numérique" : "Digital legacy",
-    eyebrowTone: "warning",
-    bodyHtml,
-  });
-}
-
 export function getInviteSubject(locale: "fr" | "en"): string {
   return locale === "fr"
     ? "VaultKeepR — Vous êtes bénéficiaire d'un héritage numérique"
     : "VaultKeepR — You've been designated as a digital legacy beneficiary";
-}
-
-export function getClaimSubject(locale: "fr" | "en"): string {
-  return locale === "fr"
-    ? "VaultKeepR — Héritage numérique, réclamable on-chain"
-    : "VaultKeepR — Digital legacy, claimable on chain";
 }

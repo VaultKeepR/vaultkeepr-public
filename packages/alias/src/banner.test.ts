@@ -11,8 +11,8 @@ describe("alias forward banner", () => {
     expect(html).not.toContain("app.vaultkeepr.xyz");
     expect(html).toContain("#131010");
     expect(html).toContain("#e55757");
-    expect(html).toContain("Forwarded / Transféré");
-    expect(html).toContain("From / De :");
+    expect(html).toContain("Transféré / Forwarded");
+    expect(html).toContain("De / From :");
     expect(html).toContain("Camille Martin &lt;camille@example.test&gt;");
     expect(html).toContain("courses@alias.vaultkeepr.xyz");
     expect(html).toContain('role="presentation"');

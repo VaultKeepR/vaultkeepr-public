@@ -1,4 +1,4 @@
-import { EMAIL_COLORS, EMAIL_FONT_STACK, escapeHtml, renderEmailLayout, renderEmailPanel, type EmailLocale } from "./theme";
+import { EMAIL_COLORS, EMAIL_FONT_STACK, escapeHtml, renderEmailLayout, renderEmailPanel, renderEmailParagraph, type EmailLocale } from "./theme";
 
 function sanitizeHeaderValue(value: string): string {
   return value.replace(/[\r\n]+/g, " ").trim();
@@ -26,7 +26,7 @@ export function buildContactEmailHtml(input: ContactEmailInput): string {
 
   const metaRows = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
     ${row(isFr ? "Nom" : "Name", `<strong style="color:${EMAIL_COLORS.text};">${escapeHtml(name)}</strong>`)}
-    ${row("Email", `<span style="color:${EMAIL_COLORS.body};">${escapeHtml(email)}</span>`, "padding-bottom:0;")}
+    ${row(isFr ? "E-mail" : "Email", `<span style="color:${EMAIL_COLORS.body};">${escapeHtml(email)}</span>`, "padding-bottom:0;")}
   </table>`;
 
   const messageBody = escapeHtml(message).replace(/\r\n|\r|\n/g, "<br>");
@@ -36,7 +36,10 @@ export function buildContactEmailHtml(input: ContactEmailInput): string {
     { marginBottom: "0" }
   );
 
-  const bodyHtml = `${renderEmailPanel(metaRows)}${messagePanel}`;
+  const replyHint = isFr
+    ? "Répondez directement à cet e-mail pour répondre à l'expéditeur."
+    : "Reply directly to this email to answer the sender.";
+  const bodyHtml = `${renderEmailPanel(metaRows)}${messagePanel}<div style="margin-top:16px;">${renderEmailParagraph(escapeHtml(replyHint), { muted: true, marginBottom: "0" })}</div>`;
 
   return renderEmailLayout({
     locale,

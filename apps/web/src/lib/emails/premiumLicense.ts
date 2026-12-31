@@ -48,8 +48,16 @@ export function buildLicenseEmailHtml(input: LicenseEmailInput): string {
 
   const activationTitle = isFr ? "Comment activer" : "How to activate";
   const activationLines = isFr
-    ? ["Web / Extension → Paramètres › Premium › Saisir la clé", "iOS / Android → Paramètres › Activer la clé"]
-    : ["Web / Extension → Settings › Premium › Enter key", "iOS / Android → Settings › Activate License"];
+    ? [
+        "Extension : Paramètres › Premium › collez la clé puis « Activer la clé »",
+        "Web : ouvrez votre coffre avec la même adresse de compte que dans l’extension",
+        "Mobile : abonnez-vous dans l’application (App Store / Google Play), ou transférez la licence par appairage QR depuis l’extension",
+      ]
+    : [
+        "Extension: Settings › Premium › paste the key, then “Activate key”",
+        "Web: open your vault with the same account address you used in the extension",
+        "Mobile: subscribe in the app (App Store / Google Play), or transfer the licence through QR pairing from the extension",
+      ];
 
   const activationHtml = `<div style="margin:0;">
     <p class="vk-copy" style="margin:0 0 8px;font-family:${EMAIL_FONT_STACK};font-size:14px;line-height:1.6;font-weight:700;color:${EMAIL_COLORS.text};">${escapeHtml(activationTitle)}</p>

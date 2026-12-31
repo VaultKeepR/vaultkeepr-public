@@ -27,8 +27,8 @@ export function getLegacyNotifySubject(type: LegacyEmailType, locale: string): s
       fr: `${EMAIL_BRAND_NAME} — Héritage Numérique Révoqué`,
     },
     claim_ready: {
-      en: `${EMAIL_BRAND_NAME} — A Legacy You Can Claim Is Ready`,
-      fr: `${EMAIL_BRAND_NAME} — Un héritage que vous pouvez réclamer est disponible`,
+      en: `${EMAIL_BRAND_NAME} — A Legacy Is Ready to Claim`,
+      fr: `${EMAIL_BRAND_NAME} — Un héritage est prêt à être réclamé`,
     },
   };
   return subjects[type][l];
@@ -55,7 +55,7 @@ export function buildLegacyNotifyEmailHtml(type: LegacyEmailType, locale: string
     heartbeat_critical: { en: "Your Legacy Will Trigger Soon", fr: "Votre Héritage Se Déclenchera Bientôt" },
     legacy_activated: { en: "Digital Legacy Activated", fr: "Héritage Numérique Activé" },
     legacy_revoked: { en: "Digital Legacy Revoked", fr: "Héritage Numérique Révoqué" },
-    claim_ready: { en: "Legacy Inactivity Deadline Reached", fr: "Délai d'inactivité de votre héritage atteint" },
+    claim_ready: { en: "Legacy Ready to Claim", fr: "Héritage prêt à être réclamé" },
   };
 
   const blocks: string[] = [];
@@ -88,8 +88,8 @@ export function buildLegacyNotifyEmailHtml(type: LegacyEmailType, locale: string
     blocks.push(
       renderEmailParagraph(
         isFr
-          ? `<strong>Critique :</strong> Votre héritage se déclenchera dans <strong>${daysHtml} jours</strong>. Une fois le délai et la période de grâce écoulés, un bénéficiaire peut réclamer l'héritage avec son compte enregistré ou avec le lien reçu par e-mail ; une fois la réclamation validée, notre serveur le laisse ouvrir sa part du coffre. ${escapeHtml(LINK_NOTICE_FR)}`
-          : `<strong>Critical:</strong> Your legacy will trigger in <strong>${daysHtml} days</strong>. Once the delay and the grace period are over, a beneficiary can claim the legacy with their registered account or with the link received by email; once the claim is validated, our server lets them open their part of the vault. ${escapeHtml(LINK_NOTICE_EN)}`
+          ? `<strong>Critique :</strong> Votre héritage se déclenchera dans <strong>${daysHtml} jours</strong>. Une fois le délai et la période de grâce écoulés, un bénéficiaire peut réclamer l'héritage avec son compte enregistré ou avec le lien privé remis par le propriétaire ; une fois la réclamation enregistrée on-chain, il ouvre et déchiffre sa part localement dans son navigateur à partir de ce lien privé. ${escapeHtml(LINK_NOTICE_FR)}`
+          : `<strong>Critical:</strong> Your legacy will trigger in <strong>${daysHtml} days</strong>. Once the delay and the grace period are over, a beneficiary can claim the legacy with their registered account or with the private link handed over by the owner; once the claim is recorded on-chain, they open and decrypt their part locally in their browser from that private link. ${escapeHtml(LINK_NOTICE_EN)}`
       )
     );
     blocks.push(renderDaysCounter(daysHtml, isFr ? "jours restants" : "days remaining", true));
@@ -107,8 +107,8 @@ export function buildLegacyNotifyEmailHtml(type: LegacyEmailType, locale: string
     blocks.push(
       renderEmailParagraph(
         isFr
-          ? "Votre héritage numérique est armé. Une enveloppe chiffrée est préparée pour chaque bénéficiaire, et vos bénéficiaires sont enregistrés on-chain avec la période d'inactivité que vous avez choisie. Le contrat garde une référence et les délais ; l'enveloppe chiffrée est stockée hors de la blockchain. Une fois cette période et la période de grâce écoulées, un bénéficiaire peut réclamer l'héritage avec son compte enregistré ou avec le lien reçu par e-mail ; une fois la réclamation validée, notre serveur le laisse ouvrir et déchiffrer sa part."
-          : "Your digital legacy is armed. An encrypted envelope is prepared for each beneficiary, and your beneficiaries are registered on Base with the inactivity period you chose. The contract keeps a reference and the delays; the encrypted envelope is stored off the blockchain. When that period and the grace period are over, a beneficiary can claim the legacy with their registered account or with the link received by email; once the claim is validated, our server lets them open and decrypt their part."
+          ? "Votre héritage numérique est armé. Une enveloppe chiffrée est préparée pour chaque bénéficiaire, et vos bénéficiaires sont enregistrés on-chain avec la période d'inactivité que vous avez choisie. Le contrat garde une référence et les délais ; l'enveloppe chiffrée est stockée hors de la blockchain. Une fois cette période et la période de grâce écoulées, un bénéficiaire peut réclamer l'héritage avec son compte enregistré ou avec le lien privé remis par le propriétaire ; une fois la réclamation enregistrée on-chain, il ouvre et déchiffre sa part localement dans son navigateur à partir de ce lien privé."
+          : "Your digital legacy is armed. An encrypted envelope is prepared for each beneficiary, and your beneficiaries are registered on Base with the inactivity period you chose. The contract keeps a reference and the delays; the encrypted envelope is stored off the blockchain. When that period and the grace period are over, a beneficiary can claim the legacy with their registered account or with the private link handed over by the owner; once the claim is recorded on-chain, they open and decrypt their part locally in their browser from that private link."
       )
     );
     blocks.push(renderEmailParagraph(escapeHtml(linkNotice)));
@@ -132,20 +132,20 @@ export function buildLegacyNotifyEmailHtml(type: LegacyEmailType, locale: string
     );
   } else {
     preheader = isFr
-      ? "Vous êtes désigné(e) bénéficiaire d'un héritage numérique VaultKeepR dont le délai d'inactivité est atteint."
-      : "You are designated as a beneficiary of a VaultKeepR digital legacy whose inactivity deadline has been reached.";
+      ? "Vous êtes désigné(e) bénéficiaire d'un héritage numérique VaultKeepR qui est désormais réclamable."
+      : "You are a designated beneficiary of a VaultKeepR digital legacy that can now be claimed.";
     blocks.push(
       renderEmailParagraph(
         isFr
-          ? "Vous êtes désigné(e) bénéficiaire d'un héritage numérique VaultKeepR dont le délai d'inactivité est atteint. Vous pouvez désormais réclamer l'héritage avec votre compte enregistré ou avec le lien reçu par e-mail ; une fois la réclamation validée, notre serveur vous laisse ouvrir la part chiffrée qui vous est destinée."
-          : "You are designated as a beneficiary of a VaultKeepR digital legacy whose inactivity deadline has been reached. You can now claim the legacy with your registered account or with the link received by email; once the claim is validated, our server lets you open the encrypted part set aside for you."
+          ? "L'héritage numérique VaultKeepR dont vous êtes désigné(e) bénéficiaire est réclamable. Vous pouvez le réclamer avec votre compte enregistré ou avec le lien privé remis par le propriétaire ; une fois la réclamation enregistrée on-chain, vous ouvrez et déchiffrez votre part localement dans votre navigateur à partir de ce lien privé. Le serveur conserve l'enveloppe chiffrée et ne la transmet qu'après vérification de la réclamation on-chain ; il ne reçoit ni votre clé de déchiffrement ni vos secrets."
+          : "The VaultKeepR digital legacy you are designated as a beneficiary of can now be claimed. You can claim it with your registered account or with the private link handed over by the owner; once the claim is recorded on-chain, you open and decrypt your part locally in your browser from that private link. The server stores the encrypted envelope and releases it only after checking the on-chain claim; it never receives your decryption key or secrets."
       )
     );
     blocks.push(
       renderEmailParagraph(
         isFr
-          ? `Ouvrez le lien privé que la personne qui vous a désigné(e) vous a remis : il envoie la réclamation. ${escapeHtml(LINK_NOTICE_FR)} Selon le mode de désignation, des frais de réseau peuvent rester à la charge du bénéficiaire.`
-          : `Open the private link the person who designated you handed over: it sends the claim. ${escapeHtml(LINK_NOTICE_EN)} Depending on how the beneficiary is designated, network fees may remain the beneficiary's responsibility.`
+          ? `Ouvrez le lien privé que la personne qui vous a désigné(e) vous a remis : il permet d'envoyer la réclamation. ${escapeHtml(LINK_NOTICE_FR)} La réclamation est une transaction sur Base ; le relais VaultKeepR peut la sponsoriser lorsqu'elle est éligible, sinon des frais de réseau peuvent rester à la charge du bénéficiaire.`
+          : `Open the private link the person who designated you handed over: it lets you send the claim. ${escapeHtml(LINK_NOTICE_EN)} The claim is a transaction on Base; the VaultKeepR relay may sponsor it when eligible, otherwise network fees may remain the beneficiary's responsibility.`
       )
     );
   }
