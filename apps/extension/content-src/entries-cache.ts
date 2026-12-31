@@ -6,6 +6,9 @@ const ENTRIES_CACHE_TTL = 5000;
 let _pendingEntriesCallbacks: ((entries: any[], locked: boolean) => void)[] | null = null;
 
 function getCachedEntries(cb: (entries: any[], locked: boolean) => void) {
+  if (typeof chrome === "undefined") {
+    return;
+  }
   const now = Date.now();
   if (_cachedEntries && now - _cacheTime < ENTRIES_CACHE_TTL) {
     cb(_cachedEntries, _cachedLocked);
@@ -61,6 +64,7 @@ function getCachedEntries(cb: (entries: any[], locked: boolean) => void) {
 
 let _prefetchInFlight = false;
 export function prefetchEntries(): void {
+  if (typeof chrome === "undefined") return;
   const now = Date.now();
   if (_cachedEntries && now - _cacheTime < ENTRIES_CACHE_TTL) return;
   if (_prefetchInFlight) return;
