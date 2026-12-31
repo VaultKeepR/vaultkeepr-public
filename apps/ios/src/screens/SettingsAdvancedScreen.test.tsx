@@ -41,12 +41,10 @@ describe("SettingsAdvancedScreen — iOS Advanced Settings", () => {
     expect(src).toContain("header.import");
   });
 
-  it("handles multiple import formats", () => {
-    expect(src).toContain("importBitwardenJson");
-    expect(src).toContain("importCsv");
+  it("handles multiple import formats through the shared parser", () => {
+    expect(src).toContain("parseImportText");
+    expect(src).toContain("skippedAttachmentsWarning");
     expect(src).toContain("importFromPgp");
-    expect(src).toContain("import1PasswordPif");
-    expect(src).toContain("importProtonPassJson");
   });
 
   it("handles encrypted import with password prompt", () => {

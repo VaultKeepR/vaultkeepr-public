@@ -1472,6 +1472,7 @@ export interface Translations {
     entriesImportedOpenApp: string;
     importAdded: string;
     importSkipped: string;
+    importAttachmentsSkipped: string;
     importEnriched: string;
     savedIpfs: string;
     savedLocally: string;
@@ -4308,6 +4309,7 @@ export const en: Translations = {
       "{count} entry(ies) imported. Open the app and save to add them to the vault.",
     importAdded: "added",
     importSkipped: "duplicates skipped",
+    importAttachmentsSkipped: "{count} attachment(s) were not imported: VaultKeepR cannot store files attached to entries.",
     importEnriched: "enriched (2FA added)",
     savedIpfs: "Saved to IPFS (cross-device sync)",
     savedLocally: "Saved locally",

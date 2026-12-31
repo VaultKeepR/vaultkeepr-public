@@ -1,6 +1,7 @@
 import { createEntry, createEmptyVault } from "./vault";
 import type { CustomField, Vault } from "./types";
 import { importCsv } from "./import";
+import type { SkippedItem } from "./import";
 
 export function isKeeperCsv(text: string): boolean {
   if (!text || text.startsWith("{")) return false;
@@ -76,15 +77,21 @@ function parseKeeperTotp(raw: string): {secret: string;algorithm?: string;} | un
 
 interface ParsedKeeperFields {
   fields: CustomField[];
+  fileRefNames: string[];
   oneTimeCode?: string;
 }
 
 function parseKeeperCustomFields(raw: unknown): ParsedKeeperFields {
-  const result: ParsedKeeperFields = { fields: [] };
+  const result: ParsedKeeperFields = { fields: [], fileRefNames: [] };
 
   const addField = (nameValue: unknown, value: unknown, type?: unknown): void => {
     const name = typeof nameValue === "string" ? nameValue.trim() : "";
     if (!name) return;
+    if (name.toLowerCase().startsWith("$fileref") || String(type ?? "").toLowerCase() === "fileref") {
+      const label = name.replace(/^\$fileRef(?::)?/i, "").trim() || toKeeperString(value).trim();
+      if (label) result.fileRefNames.push(label);
+      return;
+    }
     if (/^\$?oneTimeCode$/i.test(name)) {
       const candidate = toKeeperString(value).trim();
       if (parseKeeperTotp(candidate)) {
@@ -179,7 +186,7 @@ function parseKeeperFolderPaths(record: Record<string, unknown>): string[] {
   return paths;
 }
 
-export function importKeeperJson(text: string): Vault {
+export function importKeeperJson(text: string, skipped?: SkippedItem[]): Vault {
   const data = JSON.parse(text.trim()) as {records?: unknown[];shared_folders?: unknown[];};
   const vault = createEmptyVault();
   const folderNames = new Set<string>();
@@ -205,6 +212,23 @@ export function importKeeperJson(text: string): Vault {
     const parsedFields = parseKeeperCustomFields(r.custom_fields);
     const folderPaths = parseKeeperFolderPaths(r);
     for (const folderPath of folderPaths) folderNames.add(folderPath);
+
+    if (skipped) {
+      const pushAttachment = (name: string): void => {
+        skipped.push({
+          source: "keeper-json",
+          type: "attachment",
+          name: title || "Keeper record",
+          reason: `Attachment "${name}" was not imported: VaultKeepR cannot store entry attachments`
+        });
+      };
+      for (const attachment of Array.isArray(r.attachments) ? r.attachments : []) {
+        const att = attachment && typeof attachment === "object" ? attachment as Record<string, unknown> : {};
+        const name = cleanText(att.name ?? att.title ?? att.file_uid ?? att.fileUid) || "attachment";
+        pushAttachment(name);
+      }
+      for (const name of parsedFields.fileRefNames) pushAttachment(name);
+    }
 
     const rootTotp = cleanText(r.totp ?? r.$oneTimeCode);
     const totp = parsedFields.oneTimeCode

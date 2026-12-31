@@ -1633,6 +1633,7 @@ export const fr: Translations = {
       "{count} entrée(s) importée(s). Ouvrez l'app et enregistrez pour les ajouter au coffre.",
     importAdded: "ajoutée(s)",
     importSkipped: "doublon(s) ignoré(s)",
+    importAttachmentsSkipped: "{count} pièce(s) jointe(s) non importée(s) : VaultKeepR ne peut pas stocker de fichiers joints aux entrées.",
     importEnriched: "enrichie(s) (2FA ajouté)",
     savedIpfs: "Enregistré sur IPFS (sync cross-device)",
     savedLocally: "Enregistré localement",

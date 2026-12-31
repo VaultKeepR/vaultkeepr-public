@@ -10,7 +10,7 @@ import { utf8ToBytes, bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { deriveKeyFromPasswordArgon2, generateSaltArgon2 } from "./kdf-argon2";
 import { secureCompare } from "./secure";
 
-import type { Vault, VaultEntry } from "./types";
+import type { CustomField, Vault, VaultEntry } from "./types";
 import { createEmptyVault, createEntry } from "./vault";
 import { isEncryptedExport, importEncryptedVault } from "./encrypted-export";
 import { getCardBrand, getLast4, CARD_BRAND_LABELS } from "./cards";
@@ -21,6 +21,8 @@ import { isDashlaneCsv, isDashlaneJson, importDashlaneCsv, importDashlaneJson } 
 import { isRoboFormExport, importRoboForm } from "./import-roboform";
 import { isKeeperCsv, isKeeperJson, importKeeperCsv, importKeeperJson } from "./import-keeper";
 import { isEnpassCsv, isEnpassJson, importEnpassCsv, importEnpassJson } from "./import-enpass";
+
+export { isKeeperCsv, isKeeperJson, importKeeperCsv, importKeeperJson };
 
 
 export interface SkippedItem {
@@ -100,6 +102,24 @@ interface ProtonPassVault {
   items?: ProtonPassItem[];
 }
 
+interface ProtonPassExtraField {
+  fieldName?: string;
+  field_name?: string;
+  type?: string;
+  data?: {
+    content?: unknown;
+    totpUri?: string;
+    timestamp?: unknown;
+  };
+  content?: {text?: {content?: string;};hidden?: {content?: string;};};
+}
+
+interface ProtonPassSection {
+  sectionName?: string;
+  sectionFields?: ProtonPassExtraField[];
+  fields?: ProtonPassExtraField[];
+}
+
 interface ProtonPassItemContent {
   itemUsername?: string;
   itemEmail?: string;
@@ -113,12 +133,13 @@ interface ProtonPassItemContent {
   totpUri?: string;
   totp_uri?: string;
   note?: string;
-}
-
-interface ProtonPassExtraField {
-  field_name?: string;
-  fieldName?: string;
-  content?: {text?: {content?: string;};hidden?: {content?: string;};};
+  sections?: ProtonPassSection[];
+  extraPersonalDetails?: ProtonPassExtraField[];
+  extraAddressDetails?: ProtonPassExtraField[];
+  extraContactDetails?: ProtonPassExtraField[];
+  extraWorkDetails?: ProtonPassExtraField[];
+  extraSections?: ProtonPassSection[];
+  [key: string]: unknown;
 }
 
 interface ProtonPassItem {
@@ -944,21 +965,80 @@ export function isProtonPassExport(jsonStr: string): boolean {
   }
 }
 
+function protonPassExtraFieldValue(field: ProtonPassExtraField): string {
+  const direct = field?.data?.content ?? field?.data?.totpUri ?? field?.data?.timestamp;
+  if (typeof direct === "string") return direct;
+  if (direct !== undefined && direct !== null) {
+    try {
+      return JSON.stringify(direct);
+    } catch {
+      return String(direct);
+    }
+  }
+  const legacy = field?.content?.text?.content ?? field?.content?.hidden?.content;
+  return typeof legacy === "string" ? legacy : "";
+}
+
+function protonPassSectionsToFields(sections: unknown): ProtonPassExtraField[] {
+  if (!Array.isArray(sections)) return [];
+  const fields: ProtonPassExtraField[] = [];
+  for (const section of sections) {
+    if (!section || typeof section !== "object") continue;
+    const s = section as ProtonPassSection;
+    if (Array.isArray(s.sectionFields)) fields.push(...s.sectionFields);
+    if (Array.isArray(s.fields)) fields.push(...s.fields);
+  }
+  return fields;
+}
+
+function protonPassExtraFields(item: ProtonPassItem, content?: ProtonPassItemContent): ProtonPassExtraField[] {
+  const fields: ProtonPassExtraField[] = [];
+  const addArray = (value: unknown): void => {
+    if (Array.isArray(value)) fields.push(...(value as ProtonPassExtraField[]));
+  };
+  addArray(item?.data?.extraFields);
+  addArray(item?.data?.extra_fields);
+  addArray(item?.extraFields);
+  addArray(item?.extra_fields);
+  const effectiveContent = content ?? item?.data?.content ?? item?.content;
+  if (effectiveContent) {
+    fields.push(...protonPassSectionsToFields(effectiveContent.sections));
+    fields.push(...protonPassSectionsToFields(effectiveContent.extraSections));
+    addArray(effectiveContent.extraPersonalDetails);
+    addArray(effectiveContent.extraAddressDetails);
+    addArray(effectiveContent.extraContactDetails);
+    addArray(effectiveContent.extraWorkDetails);
+  }
+  return fields;
+}
+
+function collectProtonPassCustomFields(item: ProtonPassItem, content?: ProtonPassItemContent): CustomField[] {
+  const result: CustomField[] = [];
+  for (const field of protonPassExtraFields(item, content)) {
+    if (!field || typeof field !== "object") continue;
+    const name = String(field.fieldName ?? field.field_name ?? "").trim();
+    if (!name) continue;
+    const value = protonPassExtraFieldValue(field);
+    if (!value) continue;
+    const rawType = String(field.type ?? "").toLowerCase();
+    result.push({
+      name,
+      value,
+      type: rawType === "hidden" || rawType === "totp" ? "hidden" : "text"
+    });
+  }
+  return result;
+}
+
 function extractFromExtraFields(
 item: ProtonPassItem,
 fieldNames: string[])
 : string | undefined {
-  const fields =
-  item?.data?.extraFields ??
-  item?.data?.extra_fields ??
-  item?.extraFields ??
-  item?.extra_fields ??
-  [];
-  for (const f of fields) {
-    const name = (f?.fieldName ?? f?.field_name ?? "").toLowerCase();
+  for (const f of protonPassExtraFields(item)) {
+    const name = String(f?.fieldName ?? f?.field_name ?? "").toLowerCase();
     if (fieldNames.some((n) => name === n || name.includes(n))) {
-      const text = f?.content?.text?.content ?? f?.content?.hidden?.content;
-      if (typeof text === "string" && text.trim()) return text.trim();
+      const text = protonPassExtraFieldValue(f);
+      if (text.trim()) return text.trim();
     }
   }
   return undefined;
@@ -1062,13 +1142,14 @@ export function importProtonPassJson(json: string): Vault {
         const totpResult = extractTotpSecret(c?.totpUri ?? c?.totp_uri);
         const totpSecret = totpResult?.secret;
         const totpAlgorithm = totpResult?.algorithm;
+        const customFields = collectProtonPassCustomFields(item, c);
 
 
         if (!url && !username && metadata?.name) {
           username = metadata.name.trim();
         }
 
-        if (!url && !username && !password) continue;
+        if (!url && !username && !password && customFields.length === 0 && !notes) continue;
 
         vault.entries.push(
           createEntry({
@@ -1080,14 +1161,16 @@ export function importProtonPassJson(json: string): Vault {
             totpSecret: totpSecret ?? undefined,
             totpAlgorithm: totpAlgorithm ?? undefined,
             folder: "identifiants",
-            ...(entryUrls && entryUrls.length > 0 ? { urls: entryUrls } : {})
+            ...(entryUrls && entryUrls.length > 0 ? { urls: entryUrls } : {}),
+            ...(customFields.length > 0 ? { customFields } : {})
           })
         );
       } else if (type === "note") {
         const title = (metadata?.name ?? "").trim();
         const note = (content?.note ?? metadata?.note ?? "").trim();
+        const customFields = collectProtonPassCustomFields(item, content);
 
-        if (!title && !note) continue;
+        if (!title && !note && customFields.length === 0) continue;
         vault.entries.push(
           createEntry({
             url: "",
@@ -1095,7 +1178,8 @@ export function importProtonPassJson(json: string): Vault {
             password: "",
             title: title || undefined,
             notes: note || undefined,
-            folder: "notes"
+            folder: "notes",
+            ...(customFields.length > 0 ? { customFields } : {})
           })
         );
       } else if (type === "identity") {
@@ -1105,7 +1189,8 @@ export function importProtonPassJson(json: string): Vault {
         const fullName =
         [firstName, lastName].filter(Boolean).join(" ") ||
         (metadata?.name ?? "").trim();
-        if (!fullName) continue;
+        const customFields = collectProtonPassCustomFields(item, content);
+        if (!fullName && customFields.length === 0) continue;
         const identityData = {
           firstName,
           lastName,
@@ -1122,12 +1207,14 @@ export function importProtonPassJson(json: string): Vault {
             username: fullName,
             password: "",
             notes: JSON.stringify(identityData),
-            folder: "identites"
+            folder: "identites",
+            ...(customFields.length > 0 ? { customFields } : {})
           })
         );
       } else if (type === "creditcard" || type === "credit_card") {
 
         const c = content as Record<string, unknown> | undefined;
+        const customFields = collectProtonPassCustomFields(item, content);
         const cardNum = String(
           c?.number ?? c?.cardNumber ?? c?.card_number ?? ""
         ).replace(/\D/g, "");
@@ -1162,6 +1249,10 @@ export function importProtonPassJson(json: string): Vault {
           c?.code ??
           ""
         ).trim();
+        const pin = String(c?.pin ?? "").trim();
+        if (pin && !customFields.some((field) => field.name.toLowerCase() === "pin")) {
+          customFields.push({ name: "PIN", value: pin, type: "hidden" });
+        }
         vault.entries.push(
           createEntry({
             url: "",
@@ -1176,7 +1267,24 @@ export function importProtonPassJson(json: string): Vault {
               cardholderName: holderName
             }),
             notesMasked: true,
-            folder: "cartes"
+            folder: "cartes",
+            ...(customFields.length > 0 ? { customFields } : {})
+          })
+        );
+      } else if (type === "custom") {
+        const title = (metadata?.name ?? "").trim();
+        const note = (content?.note ?? metadata?.note ?? "").trim();
+        const customFields = collectProtonPassCustomFields(item, content);
+        if (!title && !note && customFields.length === 0) continue;
+        vault.entries.push(
+          createEntry({
+            url: "",
+            username: title,
+            password: "",
+            title: title || undefined,
+            notes: note || undefined,
+            folder: "notes",
+            ...(customFields.length > 0 ? { customFields } : {})
           })
         );
       }
@@ -1432,7 +1540,7 @@ content: string | Uint8Array)
 
 
     if (isDashlaneJson(text)) return { vault: importDashlaneJson(text), skipped: [] };
-    if (isKeeperJson(text)) return { vault: importKeeperJson(text), skipped: [] };
+    if (isKeeperJson(text)) return { vault: importKeeperJson(text, skipped), skipped };
     if (isEnpassJson(text)) return { vault: importEnpassJson(text), skipped: [] };
 
     if (isProtonPassExport(text)) return { vault: importProtonPassJson(text), skipped: [] };

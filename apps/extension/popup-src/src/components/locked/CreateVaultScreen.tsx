@@ -14,18 +14,11 @@ import { PromptDialog } from "../PromptDialog";
 import { sendMessage } from "../../lib/chromeMessaging";
 import { calculatePasswordStrength } from "../../lib/password";
 import {
-  importBitwardenJson,
-  isBitwardenJson,
-  importCsv,
-  import1PasswordPif,
-  isOnePasswordPif,
-  isProtonPassExport,
-  importProtonPassJson,
   isEncryptedExport,
   importEncryptedVault,
   importFromPgp } from
 "@vaultkeepr/core";
-import { parseOurExportToEntries } from "../../lib/importExport";
+import { parseImportedText, skippedAttachmentsWarning } from "../../lib/importText";
 import { migrateEntries } from "../../lib/entries";
 import { isPasskeyPrfAvailable } from "../../lib/uiHelpers";
 import { buildPrfCreateOptions, buildPrfGetOptions, buildPrfSalt, toCredentialDescriptor } from "../../lib/prfWebauthn";
@@ -201,33 +194,23 @@ export function CreateVaultScreen({
         }
         return;
       }
-      let list: VaultEntry[] = [];
-      if (isOnePasswordPif(text)) {
-        list = import1PasswordPif(text).entries;
-      } else if (trimmed.startsWith("{")) {
-        const data = JSON.parse(trimmed);
-        if (isProtonPassExport(text)) list = importProtonPassJson(text).entries;else
-        if (isBitwardenJson(text))
-        list = importBitwardenJson(text).entries;else
-        if (Array.isArray(data.entries)) {
-          list = parseOurExportToEntries(text);
-
-          if (data.secretKey && typeof data.secretKey === "string") {
-            try {
-              await sendMessage({ type: "STORE_SECRET_KEY", secretKey: data.secretKey });
-            } catch {}
-          }
-        } else {
-          toast.error(t("vaultContext.unknownFormat"));
-          return;
-        }
-      } else {
-        list = importCsv(text).entries;
+      const parsedImport = await parseImportedText(text);
+      if (!parsedImport) {
+        toast.error(t("vaultContext.unknownFormat"));
+        return;
+      }
+      const { entries: list, skipped: importSkipped, secretKey: importSecretKey } = parsedImport;
+      if (importSecretKey) {
+        try {
+          await sendMessage({ type: "STORE_SECRET_KEY", secretKey: importSecretKey });
+        } catch {}
       }
       if (list.length === 0) {
         toast.error(t("vaultContext.noEntriesFound"));
         return;
       }
+      const importWarning = skippedAttachmentsWarning(importSkipped, t);
+      if (importWarning) window.alert(importWarning);
 
       const pwd = crypto.getRandomValues(new Uint8Array(32));
       const hexPwd = Array.from(pwd).
