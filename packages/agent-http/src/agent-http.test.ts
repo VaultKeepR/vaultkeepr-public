@@ -23,6 +23,7 @@ import {
 import {
   configPaths,
   envKeyForEntry,
+  pinBinary,
   runCommand as runAgentCommand,
   saveMandate,
   urlAllowKeyForEntry,
@@ -498,6 +499,7 @@ describe("end-to-end: mandate → vaultkeepr-agent run → wrapper → mock API"
   it("carries the forged header and never exposes the value to the agent", async () => {
     const tempHome = await mkdtemp(join(tmpdir(), "vk-agent-http-home-"));
     const configDir = join(tempHome, ".config", "vaultkeepr-agent");
+    await pinBinary({ configDir, bin: process.execPath, pathEnv: process.env.PATH ?? "" });
     try {
       // 1. A mandate that allows only this wrapper, for this entry, with GET.
       const keypair = generatePairKeypair();
@@ -571,6 +573,7 @@ describe("end-to-end: mandate → vaultkeepr-agent run → wrapper → mock API"
   it("enforces the rule's allowedUrlPrefixes: allowed origin passes, other refused", async () => {
     const tempHome = await mkdtemp(join(tmpdir(), "vk-agent-http-domains-"));
     const configDir = join(tempHome, ".config", "vaultkeepr-agent");
+    await pinBinary({ configDir, bin: process.execPath, pathEnv: process.env.PATH ?? "" });
     const origin = new URL(serverUrl).origin;
     try {
       const keypair = generatePairKeypair();
