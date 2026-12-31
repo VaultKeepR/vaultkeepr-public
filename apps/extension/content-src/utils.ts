@@ -2,7 +2,7 @@
 
 
 
-import { matchesCredentialOrigin } from "../lib/credential-origin";
+import { matchesCredentialOrigin, type CredentialOriginMatchOptions } from "../lib/credential-origin";
 import { closestDeep } from "./dom-query";
 import { logger } from "@vaultkeepr/logger";
 export const VAULT_APP_DEFAULT_URL = "https://app.vaultkeepr.xyz";
@@ -90,8 +90,8 @@ export function getSiteName(url: string): string {
   }
 }
 
-export function urlMatches(entry: {url?: string;}, pageUrl: string): boolean {
-  return matchesCredentialOrigin(entry.url, pageUrl);
+export function urlMatches(entry: {url?: string;}, pageUrl: string, options?: CredentialOriginMatchOptions): boolean {
+  return matchesCredentialOrigin(entry.url, pageUrl, options);
 }
 
 

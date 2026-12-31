@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import type { ChildProcess } from "node:child_process";
-import { access, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { access, chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -20,10 +20,12 @@ import {
   runCommand,
   runInit,
   runList,
+  runPin,
   type CommandIO,
   type SpawnLike
 } from "./commands";
 import { configPaths } from "./config";
+import { parseBinPinStore, verifyBinaryPin } from "./bin-pins";
 import {
   ENTRY_SCOPE_EXIT_CODE,
   envKeyForEntry,
@@ -185,6 +187,15 @@ beforeEach(async () => {
   // ~/.config/vaultkeeper must never leak into a test run).
   process.env.VK_CONFIG_DIR = vaultDir;
   await writeFile(fixturePath, FIXTURE_SOURCE, "utf8");
+  // Binary identity is pinned fail-closed: existing run tests use NODE, so
+  // record its pin once per fresh config dir unless a test removes it.
+  const pinned = await runPin({
+    bin: NODE,
+    configDir,
+    pathEnv: process.env.PATH ?? "",
+    io: { out: () => {}, err: () => {} }
+  });
+  expect(pinned).toBe(0);
 });
 
 afterEach(async () => {
@@ -266,7 +277,7 @@ interface RunOutcome {
 
 async function runCli(
   argv: string[],
-  options: { entryId?: string; useRealProcess?: boolean; envExtra?: NodeJS.ProcessEnv } = {}
+  options: { entryId?: string; useRealProcess?: boolean; env?: NodeJS.ProcessEnv; envExtra?: NodeJS.ProcessEnv } = {}
 ): Promise<RunOutcome> {
   const captured = captureIo();
   const spawnCalls: SpawnCall[] = [];
@@ -285,7 +296,7 @@ async function runCli(
     configDir,
     io: captured.io,
     now: () => NOW,
-    env: {
+    env: options.env ?? {
       PATH: process.env.PATH ?? "",
       HOME: process.env.HOME ?? "",
       ...(options.envExtra ?? {})
@@ -1392,5 +1403,160 @@ describe("allowlist helpers", () => {
     expect(resolveBinPath(NODE, pathEnv)).toBe(NODE);
     expect(resolveBinPath("definitely-not-a-binary", pathEnv)).toBeNull();
     expect(resolveBinPath("", pathEnv)).toBeNull();
+  });
+});
+
+describe("vaultkeepr-agent pin — binary identity", () => {
+  async function writeExecutable(path: string, body: string): Promise<void> {
+    await writeFile(path, body, "utf8");
+    await chmod(path, 0o755);
+  }
+
+  it("refuses an allowlisted binary with no pin and never spawns it", async () => {
+    await storeMandate(
+      [ENTRY_GITHUB],
+      [{ entryId: ENTRY_GITHUB.id, bin: NODE, argvPrefix: [fixturePath] }]
+    );
+    await rm(configPaths(configDir).pinsPath);
+
+    const outPath = join(fixtureDir, "unpinned.json");
+    const run = await runCli([NODE, fixturePath, outPath, "[]"]);
+
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain("binary identity is not pinned");
+    expect(run.stderr).toContain("vaultkeepr-agent pin");
+    expect(run.spawnCalls).toHaveLength(0);
+    expectNoSecret(run.stdout + run.stderr);
+  });
+
+  it("refuses a pinned binary whose content changed", async () => {
+    const fakeBin = join(fixtureDir, "fake-tool");
+    await writeExecutable(fakeBin, "#!/bin/sh\nexit 0\n");
+    await storeMandate([ENTRY_GITHUB], [{ entryId: ENTRY_GITHUB.id, bin: fakeBin }]);
+    const pinned = await runPin({
+      bin: fakeBin,
+      configDir,
+      pathEnv: process.env.PATH ?? "",
+      io: { out: () => {}, err: () => {} }
+    });
+    expect(pinned).toBe(0);
+
+    await writeExecutable(fakeBin, "#!/bin/sh\nexit 1\n");
+    const run = await runCli([fakeBin]);
+
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain("binary identity mismatch");
+    expect(run.spawnCalls).toHaveLength(0);
+    expectNoSecret(run.stdout + run.stderr);
+  });
+
+  it("refuses a PATH substitution of a pinned bare binary name", async () => {
+    const trustedDir = join(fixtureDir, "bin-trusted");
+    const evilDir = join(fixtureDir, "bin-evil");
+    await mkdir(trustedDir, { recursive: true });
+    await mkdir(evilDir, { recursive: true });
+    const trusted = join(trustedDir, "vk-tool");
+    const evil = join(evilDir, "vk-tool");
+    await writeExecutable(trusted, "#!/bin/sh\nexit 0\n");
+    await writeExecutable(evil, "#!/bin/sh\nexit 0\n");
+    await storeMandate([ENTRY_GITHUB], [{ entryId: ENTRY_GITHUB.id, bin: "vk-tool" }]);
+
+    const trustedPath = `${trustedDir}:/usr/bin:/bin`;
+    const pinned = await runPin({
+      bin: "vk-tool",
+      configDir,
+      pathEnv: trustedPath,
+      io: { out: () => {}, err: () => {} }
+    });
+    expect(pinned).toBe(0);
+
+    const run = await runCli(["vk-tool"], {
+      env: { PATH: `${evilDir}:${trustedPath}`, HOME: process.env.HOME ?? "" }
+    });
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain("binary identity is not pinned");
+    expect(run.spawnCalls).toHaveLength(0);
+
+    const ok = await runCli(["vk-tool"], {
+      env: { PATH: trustedPath, HOME: process.env.HOME ?? "" }
+    });
+    expect(ok.code).toBe(0);
+    expect(ok.spawnCalls).toHaveLength(1);
+    expect(ok.spawnCalls[0]?.cmd).toBe(resolveBinPath(trusted, trustedPath));
+  });
+
+  it("pins canonical path identity and reports updates without printing secrets", async () => {
+    const fakeBin = join(fixtureDir, "upgrade-tool");
+    await writeExecutable(fakeBin, "#!/bin/sh\nexit 0\n");
+    const captured = captureIo();
+    const first = await runPin({
+      bin: fakeBin,
+      configDir,
+      pathEnv: process.env.PATH ?? "",
+      io: captured.io
+    });
+    expect(first).toBe(0);
+    const firstOut = captured.stdout.join("");
+    expect(firstOut).toContain("pinned");
+    expect(firstOut).toMatch(/SHA-256: [0-9a-f]{64}/);
+
+    const second = await runPin({
+      bin: fakeBin,
+      configDir,
+      pathEnv: process.env.PATH ?? "",
+      io: { out: () => {}, err: () => {} }
+    });
+    expect(second).toBe(0);
+
+    captured.stdout.length = 0;
+    await writeExecutable(fakeBin, "#!/bin/sh\nexit 2\n");
+    const third = await runPin({
+      bin: fakeBin,
+      configDir,
+      pathEnv: process.env.PATH ?? "",
+      io: captured.io
+    });
+    expect(third).toBe(0);
+    expect(captured.stdout.join("")).toContain("previous SHA-256");
+
+    const stored = parseBinPinStore(
+      await readFile(configPaths(configDir).pinsPath, "utf8")
+    );
+    const key = Object.keys(stored.pins).find((p) => p.endsWith("upgrade-tool"));
+    expect(key).toBeDefined();
+    expect(() => verifyBinaryPin(key as string, stored)).not.toThrow();
+    expectNoSecret(captured.stdout.join("") + captured.stderr.join(""));
+  });
+
+  it("accepts an equivalent symlink path once the resolved target is pinned", async () => {
+    const link = join(fixtureDir, "node-link");
+    await symlink(NODE, link);
+    await storeMandate(
+      [ENTRY_GITHUB],
+      [{ entryId: ENTRY_GITHUB.id, bin: NODE, argvPrefix: [fixturePath] }]
+    );
+    const canonical = resolveBinPath(NODE, process.env.PATH ?? "");
+    expect(canonical).not.toBeNull();
+
+    const run = await runCli([link, fixturePath, join(fixtureDir, "link.json"), "[]"]);
+    expect(run.code).toBe(0);
+    expect(run.spawnCalls).toHaveLength(1);
+    expect(run.spawnCalls[0]?.cmd).toBe(canonical);
+  });
+
+  it("refuses a malformed pin store instead of treating it as empty", async () => {
+    const fakeBin = join(fixtureDir, "malformed-tool");
+    await writeExecutable(fakeBin, "#!/bin/sh\nexit 0\n");
+    await storeMandate([ENTRY_GITHUB], [{ entryId: ENTRY_GITHUB.id, bin: fakeBin }]);
+    await writeFile(configPaths(configDir).pinsPath, "{not-json", "utf8");
+
+    const run = await runCli([fakeBin]);
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain("binary pin store is not valid JSON");
+    expect(run.spawnCalls).toHaveLength(0);
+
+    expect(() => parseBinPinStore('{"version":1,"pins":{"/bin/x":{"sha256":"short"}}}')).toThrow(/invalid format/);
+    expect(() => parseBinPinStore('{"version":2,"pins":{}}')).toThrow(/invalid format/);
+    expect(() => parseBinPinStore('{"version":1,"pins":{"relative":{"sha256":"' + "a".repeat(64) + '"}}}')).toThrow(/invalid format/);
   });
 });

@@ -117,6 +117,12 @@ describe("urlMatchesEntry", () => {
   it("handles URLs without protocol", () => {
     expect(urlMatchesEntry("github.com", "https://github.com")).toBe(true);
   });
+
+  it("exactHost option refuses sibling subdomains but keeps www equivalence", () => {
+    expect(urlMatchesEntry("https://example.com", "https://www.example.com/login", { exactHost: true })).toBe(true);
+    expect(urlMatchesEntry("https://example.com", "https://accounts.example.com/login", { exactHost: true })).toBe(false);
+    expect(urlMatchesEntry("https://example.com", "https://accounts.example.com/login")).toBe(true);
+  });
 });
 
 describe("uniformRandomBg", () => {

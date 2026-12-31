@@ -92,8 +92,8 @@ export function isIframeOriginAllowed(url) {
 
 
 
-export function urlMatchesEntry(entryUrl, pageUrl) {
-  return matchesCredentialOrigin(entryUrl, pageUrl);
+export function urlMatchesEntry(entryUrl, pageUrl, options) {
+  return matchesCredentialOrigin(entryUrl, pageUrl, options);
 }
 
 

@@ -226,6 +226,12 @@ export interface SelectInjectionsOptions {
   entryId?: string;
   /** PATH used to resolve both the command and the mandate rules. */
   pathEnv: string;
+  /**
+   * Already-resolved command path, when the caller resolved `argv[0]` once.
+   * Avoids a second PATH lookup whose result could differ from the binary the
+   * caller later verifies and spawns.
+   */
+  resolvedBinPath?: string | null;
 }
 
 /**
@@ -249,7 +255,10 @@ export function selectInjections(
   const scopeEntryId =
     entryId === undefined ? undefined : resolveScopedEntryId(payload, entryId);
 
-  const resolvedBin = resolveBinPath(binName, pathEnv);
+  const resolvedBin =
+    options.resolvedBinPath === undefined
+      ? resolveBinPath(binName, pathEnv)
+      : options.resolvedBinPath;
   if (resolvedBin === null) {
     throw new Error(`binary not found: ${binName}`);
   }

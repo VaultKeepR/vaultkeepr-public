@@ -99,6 +99,7 @@ export function SettingsView() {
   const [syncFrequency, setSyncFrequency] = useState("5");
 
   const [tosAnalysisOn, setTosAnalysisOn] = useState(false);
+  const [exactHostMatchOn, setExactHostMatchOn] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [deleteAllOpen, setDeleteAllOpen] = useState(false);
   const [showPairQr, setShowPairQr] = useState(false);
@@ -160,6 +161,14 @@ export function SettingsView() {
     }
   }, []);
 
+  useEffect(() => {
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      chrome.storage.local.get("vk_exact_host_match", (r) => {
+        setExactHostMatchOn(r?.vk_exact_host_match === true);
+      });
+    }
+  }, []);
+
   const [tosModelProgress, setTosModelProgress] = useState<{
     stage?: string;
     received?: number;
@@ -211,6 +220,13 @@ export function SettingsView() {
     }
     if (v && typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
       chrome.runtime.sendMessage({ type: "ENSURE_TOS_MODEL" }).catch(() => {});
+    }
+  };
+
+  const handleExactHostMatchToggle = (v: boolean) => {
+    setExactHostMatchOn(v);
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      chrome.storage.local.set({ vk_exact_host_match: v });
     }
   };
 
@@ -1257,9 +1273,16 @@ export function SettingsView() {
               iconBg="rgba(52,211,153,0.12)"
               label={t("settings.persistSession")}
               description={t("settings.persistSessionDesc")}
-              action={<Toggle on={persistSession} onChange={handlePersistSessionToggle} />}
+              action={<Toggle on={persistSession} onChange={handlePersistSessionToggle} />} />
+
+              <SettingsRow
+              icon={<Globe size={18} stroke="var(--vk-text-muted)" />}
+              iconBg="rgba(168,85,247,0.12)"
+              label={t("settings.exactHostMatch")}
+              description={t("settings.exactHostMatchDesc")}
+              action={<Toggle on={exactHostMatchOn} onChange={handleExactHostMatchToggle} />}
               last />
-            
+
             </SettingsCard>
           </>
         }

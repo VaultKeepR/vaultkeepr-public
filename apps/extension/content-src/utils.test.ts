@@ -80,6 +80,12 @@ describe("urlMatches", () => {
   it("handles entry with path", () => {
     expect(urlMatches({ url: "https://github.com/path" }, "https://github.com")).toBe(true);
   });
+
+  it("exactHost option refuses sibling subdomains but keeps www equivalence", () => {
+    expect(urlMatches({ url: "https://example.com" }, "https://www.example.com/login", { exactHost: true })).toBe(true);
+    expect(urlMatches({ url: "https://example.com" }, "https://accounts.example.com/login", { exactHost: true })).toBe(false);
+    expect(urlMatches({ url: "https://example.com" }, "https://accounts.example.com/login")).toBe(true);
+  });
 });
 
 describe("findMatchingEntries", () => {

@@ -2,11 +2,13 @@ export {
   runInit,
   runCommand,
   runList,
+  runPin,
   defaultIO,
   type CommandIO,
   type InitCommandOptions,
   type RunCommandOptions,
   type ListCommandOptions,
+  type PinCommandOptions,
   type SpawnLike
 } from "./commands";
 export {
@@ -28,11 +30,25 @@ export {
   agentConfigDir,
   configPaths,
   migrateLegacyConfigDir,
+  BIN_PINS_FILE,
   CONFIG_DIR_ENV,
   CONFIG_DIR_NAME,
   LEGACY_CONFIG_DIR_NAME,
   type AgentConfigPaths
 } from "./config";
+export {
+  BIN_PINS_VERSION,
+  emptyBinPinStore,
+  parseBinPinStore,
+  loadBinPinStore,
+  saveBinPinStore,
+  hashBinaryFile,
+  pinBinary,
+  verifyBinaryPin,
+  type BinaryPin,
+  type BinaryPinStore,
+  type BinaryPinResult
+} from "./bin-pins";
 export {
   saveMandate,
   loadMandateFile,

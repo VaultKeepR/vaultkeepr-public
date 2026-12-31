@@ -29,6 +29,7 @@ describe("agent config directory migration (~/.config/vaultkeeper-agent -> vault
     }
 
     const paths = configPaths(dir);
+    expect(paths.pinsPath).toBe(join(dir, "bin-pins.json"));
     await expect(stat(paths.keyPath)).resolves.toBeTruthy();
     await expect(stat(paths.mandatePath)).resolves.toBeTruthy();
     expect(JSON.parse(await readFile(paths.mandatePath, "utf8"))).toEqual({ version: 1 });

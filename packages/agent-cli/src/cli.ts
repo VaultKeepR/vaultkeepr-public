@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { parseAgentMandateRequest } from "@vaultkeepr/core";
-import { runCommand, runInit, runList } from "./commands";
+import { runCommand, runInit, runList, runPin } from "./commands";
 
 export const USAGE = `vaultkeepr-agent — VaultKeepR agent mandate
 
@@ -32,6 +32,13 @@ Usage:
       IDs, labels, expiries, allowed commands and allowed domains (URL
       prefixes). Never a value.
       Shows the same staleness and divergence warnings.
+
+  vaultkeepr-agent pin <bin>
+      Records the SHA-256 identity of the binary <bin> resolves to (PATH
+      lookup + realpath) in ~/.config/vaultkeepr-agent/bin-pins.json (mode
+      600). "run" refuses any allowlisted binary that is unpinned or whose
+      content no longer matches its pin. Re-run "pin" after a legitimate
+      upgrade.
 
 Options:
   --entry <id|prefix>      Restricts injection to this entry (run).
@@ -237,6 +244,14 @@ export async function main(argv: string[]): Promise<number> {
       return 2;
     }
     return await runList({ json: parsed.flags.has("--json") });
+  }
+
+  if (command === "pin") {
+    if (parsed.positional.length !== 1) {
+      process.stderr.write("error: pin expects exactly one binary\n");
+      return 2;
+    }
+    return await runPin({ bin: parsed.positional[0] });
   }
 
   process.stderr.write(`error: unknown command: ${command}\n\n${USAGE}`);

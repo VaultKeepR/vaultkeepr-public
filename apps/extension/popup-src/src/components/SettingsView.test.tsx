@@ -377,8 +377,8 @@ describe("SettingsView — Security (session TTL, autofill, clipboard, unlock de
     fireEvent.click(screen.getAllByText("settings.privacy")[0]);
 
     const toggles = document.querySelectorAll('[role="switch"]');
-    expect(toggles.length).toBeGreaterThanOrEqual(4);
-    // Privacy view toggle order: tosAnalysis, clipboardClear, panicMode, persistSession
+    expect(toggles.length).toBeGreaterThanOrEqual(5);
+    // Privacy view toggle order: tosAnalysis, clipboardClear, panicMode, persistSession, exactHostMatch
     fireEvent.click(toggles[3]);
     expect((globalThis as any).chrome.storage.local.set).toHaveBeenCalledWith({
       vaultKeeperPersistSession: "false"
@@ -386,6 +386,45 @@ describe("SettingsView — Security (session TTL, autofill, clipboard, unlock de
     expect(sendMessageMock).toHaveBeenCalledWith({
       type: "SET_PERSIST_SESSION",
       enabled: false
+    });
+  });
+
+  it("exact-host toggle is off by default and persists opt-in", () => {
+    renderSettingsView();
+    fireEvent.click(screen.getAllByText("settings.privacy")[0]);
+    const toggles = document.querySelectorAll('[role="switch"]');
+    const exactHost = toggles[4] as HTMLElement;
+    expect(exactHost).toBeDefined();
+    expect(exactHost.getAttribute("aria-checked")).toBe("false");
+
+    fireEvent.click(exactHost);
+    expect((globalThis as any).chrome.storage.local.set).toHaveBeenCalledWith({
+      vk_exact_host_match: true
+    });
+    expect((exactHost as HTMLElement).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("exact-host toggle reflects a stored opt-in", async () => {
+    (globalThis as any).chrome = mockChromeStorage();
+    (globalThis as any).chrome.storage.local.get = vi.fn((_keys: unknown, cb?: (result: Record<string, unknown>) => void) => {
+      const result: Record<string, unknown> = {
+        vaultKeeperSessionTtl: "1440",
+        vaultKeeperUnlockDelegationHours: "168",
+        vaultKeeperIpfsGateway: "",
+        vaultKeeperAutoFill: "true",
+        vaultKeeperClipboardClear: "true",
+        vaultKeeperPersistSession: "true",
+        vaultKeeperPrfCredentials: [],
+        vk_exact_host_match: true
+      };
+      if (cb) cb(result);
+      return Promise.resolve(result);
+    });
+    renderSettingsView();
+    fireEvent.click(screen.getAllByText("settings.privacy")[0]);
+    await waitFor(() => {
+      const toggles = document.querySelectorAll('[role="switch"]');
+      expect((toggles[4] as HTMLElement).getAttribute("aria-checked")).toBe("true");
     });
   });
 
