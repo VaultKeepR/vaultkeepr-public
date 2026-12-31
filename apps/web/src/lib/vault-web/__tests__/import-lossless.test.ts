@@ -54,7 +54,9 @@ describe("web import — Keeper and Bitwarden folder preservation", () => {
     expect(parsed.entries[0].folder).toBe("identifiants");
     expect(parsed.entries[0].customGroup).toBe("Work");
     expect(parsed.folders).toEqual(expect.arrayContaining(["Work"]));
-    expect(parsed.entries.find((entry) => entry.title === "Example")!.customGroup).toBeUndefined();
-    expect(parsed.entries.find((entry) => entry.title === "Visa")!.customGroup).toBe("cartes");
+    expect(parsed.entries.find((entry) => entry.title === "Example")!.folder).toBe("identifiants");
+    expect(parsed.entries.find((entry) => entry.title === "Example")!.customGroup).toBe("Work");
+    expect(parsed.entries.find((entry) => entry.title === "Visa")!.folder).toBe("cartes");
+    expect(parsed.entries.find((entry) => entry.title === "Visa")!.customGroup).toBe("Work");
   });
 });
