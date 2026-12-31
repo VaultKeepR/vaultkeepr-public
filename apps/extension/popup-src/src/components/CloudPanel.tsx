@@ -284,7 +284,7 @@ export function CloudPanel({ onExit }: {onExit?: () => void;}) {
 
 
       setUploadProgress(t("secureDocuments.encrypting"));
-      const { fragments, nonce, contentHash, fragmentCount } = await encryptCloudFile(fileBytes, masterKey);
+      const { fragments, nonce, contentHash, fragmentCount, wrappedKey } = await encryptCloudFile(fileBytes, masterKey);
 
 
       const cids = await uploadCloudFragments(fragments, address, (completed, total) => {
@@ -305,6 +305,7 @@ export function CloudPanel({ onExit }: {onExit?: () => void;}) {
         mimeType: file.type,
         fragmentCount,
         contentHash,
+        wrappedKey,
         addedAt: new Date().toISOString(),
         modifiedAt: Date.now()
       };
@@ -338,7 +339,7 @@ export function CloudPanel({ onExit }: {onExit?: () => void;}) {
       let lastErr: unknown = null;
       for (const key of keys) {
         try {
-          decrypted = await decryptCloudFile(fragments, file.nonce, key);
+          decrypted = await decryptCloudFile(fragments, file.nonce, key, file.wrappedKey);
           break;
         } catch (e) {
           lastErr = e;
@@ -459,7 +460,7 @@ export function CloudPanel({ onExit }: {onExit?: () => void;}) {
         let decrypted: Uint8Array | null = null;
         for (const key of keys) {
           try {
-            decrypted = await decryptCloudFile(fragments, selectedFile.nonce, key);
+            decrypted = await decryptCloudFile(fragments, selectedFile.nonce, key, selectedFile.wrappedKey);
             break;
           } catch {}
         }

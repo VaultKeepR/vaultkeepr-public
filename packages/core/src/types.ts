@@ -219,6 +219,12 @@ export interface CloudFile {
   folder?: string;
   fragments: string[];
   nonce: string;
+  /**
+   * Per-file content key wrapped (XChaCha20-Poly1305) under a key derived from
+   * the vault master key. Absent only on legacy files, which stay readable by
+   * their owner but cannot be shared without a re-upload.
+   */
+  wrappedKey?: string;
   thumbnail?: string;
   originalSize: number;
   mimeType: string;

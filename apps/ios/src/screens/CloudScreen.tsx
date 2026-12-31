@@ -130,7 +130,7 @@ export default function CloudScreen({ embedded }: {embedded?: boolean;} = {}) {
       const masterKeyBytes = sha256(new TextEncoder().encode(actualPassword));
 
 
-      const { fragments, nonce, contentHash, fragmentCount } = await encryptCloudFile(fileBytes, masterKeyBytes);
+      const { fragments, nonce, contentHash, fragmentCount, wrappedKey } = await encryptCloudFile(fileBytes, masterKeyBytes);
 
 
       let fragmentCids: string[] = [];
@@ -154,6 +154,7 @@ export default function CloudScreen({ embedded }: {embedded?: boolean;} = {}) {
         fragments: fragmentCids,
         fragmentCount,
         nonce,
+        wrappedKey,
         thumbnail,
         contentHash,
         folder: currentFolder || detectedFolder,

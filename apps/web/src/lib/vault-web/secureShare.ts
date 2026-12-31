@@ -1,7 +1,7 @@
 import {
   buildCloudShareUrl,
   createCloudShare,
-  decryptCloudFile,
+  decryptCloudFileWithKey,
   decryptCloudShare,
   type CloudShareOptions
 } from "@vaultkeepr/cloud/dist/index.mjs";
@@ -127,7 +127,10 @@ export async function receiveShare(
   for (const cid of payload.fragments) {
     fragments.push(hexToBytes(await downloadCloudFragment(cid, payload.ownerWallet || undefined)));
   }
-  const data = await decryptCloudFile(fragments, payload.nonce, hexToBytes(payload.encryptionKeyHex));
+  // The payload carries the per-file key for new shares; legacy share blobs
+  // still carry the master key and keep opening, but they cannot be fixed
+  // retroactively and should be revoked and recreated by their owner.
+  const data = await decryptCloudFileWithKey(fragments, payload.nonce, hexToBytes(payload.encryptionKeyHex));
   return { fileName: payload.fileName, mimeType: payload.mimeType, data };
 }
 

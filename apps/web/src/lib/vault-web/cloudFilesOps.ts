@@ -89,6 +89,7 @@ export async function encryptAndUploadCloudFile(
     mimeType,
     fragmentCount: encrypted.fragmentCount,
     contentHash: encrypted.contentHash,
+    wrappedKey: encrypted.wrappedKey,
     addedAt: new Date().toISOString()
   };
 
@@ -107,7 +108,7 @@ export async function downloadAndDecryptCloudFile(
   for (const cid of file.fragments) {
     fragments.push(hexToBytes(await downloadCloudFragment(cid, address)));
   }
-  return decryptCloudFile(fragments, file.nonce, masterKey);
+  return decryptCloudFile(fragments, file.nonce, masterKey, file.wrappedKey);
 }
 
 export async function deleteCloudFileRemote(
