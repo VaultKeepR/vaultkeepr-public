@@ -379,23 +379,37 @@ function safeJoin(baseDir, name) {
 
 
 
+  let pnpmOrtDist = "";
+  try {
+    const transformersReal = fs.realpathSync(
+      path.join(rootDir, "node_modules", "@huggingface", "transformers")
+    );
+    pnpmOrtDist = path.join(
+      path.dirname(transformersReal),
+      "..",
+      "onnxruntime-web",
+      "dist"
+    );
+  } catch {}
   const ortCandidates = [
+    pnpmOrtDist,
 
-  path.join(rootDir, "node_modules", "onnxruntime-web", "dist"),
+    path.join(rootDir, "node_modules", "onnxruntime-web", "dist"),
 
-  path.join(rootDir, "..", "..", "node_modules", "onnxruntime-web", "dist"),
+    path.join(rootDir, "..", "..", "node_modules", "onnxruntime-web", "dist"),
 
-  path.join(
-    rootDir,
-    "..",
-    "..",
-    "node_modules",
-    "@huggingface",
-    "transformers",
-    "node_modules",
-    "onnxruntime-web",
-    "dist"
-  )].
+    path.join(
+      rootDir,
+      "..",
+      "..",
+      "node_modules",
+      "@huggingface",
+      "transformers",
+      "node_modules",
+      "onnxruntime-web",
+      "dist"
+    )].
+  filter(Boolean).
   find((p) => {
     try {
       return fs.existsSync(safeJoin(p, "ort-wasm-simd-threaded.wasm"));
