@@ -8,7 +8,7 @@ import { useLocale } from "@/context/LocaleContext";
 import { solvePow } from "@/lib/pow";
 
 export function ContactFooterModal({ className }: {className?: string;} = {}) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [name, setName] = useState("");
@@ -67,7 +67,7 @@ export function ContactFooterModal({ className }: {className?: string;} = {}) {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, message, website: honeypot, pow })
+        body: JSON.stringify({ name, email, message, website: honeypot, pow, locale })
       });
       const data = (await res.json().catch(() => ({}))) as {error?: string;};
       if (res.ok) {

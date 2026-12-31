@@ -181,7 +181,7 @@ interface DangerState {
 }
 
 function DangerSection() {
-  const { t } = useVaultLocale();
+  const { t, locale } = useVaultLocale();
   const { push } = useToasts();
   const { state } = useVault();
   const [deleteState, setDeleteState] = useState<DangerState>({ phase: "idle", busy: false, error: false });
@@ -232,7 +232,7 @@ function DangerSection() {
       const res = await fetch("/api/vault-delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ walletAddress, email: deleteEmail.trim().toLowerCase(), message, signature })
+        body: JSON.stringify({ walletAddress, email: deleteEmail.trim().toLowerCase(), message, signature, locale })
       });
       if (!res.ok) throw new Error("delete-request-failed");
       setDeleteEmail(deleteEmail.trim().toLowerCase());

@@ -6,6 +6,8 @@ import { getCidStore, persistCidStore } from "@/app/api/vault-cid/store";
 import { unpinCid } from "@/app/api/ipfs/unpin";
 import { normalizeAndValidateAddress } from "@/lib/cors";
 import { isValidEmailAddress } from "@/lib/emailValidation";
+import { buildVaultDeleteOtpEmailHtml, getVaultDeleteSubject } from "@/lib/emails/vaultDelete";
+import { resolveEmailLocale } from "@/lib/emails/theme";
 
 
 
@@ -103,7 +105,7 @@ export async function POST(request: NextRequest) {
   const code = generateOtp();
   const key = walletAddress.toLowerCase();
   otpStore.set(key, { code, email, walletAddress: key, createdAt: Date.now(), failedAttempts: 0 });
-
+  const locale = resolveEmailLocale(o.locale, request.headers.get("accept-language"), "en");
 
   try {
     const { Resend: ResendClient } = await import("resend");
@@ -111,44 +113,8 @@ export async function POST(request: NextRequest) {
     const { error } = await resend.emails.send({
       from: getFromHeader(),
       to: email,
-      subject: "VaultKeepR — Verification Code / Code de vérification",
-      html: `
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-<body style="margin:0;padding:0;background:#0d0808;font-family:'Inter',system-ui,-apple-system,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0d0808;padding:40px 16px;">
-    <tr><td align="center">
-      <table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;">
-        <!-- Logo & Brand -->
-        <tr><td align="center" style="padding-bottom:32px;">
-          <img src="https://vaultkeepr.xyz/icon-512.png" width="48" height="48" alt="VaultKeepR" style="border-radius:12px;" />
-        </td></tr>
-        <!-- Card -->
-        <tr><td style="background:#1a1212;border:1px solid rgba(212,77,77,0.25);border-radius:16px;padding:40px 32px;">
-          <h1 style="margin:0 0 8px;font-size:20px;font-weight:700;color:#f0e6e6;text-align:center;">⚠️ Data Deletion Request</h1>
-          <p style="margin:0 0 28px;font-size:13px;color:#9e8585;text-align:center;">Demande de suppression de données</p>
-          <!-- OTP Box -->
-          <div style="background:rgba(212,77,77,0.08);border:1px solid rgba(212,77,77,0.2);border-radius:12px;padding:28px 20px;text-align:center;margin-bottom:24px;">
-            <p style="margin:0 0 12px;font-size:13px;color:#9e8585;">Your verification code / Votre code :</p>
-            <div style="font-size:36px;font-weight:800;letter-spacing:10px;color:#d44d4d;font-family:'SF Mono',Monaco,monospace;padding:8px 0;">${code}</div>
-            <p style="margin:12px 0 0;font-size:12px;color:#6b5555;">Valid for 10 minutes / Valide 10 minutes</p>
-          </div>
-          <p style="margin:0;font-size:13px;color:#6b5555;text-align:center;line-height:1.6;">
-            If you did not request this, ignore this email.<br>
-            Si vous n'avez pas demandé cela, ignorez cet email.
-          </p>
-        </td></tr>
-        <!-- Footer -->
-        <tr><td style="padding-top:24px;text-align:center;">
-          <p style="margin:0 0 4px;font-size:11px;color:#4a3838;">Account: ${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}</p>
-          <p style="margin:0;font-size:11px;color:#4a3838;">VaultKeepR — Decentralized. Private. Yours.</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`
+      subject: getVaultDeleteSubject(locale),
+      html: buildVaultDeleteOtpEmailHtml({ locale, code, accountAddress: walletAddress })
     });
     if (error) {
       console.error("[vault-delete] Resend error:", error);

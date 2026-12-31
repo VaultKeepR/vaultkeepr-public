@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { Resend } from "resend";
-import { APP_NAME } from "@/lib/branding";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { verifyPow } from "@/lib/powVerify";
 import type { PowChallenge } from "@/lib/pow";
 import { isValidEmailAddress } from "@/lib/emailValidation";
+import { buildContactEmailHtml, getContactEmailSubject } from "@/lib/emails/contact";
+import { resolveEmailLocale } from "@/lib/emails/theme";
 
 const MAX_MESSAGE = 8000;
 const MAX_NAME = 200;
@@ -40,7 +40,6 @@ function getFromHeader(): string {
 }
 
 export async function POST(request: NextRequest) {
-
   let body: unknown;
   try {
     body = await request.json();
@@ -53,12 +52,10 @@ export async function POST(request: NextRequest) {
 
   const o = body as Record<string, unknown>;
 
-
   const pow = o.pow as PowChallenge;
   if (!pow || !verifyPow(pow)) {
     return NextResponse.json({ error: "invalid_pow" }, { status: 403 });
   }
-
 
   if (typeof o.website === "string" && o.website.trim() !== "") {
     return NextResponse.json({ ok: true }, { status: 200 });
@@ -75,11 +72,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "invalid_email" }, { status: 400 });
   }
 
-
   const rlKey = `contact:${getClientIp(request.headers)}`;
   const rl = await checkRateLimit(rlKey, { max: 3, windowMs: 60_000 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterMs);
-
 
   if (!process.env.RESEND_API_KEY?.trim()) {
     return NextResponse.json({ error: "missing_resend" }, { status: 503 });
@@ -89,18 +84,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "missing_inbox" }, { status: 503 });
   }
 
-  const subject = `[${APP_NAME} Contact] ${name} <${email}>`;
-  const html = `
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"></head>
-<body style="font-family: system-ui, sans-serif; line-height: 1.6; color: #333; max-width: 560px; margin: 0 auto; padding: 24px;">
-  <p><strong>Name:</strong> ${escapeHtml(name)}</p>
-  <p><strong>Email:</strong> ${escapeHtml(email)}</p>
-  <p><strong>Message:</strong></p>
-  <pre style="white-space: pre-wrap; word-break: break-word; background: #f5f5f5; padding: 16px; border-radius: 8px; font-size: 14px;">${escapeHtml(message)}</pre>
-</body>
-</html>`;
+  const locale = resolveEmailLocale(o.locale, request.headers.get("accept-language"), "en");
+  const html = buildContactEmailHtml({ locale, name, email, message });
 
   try {
     const { Resend: ResendClient } = await import("resend");
@@ -109,8 +94,8 @@ export async function POST(request: NextRequest) {
       from: getFromHeader(),
       to: inbox,
       replyTo: email,
-      subject,
-      html
+      subject: getContactEmailSubject({ name, email }),
+      html,
     });
     if (error) {
       console.error("[contact] Resend:", error);
@@ -121,12 +106,4 @@ export async function POST(request: NextRequest) {
     console.error("[contact]", e);
     return NextResponse.json({ error: "send_failed" }, { status: 502 });
   }
-}
-
-function escapeHtml(s: string): string {
-  return s.
-  replace(/&/g, "&amp;").
-  replace(/</g, "&lt;").
-  replace(/>/g, "&gt;").
-  replace(/"/g, "&quot;");
 }

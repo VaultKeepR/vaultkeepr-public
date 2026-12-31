@@ -16,6 +16,7 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
 import { buildInviteEmailHtml, getInviteSubject } from "@/lib/legacyEmails";
+import { normalizeEmailLocale } from "@/lib/emails/theme";
 import { authorizeLegacyOwnerAction } from "@/lib/legacyOwnerProof";
 import { registerNotificationEmail } from "../emails/store";
 import nodemailer from "nodemailer";
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { ownerAddress, beneficiary, claimUrl, locale = "en", walletAddress, signature, message } = body;
+    const emailLocale = normalizeEmailLocale(locale, "en");
 
     const auth = await authorizeLegacyOwnerAction({
       ownerAddress: typeof ownerAddress === "string" ? ownerAddress : "",
@@ -84,8 +86,8 @@ export async function POST(req: Request) {
       await transporter.sendMail({
         from: `VaultKeepR <noreply@${MAIL_DOMAIN}>`,
         to: beneficiary.email,
-        subject: getInviteSubject(locale),
-        html: buildInviteEmailHtml(inviteLink, locale)
+        subject: getInviteSubject(emailLocale),
+        html: buildInviteEmailHtml(inviteLink, emailLocale)
       });
 
       emailSent = true;
