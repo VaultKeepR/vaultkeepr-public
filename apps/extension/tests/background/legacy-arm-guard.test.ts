@@ -7,7 +7,7 @@ const TX_HASH = "0x" + "c".repeat(64);
 
 const mocks = vi.hoisted(() => ({
   signMessage: vi.fn(async () => "0xsig"),
-  getCachedPasswordAsync: vi.fn(async () => "password"),
+  getCachedPasswordAsync: vi.fn(async (): Promise<string | null> => "password"),
   initIdentityFromPassword: vi.fn(async () => ({ address: WALLET, smartAccountAddress: SA })),
   getIdentitySmartAccount: vi.fn(() => ({
     address: SA,
@@ -17,10 +17,12 @@ const mocks = vi.hoisted(() => ({
     },
   })),
   computeSmartAccountAddress: vi.fn(async (account: { address: string }) => account.address),
-  armLegacyFromClient: vi.fn(),
+  armLegacyFromClient: vi.fn<(input: Record<string, any>) => Promise<unknown>>(),
   revokeLegacyOnChain: vi.fn(),
   sendHeartbeatOnChain: vi.fn(),
-  savePendingLegacyClaims: vi.fn(async () => true),
+  savePendingLegacyClaims: vi.fn(
+    async (_owner: string, _envelopeCid: string, _claims: unknown): Promise<boolean> => true
+  ),
   promoteLegacyClaims: vi.fn(async () => ({ envelopeCid: "sha256-x", claims: [] })),
   dropLegacyPendingClaims: vi.fn(async () => {}),
   loadLegacyClaims: vi.fn(async () => ({ envelopeCid: "sha256-x", claims: [] })),
@@ -171,7 +173,7 @@ describe("extension LEGACY_REGISTER — real encrypted envelope flow", () => {
       envelopeCid: "sha256-" + "a".repeat(64),
     });
     expect(mocks.armLegacyFromClient).toHaveBeenCalledTimes(1);
-    const input = mocks.armLegacyFromClient.mock.calls[0][0] as Record<string, any>;
+    const input = mocks.armLegacyFromClient.mock.calls[0][0];
     expect(input.ownerAddress).toBe(SA);
     expect(input.walletAddress).toBe(WALLET);
     expect(input.masterKey).toBe(SECRET_KEY);
