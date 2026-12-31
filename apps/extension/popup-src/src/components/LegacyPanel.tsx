@@ -23,12 +23,29 @@ import { usePremium } from "../hooks/usePremium";
 import { toast } from "sonner";
 import { SettingsCard, SectionTitle } from "./SettingsUI";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { syncBeneficiariesToIpfs, fetchBeneficiariesFromIpfs, type BeneSyncAuthOptions } from "@vaultkeepr/legacy";
+import { syncBeneficiariesToIpfs, fetchBeneficiariesFromIpfs, type BeneSyncAuthOptions, type ArmLegacyClaim } from "@vaultkeepr/legacy";
 import { getCachedPassword } from "../lib/getCachedPassword";
 import { getSiteOrigin } from "../lib/publicSite";
 
 import { logger } from "@vaultkeepr/logger";
 type LegacyView = "overview" | "setup";
+
+function legacyArmErrorKey(error: unknown): string {
+  const code = typeof error === "string" ? error : error instanceof Error ? error.message : String(error ?? "");
+  switch (code) {
+    case "legacyErrorNoSecretKey": return "legacy.errorNoSecretKey";
+    case "legacyErrorNoIdentity": return "legacy.errorNoIdentity";
+    case "legacyErrorNoVaultCid": return "legacy.errorNoVaultCid";
+    case "legacyErrorEnvelopeUpload": return "legacy.errorEnvelopeUpload";
+    case "legacyErrorClaimsNotSaved": return "legacy.errorClaimsNotSaved";
+    case "legacyErrorRearmRevoked": return "legacy.errorRearmRevoked";
+    case "legacyErrorPremiumRequired": return "legacy.errorPremiumRequired";
+    case "legacyErrorRevocation": return "legacy.errorRevocation";
+    case "legacyErrorVaultLocked": return "legacy.errorVaultLocked";
+    case "legacyErrorHeartbeat": return "legacy.errorHeartbeat";
+    default: return "legacy.errorActivation";
+  }
+}
 
 function legacyInviteErrorKey(status: number, serverError: string): string {
   const message = serverError.toLowerCase();
@@ -75,6 +92,8 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
 
 
   const [beneficiaries, setBeneficiaries] = useState<BeneficiaryEntry[]>([]);
+  const [claims, setClaims] = useState<{ envelopeCid: string; claims: ArmLegacyClaim[] } | null>(null);
+  const [rearmConfirmOpen, setRearmConfirmOpen] = useState(false);
   const [newLabel, setNewLabel] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newAddress, setNewAddress] = useState("");
@@ -146,6 +165,21 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
     syncBeneficiaries(beneficiaries, address);
   }, [beneficiaries, address, isPremium, syncBeneficiaries]);
 
+  const loadClaims = useCallback(async (ownerAddr: string) => {
+    if (!ownerAddr) {
+      setClaims(null);
+      return;
+    }
+    try {
+      const res: any = await new Promise((resolve) =>
+        chrome.runtime.sendMessage({ type: "LEGACY_GET_CLAIMS", ownerAddress: ownerAddr }, resolve)
+      );
+      setClaims(res?.ok && res.claims ? res.claims : null);
+    } catch {
+      setClaims(null);
+    }
+  }, []);
+
   const checkStatus = useCallback(async () => {
     if (!address) {setLoading(false);return;}
     try {
@@ -187,6 +221,7 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
       }
 
       const queryAddr = queryAddrSA || address;
+      void loadClaims(queryAddr);
       const res = await fetch(`${getApiOrigin()}/api/legacy/status?owner=${queryAddr}`);
       if (res.ok) {
         const data = await res.json();
@@ -241,7 +276,7 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
       logger.error("[LegacyPanel] checkStatus error:", e);
     }
     setLoading(false);
-  }, [address]);
+  }, [address, loadClaims]);
 
   const handleAddBeneficiary = async () => {
     const label = newLabel.trim();
@@ -313,43 +348,60 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
     toast.success(t("legacy.inviteLinkCopied"));
   };
 
-  const handleActivate = async () => {
+  const runActivate = async (rearm: boolean) => {
     if (beneficiaries.length === 0) return;
     setActivating(true);
     try {
-      const onChainAddresses = beneficiaries.filter((b) => b.address).map((b) => b.address as string);
-      let finalAddresses = onChainAddresses;
-      if (finalAddresses.length === 0 && address) finalAddresses = [address];
-      const placeholderCid = `pending:${address}:${Date.now()}`;
-
       const res: any = await new Promise((resolve) =>
-      chrome.runtime.sendMessage({
-        type: "LEGACY_REGISTER",
-        delayDays,
-        graceDays,
-        beneficiaryAddresses: finalAddresses,
-        envelopeCid: placeholderCid
-      }, resolve)
+        chrome.runtime.sendMessage(
+          {
+            type: "LEGACY_REGISTER",
+            delayDays,
+            graceDays,
+            rearm,
+            beneficiaries: beneficiaries.map((b) => ({
+              label: b.label,
+              email: b.email,
+              address: b.address
+            }))
+          },
+          resolve
+        )
       );
-
-      if (res?.ok) {
-
-        const saAddr = address as string;
-        if (saAddr) syncBeneficiaries(beneficiaries, saAddr);
-        toast.success(t("legacy.active"));
-        setIsActive(true);
-        setView("overview");
-        setDaysRemaining(delayDays);
-        setLastHeartbeat(new Date());
-        setStatusLevel("green");
-      } else {
-        toast.error(res?.error || "Erreur d'activation.");
+      if (!res?.ok) {
+        toast.error(t(legacyArmErrorKey(res?.error)));
+        if (rearm && res?.error === "legacyErrorRearmRevoked") setIsActive(false);
+        if (rearm) checkStatus();
+        return;
       }
-    } catch (error: any) {
-      toast.error(error.message || "Erreur inattendue.");
+      setIsActive(true);
+      setBeneficiaryCount(beneficiaries.length);
+      toast.success(t("legacy.activateSuccess"));
+      const owner = await resolveOwnerAddress();
+      await loadClaims(owner);
+      checkStatus();
+    } catch {
+      toast.error(t("legacy.errorActivation"));
     } finally {
       setActivating(false);
     }
+  };
+
+  const handleActivate = async () => {
+    if (beneficiaries.length === 0) return;
+    if (isActive) {
+      setRearmConfirmOpen(true);
+      return;
+    }
+    await runActivate(false);
+  };
+
+  const handleCopyClaimLink = async (claim: ArmLegacyClaim) => {
+    if (!claim.claimUrl) return;
+    try {
+      await navigator.clipboard.writeText(claim.claimUrl);
+      toast.success(t("legacy.claimLinkCopied"));
+    } catch {}
   };
 
   const handleRevoke = async () => {
@@ -362,14 +414,15 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
         setIsActive(false);
         setRevokeConfirmOpen(false);
         setBeneficiaries([]);
+        setClaims(null);
         chrome.storage.local.remove("vaultKeeperLegacyBeneficiaries");
         toast.success(t("legacy.inactive"));
         setView("overview");
       } else {
-        toast.error(res?.error || "Erreur de révocation.");
+        toast.error(t(legacyArmErrorKey(res?.error)));
       }
-    } catch (error: any) {
-      toast.error(error.message || "Erreur inattendue.");
+    } catch {
+      toast.error(t("legacy.errorRevocation"));
     }
     setRevokePending(false);
   };
@@ -384,10 +437,10 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
         toast.success(res.message || t("legacy.heartbeat"));
         checkStatus();
       } else {
-        toast.error(res?.error || "Erreur heartbeat.");
+        toast.error(t(legacyArmErrorKey(res?.error)));
       }
-    } catch (error: any) {
-      toast.error(error.message || "Erreur inattendue.");
+    } catch {
+      toast.error(t("legacy.errorHeartbeat"));
     }
     setSendingHeartbeat(false);
   };
@@ -719,6 +772,40 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
           }
 
             {}
+            {claims && claims.claims.length > 0 &&
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <SectionTitle>{t("legacy.claimsTitle")}</SectionTitle>
+              <p style={{ fontSize: 12, color: "var(--vk-text-muted)", margin: 0, lineHeight: 1.5 }}>
+                {t("legacy.claimsHint")}
+              </p>
+              <p style={{
+            fontSize: 11, color: "#fbbf24", margin: 0, lineHeight: 1.5,
+            border: "1px solid rgba(251,191,36,0.4)", borderRadius: 10, padding: "8px 10px",
+            background: "rgba(251,191,36,0.08)"
+          }}>
+                {t("legacy.linkNotice")}
+              </p>
+              {claims.claims.map((claim) =>
+            <div key={claim.address} style={{ ...beneficiaryRowStyle, gap: 8 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--vk-text)" }}>{claim.label}</div>
+                    <div style={{ ...monoStyle, wordBreak: "break-all" }}>{claim.email ?? claim.claimUrl ?? ""}</div>
+                  </div>
+                  {claim.claimUrl &&
+              <button
+                type="button"
+                className="settings-btn settings-btn-secondary"
+                style={{ padding: "6px 10px", fontSize: 11, flexShrink: 0 }}
+                onClick={() => void handleCopyClaimLink(claim)}>
+                        {t("legacy.claimLinkCopy")}
+                      </button>
+              }
+                </div>
+            )}
+            </div>
+        }
+
+            {}
             {isPremium &&
         <>
             <SectionTitle>{t("legacy.delay")}</SectionTitle>
@@ -781,6 +868,20 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
       </div>
 
       {}
+      {rearmConfirmOpen &&
+      <ConfirmDialog
+        open
+        variant="danger"
+        title={t("legacy.activate")}
+        message={t("legacy.rearmConfirm")}
+        confirmLabel={activating ? "..." : t("legacy.activate")}
+        onConfirm={() => {
+          setRearmConfirmOpen(false);
+          void runActivate(true);
+        }}
+        onCancel={() => setRearmConfirmOpen(false)} />
+
+      }
       {revokeConfirmOpen &&
       <ConfirmDialog
         open={revokeConfirmOpen}

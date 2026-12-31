@@ -101,6 +101,31 @@ function safeJoin(baseDir, name) {
       }
     } catch (_) {}
 
+    let buildConfig = {};
+    try {
+      buildConfig = JSON.parse(fs.readFileSync(path.join(rootDir, "config.json"), "utf8"));
+    } catch (_) {}
+    const legacyContractAddress =
+      process.env.LEGACY_CONTRACT_ADDRESS ||
+      process.env.NEXT_PUBLIC_LEGACY_CONTRACT_ADDRESS ||
+      buildConfig.legacyContractAddress ||
+      "";
+    const pimlicoProxyUrl =
+      process.env.PIMLICO_PROXY_URL ||
+      process.env.NEXT_PUBLIC_PIMLICO_PROXY_URL ||
+      buildConfig.pimlicoProxyUrl ||
+      "";
+    if (legacyContractAddress) {
+      bgDefine["process.env.LEGACY_CONTRACT_ADDRESS"] = JSON.stringify(legacyContractAddress);
+      bgDefine["process.env.NEXT_PUBLIC_LEGACY_CONTRACT_ADDRESS"] = JSON.stringify(legacyContractAddress);
+      bgDefine["process.env.EXPO_PUBLIC_LEGACY_CONTRACT_ADDRESS"] = JSON.stringify(legacyContractAddress);
+    }
+    if (pimlicoProxyUrl) {
+      bgDefine["process.env.PIMLICO_PROXY_URL"] = JSON.stringify(pimlicoProxyUrl);
+      bgDefine["process.env.NEXT_PUBLIC_PIMLICO_PROXY_URL"] = JSON.stringify(pimlicoProxyUrl);
+      bgDefine["process.env.EXPO_PUBLIC_PIMLICO_PROXY_URL"] = JSON.stringify(pimlicoProxyUrl);
+    }
+
 
 
 
@@ -119,6 +144,22 @@ function safeJoin(baseDir, name) {
       }
     };
 
+    const nobleDedupePlugin = {
+      name: "noble-dedupe",
+      setup(b) {
+        b.onResolve({ filter: /^@noble\/(curves|ciphers|hashes)\// }, (args) => {
+          if (!args.importer.includes(`${path.sep}packages${path.sep}legacy${path.sep}`)) return;
+          try {
+            return {
+              path: require.resolve(args.path, { paths: [path.resolve(rootDir, "../../packages/core")] })
+            };
+          } catch {
+            return;
+          }
+        });
+      }
+    };
+
     await esbuild.build({
       entryPoints: [bgEntry],
       bundle: !useMinimalBg,
@@ -128,7 +169,7 @@ function safeJoin(baseDir, name) {
       outfile: path.join(distDir, "background.js"),
       alias: Object.keys(alias).length ? alias : undefined,
       define: Object.keys(bgDefine).length ? bgDefine : undefined,
-      plugins: process.env.VK_DEMO_BUILD === "1" ? undefined : [demoStubPlugin]
+      plugins: process.env.VK_DEMO_BUILD === "1" ? [nobleDedupePlugin] : [demoStubPlugin, nobleDedupePlugin]
     });
   }
 

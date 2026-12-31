@@ -2846,11 +2846,33 @@ export const fr: Translations = {
       "Le bénéficiaire doit d'abord envoyer /start à @VaultKeepRBot sur Telegram",
     errorSmartAccountNotReady: "Votre Smart Account n'est pas encore prêt.",
     errorActivation: "Une erreur est survenue lors de l'activation.",
-    armFromWeb:
-      "Votre héritage doit pour l'instant être armé depuis vaultkeepr.xyz/vault : seule l'application web prépare l'enveloppe chiffrée que vos héritiers ouvriront et la stocke hors de la blockchain. Votre liste de bénéficiaires ici est conservée.",
     errorRevocation: "Une erreur est survenue lors de la révocation.",
     heartbeatCooldown:
       "Un heartbeat a été envoyé récemment. Le cooldown est actif.",
+    claimsTitle: "Liens de réclamation",
+    claimsHint:
+      "Un lien privé par héritier, conservé sur cet appareil. Transmettez chaque lien à son héritier par un canal sûr : il donne accès au coffre.",
+    claimLinkShare: "Partager le lien de réclamation",
+    claimLinkCopy: "Copier le lien de réclamation",
+    claimLinkCopied: "Lien de réclamation copié.",
+    activateSuccess: "Héritage numérique armé.",
+    rearmConfirm:
+      "Un héritage est déjà actif. Réarmer va d'abord révoquer l'héritage actuel, puis créer une nouvelle enveloppe chiffrée et de nouveaux liens de réclamation. Les liens de réclamation existants cesseront de fonctionner. Continuer ?",
+    errorVaultLocked: "Votre coffre est verrouillé. Déverrouillez-le et réessayez.",
+    errorNoSecretKey:
+      "Ce coffre n'a pas de clé de compte : sa copie synchronisée ne pourrait pas être ouverte par un héritier. Restaurez ou créez le coffre avec sa clé de compte, puis armez le switch.",
+    errorNoIdentity:
+      "L'identité on-chain n'est pas encore disponible. Déverrouillez d'abord ce coffre sur cet appareil ; elle en est dérivée.",
+    errorNoVaultCid:
+      "Ce coffre n'a pas encore de copie enregistrée. Déverrouillez-le, laissez la première synchronisation se terminer, puis armez le switch.",
+    errorEnvelopeUpload:
+      "L'enveloppe chiffrée n'a pas pu être publiée, donc rien n'a été armé. Vérifiez votre connexion et réessayez.",
+    errorClaimsNotSaved:
+      "Les liens privés de réclamation n'ont pas pu être enregistrés sur cet appareil, donc rien n'a été armé. Réessayez.",
+    errorRearmRevoked:
+      "La révocation de l'ancien héritage a été envoyée, mais le réarmement a échoué. Le statut se met à jour dès que le réseau la confirme ; corrigez le problème puis armez à nouveau le switch.",
+    errorPremiumRequired: "L'héritage numérique nécessite Premium.",
+    errorHeartbeat: "Échec du heartbeat. Vérifiez la configuration du contrat et réessayez.",
   },
   contentScript: {
     card: {

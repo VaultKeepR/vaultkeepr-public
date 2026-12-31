@@ -71,6 +71,27 @@ function installChrome() {
             signature: `0xsig-${msg.action}`,
             message: `VaultKeepR:${msg.address}:${msg.action}:${PROOF_TS}`
           };
+        } else if (msg.type === "LEGACY_REGISTER") {
+          response = {
+            ok: true,
+            txHash: "0x" + "a".repeat(64),
+            envelopeCid: "sha256-" + "b".repeat(64)
+          };
+        } else if (msg.type === "LEGACY_GET_CLAIMS") {
+          response = {
+            ok: true,
+            claims: {
+              envelopeCid: "sha256-" + "b".repeat(64),
+              claims: [{
+                label: "Alice",
+                email: "alice@example.com",
+                address: "0x" + "33".repeat(20),
+                secret: "cd".repeat(32),
+                claimUrl: "https://vaultkeepr.xyz/legacy/claim#demo",
+                designatedBy: "address"
+              }]
+            }
+          };
         }
         if (typeof cb === "function") {
           cb(response);
@@ -250,5 +271,34 @@ describe("LegacyPanel invitation link origin", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const link = writeText.mock.calls[0][0] as string;
     expect(link.startsWith("https://staging.example/legacy/invite#base64(")).toBe(true);
+  });
+});
+
+describe("LegacyPanel on-device arming", () => {
+  it("arms the legacy through the background and displays the received claim links", async () => {
+    installFetch({ status: 200, body: { active: false } });
+    render(<LegacyPanel onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "legacy.setup" }));
+    fireEvent.change(screen.getByPlaceholderText("legacy.beneficiaryLabel *"), {
+      target: { value: "Alice" }
+    });
+    fireEvent.change(screen.getByPlaceholderText("legacy.contactAddress"), {
+      target: { value: "0x" + "33".repeat(20) }
+    });
+    fireEvent.click(screen.getByRole("button", { name: /legacy.addBeneficiary/ }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "legacy.activate" }));
+
+    await waitFor(() => expect(mocks.toast.success).toHaveBeenCalledWith("legacy.activateSuccess"));
+    const registerCall = mocks.sendMessage.mock.calls.find(([msg]) => msg.type === "LEGACY_REGISTER");
+    expect(registerCall?.[0]).toEqual({
+      type: "LEGACY_REGISTER",
+      delayDays: 90,
+      graceDays: 7,
+      rearm: false,
+      beneficiaries: [{ label: "Alice", email: undefined, address: "0x" + "33".repeat(20) }]
+    });
+    expect(await screen.findByText("legacy.claimsTitle")).toBeDefined();
+    expect(screen.getByText("alice@example.com")).toBeDefined();
   });
 });

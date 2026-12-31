@@ -2519,9 +2519,24 @@ export interface Translations {
     telegramBotRequired: string;
     errorSmartAccountNotReady: string;
     errorActivation: string;
-    armFromWeb: string;
     errorRevocation: string;
     heartbeatCooldown: string;
+    claimsTitle: string;
+    claimsHint: string;
+    claimLinkShare: string;
+    claimLinkCopy: string;
+    claimLinkCopied: string;
+    activateSuccess: string;
+    rearmConfirm: string;
+    errorVaultLocked: string;
+    errorNoSecretKey: string;
+    errorNoIdentity: string;
+    errorNoVaultCid: string;
+    errorEnvelopeUpload: string;
+    errorClaimsNotSaved: string;
+    errorRearmRevoked: string;
+    errorPremiumRequired: string;
+    errorHeartbeat: string;
   };
 
   contentScript: {
@@ -5491,10 +5506,32 @@ export const en: Translations = {
       "The beneficiary must message @VaultKeepRBot on Telegram first",
     errorSmartAccountNotReady: "Your Smart Account is not ready yet.",
     errorActivation: "An error occurred during activation.",
-    armFromWeb:
-      "Your legacy has to be armed from vaultkeepr.xyz/vault for now: only the web app prepares the encrypted envelope your heirs will open and stores it off the blockchain. Your beneficiary list here is kept.",
     errorRevocation: "An error occurred during revocation.",
     heartbeatCooldown: "A heartbeat was recently sent. Cooldown is active.",
+    claimsTitle: "Claim links",
+    claimsHint:
+      "One private link per beneficiary, kept on this device. Send each link to its beneficiary through a channel you trust: it gives access to the vault.",
+    claimLinkShare: "Share claim link",
+    claimLinkCopy: "Copy claim link",
+    claimLinkCopied: "Claim link copied.",
+    activateSuccess: "Digital legacy armed.",
+    rearmConfirm:
+      "A legacy is already active. Arming again will first revoke the current legacy, then create a new encrypted envelope and new claim links. Existing claim links will stop working. Continue?",
+    errorVaultLocked: "Your vault is locked. Unlock it and try again.",
+    errorNoSecretKey:
+      "This vault has no account key, so the synced copy could not be opened by an heir. Restore or create the vault with its account key, then arm the switch.",
+    errorNoIdentity:
+      "The on-chain identity is not available yet. Unlock this vault on this device first; it is derived from your vault secret.",
+    errorNoVaultCid:
+      "This vault has no saved copy yet. Unlock it, let the first sync finish, then arm the switch.",
+    errorEnvelopeUpload:
+      "The encrypted envelope could not be published, so nothing was armed. Check your connection and try again.",
+    errorClaimsNotSaved:
+      "The private claim links could not be saved on this device, so nothing was armed. Try again.",
+    errorRearmRevoked:
+      "The previous inheritance revocation was sent, but re-arming failed. The status updates as soon as the network confirms it; fix the issue and arm the switch again.",
+    errorPremiumRequired: "Digital legacy requires Premium.",
+    errorHeartbeat: "Heartbeat failed. Check the contract configuration and try again.",
   },
   contentScript: {
     card: {

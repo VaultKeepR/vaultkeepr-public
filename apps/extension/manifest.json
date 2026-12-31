@@ -24,6 +24,7 @@
   "host_permissions": [
     "http://127.0.0.1/*",
     "https://app.vaultkeepr.xyz/*",
+    "https://vault.vaultkeepr.xyz/*",
     "https://vaultkeepr.xyz/*",
     "https://ipfs.vaultkeepr.xyz/*",
     "https://api.pwnedpasswords.com/*",
@@ -37,11 +38,12 @@
   "externally_connectable": {
     "matches": [
       "https://app.vaultkeepr.xyz/*",
-      "https://vaultkeepr.xyz/*"
+      "https://vaultkeepr.xyz/*",
+      "https://vault.vaultkeepr.xyz/*"
     ]
   },
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://app.vaultkeepr.xyz https://vaultkeepr.xyz https://ipfs.vaultkeepr.xyz https://api.pwnedpasswords.com https://leakcheck.io https://haveibeenpwned.com https://api.etherscan.io https://mainnet.base.org https://gateway.pinata.cloud http://localhost:* http://127.0.0.1:*; img-src 'self' data: https://ipfs.vaultkeepr.xyz; object-src 'none'; frame-src 'none'; base-uri 'self'"
+    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://app.vaultkeepr.xyz https://vault.vaultkeepr.xyz https://vaultkeepr.xyz https://ipfs.vaultkeepr.xyz https://api.pwnedpasswords.com https://leakcheck.io https://haveibeenpwned.com https://api.etherscan.io https://mainnet.base.org https://gateway.pinata.cloud http://localhost:* http://127.0.0.1:*; img-src 'self' data: https://ipfs.vaultkeepr.xyz; object-src 'none'; frame-src 'none'; base-uri 'self'"
   },
   "offline_enabled": true,
   "homepage_url": "https://vaultkeepr.xyz",

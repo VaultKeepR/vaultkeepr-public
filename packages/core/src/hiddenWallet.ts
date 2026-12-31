@@ -124,6 +124,10 @@ secretKey?: string)
   return account;
 }
 
+export function localAccountFromPrivateKey(privateKeyHex: string): LocalAccount {
+  return privateKeyToAccount(privateKeyHex as `0x${string}`);
+}
+
 export async function getHiddenWalletFromSecretKey(
 secretKey: string)
 : Promise<LocalAccount> {
