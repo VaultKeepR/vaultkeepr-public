@@ -307,6 +307,23 @@ describe("agent dispatcher", () => {
     ]);
   });
 
+  it("never forwards the human identity passphrase to delegated agent binaries", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "vk-agent-dispatch-env-"));
+    const outFile = join(dir, "agent-env.txt");
+    const agentBin = join(dir, "fake-agent");
+    await writeFile(agentBin, `#!/bin/sh\nprintf '%s' "\${VK_IDENTITY_PASSPHRASE-unset}" > "${outFile}"\n`, {
+      mode: 0o755
+    });
+    await chmod(agentBin, 0o755);
+    const env: NodeJS.ProcessEnv = {
+      PATH: process.env.PATH,
+      VK_AGENT_BIN: agentBin,
+      VK_IDENTITY_PASSPHRASE: "must-not-be-forwarded"
+    };
+    expect(await runAgentDispatch({ argv: ["list"], io: captureIO(), env })).toBe(0);
+    expect(await readFile(outFile, "utf8")).toBe("unset");
+  });
+
   it("refuses mandate (the vault client owns it) and an unknown subcommand", async () => {
     const io = captureIO();
     expect(await runAgentDispatch({ argv: ["mandate", "--entry", "e1"], io })).toBe(2);

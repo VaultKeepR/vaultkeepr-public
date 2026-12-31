@@ -47,6 +47,9 @@ export interface CommandIO {
   err(text: string): void;
 }
 
+/** Human CLI identity passphrase: must never reach an allowed subprocess. */
+const IDENTITY_PASSPHRASE_ENV = "VK_IDENTITY_PASSPHRASE";
+
 export const defaultIO: CommandIO = {
   out: (text) => {
     process.stdout.write(text);
@@ -269,7 +272,7 @@ function buildChildEnv(
 ): NodeJS.ProcessEnv {
   const childEnv: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(baseEnv)) {
-    if (key.startsWith("VK_AGENT_")) continue;
+    if (key.startsWith("VK_AGENT_") || key === IDENTITY_PASSPHRASE_ENV) continue;
     childEnv[key] = value;
   }
   for (const injection of injections) {

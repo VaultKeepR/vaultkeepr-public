@@ -1,6 +1,7 @@
 import { existsSync, renameSync } from "node:fs";
-import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { chmod, mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { basename, dirname, join } from "node:path";
 import { homedir } from "node:os";
 
 /** Directory holding the paired identity, the local vault and the sync state. */
@@ -72,7 +73,7 @@ export function configPaths(dir: string = vaultkeeprConfigDir()): VaultkeeprPath
   };
 }
 
-/** Creates the config directory with mode 700 (the identity file holds secrets). */
+/** Creates the config directory with mode 700. */
 export async function ensurePrivateDir(dir: string): Promise<void> {
   await mkdir(dir, { recursive: true, mode: DIR_MODE });
   // mkdir's mode is masked by the umask, so the chmod is the real guarantee.
@@ -84,6 +85,38 @@ export async function writePrivateFile(path: string, content: string): Promise<v
   await mkdir(dirname(path), { recursive: true, mode: DIR_MODE });
   await writeFile(path, content, { mode: FILE_MODE, encoding: "utf8" });
   await chmod(path, FILE_MODE);
+}
+
+/**
+ * Atomically replaces a private file: write a sibling temp file (mode 600),
+ * fsync it, then rename over the target. A crash or failed write leaves the
+ * previous file intact instead of a truncated one. The temp file only ever
+ * holds the caller's content, so identity metadata never contains clear
+ * secrets while this runs.
+ */
+export async function writePrivateFileAtomic(path: string, content: string): Promise<void> {
+  const dir = dirname(path);
+  const temp = join(
+    dir,
+    `.${basename(path)}.${process.pid}.${randomBytes(8).toString("hex")}.tmp`
+  );
+  await mkdir(dir, { recursive: true, mode: DIR_MODE });
+  let handle;
+  try {
+    handle = await open(temp, "wx", FILE_MODE);
+    await handle.writeFile(content, { encoding: "utf8" });
+    await handle.sync();
+    await handle.close();
+    handle = undefined;
+    await chmod(temp, FILE_MODE);
+    await rename(temp, path);
+  } catch (error) {
+    if (handle !== undefined) {
+      await handle.close().catch(() => {});
+    }
+    await rm(temp, { force: true }).catch(() => {});
+    throw error;
+  }
 }
 
 export async function readTextFile(path: string): Promise<string> {

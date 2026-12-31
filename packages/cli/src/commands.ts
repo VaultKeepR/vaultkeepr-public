@@ -13,10 +13,13 @@ import { agentBinaryCandidates, spawnAgentBinary } from "./agent";
 import { configPaths, type VaultkeeprPaths } from "./config";
 import {
   accountForIdentity,
+  IDENTITY_PASSPHRASE_ENV,
   loadIdentity,
+  type IdentityStoreOptions,
   type PairedIdentity,
   type VaultAccount
 } from "./identity";
+import { cliIdentityOptions } from "./identity-cli";
 import { emptyVault, loadLocalVault, saveLocalVault } from "./vault-store";
 import { writeVaultSummary } from "./vault-summary";
 import {
@@ -83,6 +86,10 @@ export interface CommandOptions {
   /** Injected signing account (tests): avoids Argon2 in command tests. */
   account?: VaultAccount;
   colors?: boolean;
+  /** Identity storage overrides (keychain adapter, passphrase, prompt). */
+  identity?: IdentityStoreOptions;
+  /** Environment source for identity storage settings. */
+  env?: NodeJS.ProcessEnv;
 }
 
 interface Session {
@@ -118,7 +125,10 @@ const KIND_COLORS: Record<
 async function openSession(options: CommandOptions): Promise<Session> {
   const io = options.io ?? defaultIO;
   const paths = options.paths ?? configPaths(options.configDir);
-  const identity = await loadIdentity(paths.identityPath);
+  const identity = await loadIdentity(
+    paths.identityPath,
+    cliIdentityOptions({ identity: options.identity, env: options.env, io })
+  );
   if (!identity) throw new NotPairedError();
   const now = options.now ?? Date.now;
   let account = options.account;
@@ -642,7 +652,6 @@ export interface AgentMandateOptions extends CommandOptions {
   /** Base of the pair API; defaults to the paired identity's API base. */
   apiBase?: string;
   offline?: boolean;
-  env?: NodeJS.ProcessEnv;
   /** Injected spawn for tests: receives the candidate binaries and argv. */
   spawn?: (candidates: string[], argv: string[], env?: NodeJS.ProcessEnv) => Promise<number | null>;
   /** Injected temp dir parent for tests. */
@@ -770,7 +779,10 @@ export async function runAgentMandate(options: AgentMandateOptions): Promise<num
       const argv = ["mandate", "--request-file", requestPath, "--api", apiBase];
       const spawn = options.spawn ?? spawnAgentBinary;
       const env = options.env ?? process.env;
-      const code = await spawn(agentBinaryCandidates(env, "agent"), argv, env);
+      // Do not leak the human identity passphrase to the mandate-scoped agent.
+      const childEnv = { ...env };
+      delete childEnv[IDENTITY_PASSPHRASE_ENV];
+      const code = await spawn(agentBinaryCandidates(env, "agent"), argv, childEnv);
       if (code === null) {
         io.err(
           "error: vaultkeepr-agent not found in the PATH (install the @vaultkeepr/agent-cli package)\n"

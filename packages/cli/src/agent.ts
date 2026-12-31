@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { IDENTITY_PASSPHRASE_ENV } from "./identity";
 
 /**
  * `vaultkeepr agent <sous-commande>`: single entry point of the agent family.
@@ -124,10 +125,14 @@ export async function runAgentDispatch(options: AgentDispatchOptions): Promise<n
   }
 
   const kind = delegateFor(subcommand as "init" | "list" | "run" | "http");
+  // The agent family is mandate-scoped and has no business receiving the
+  // human identity's passphrase: never forward it to the delegated binary.
+  const childEnv = { ...env };
+  delete childEnv[IDENTITY_PASSPHRASE_ENV];
   const code = await spawnAgentBinary(
     agentCandidates(env, kind),
     [subcommand, ...rest],
-    env
+    childEnv
   );
   if (code === null) {
     io.err(

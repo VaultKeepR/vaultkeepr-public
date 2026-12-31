@@ -266,7 +266,7 @@ interface RunOutcome {
 
 async function runCli(
   argv: string[],
-  options: { entryId?: string; useRealProcess?: boolean } = {}
+  options: { entryId?: string; useRealProcess?: boolean; envExtra?: NodeJS.ProcessEnv } = {}
 ): Promise<RunOutcome> {
   const captured = captureIo();
   const spawnCalls: SpawnCall[] = [];
@@ -285,7 +285,11 @@ async function runCli(
     configDir,
     io: captured.io,
     now: () => NOW,
-    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "" },
+    env: {
+      PATH: process.env.PATH ?? "",
+      HOME: process.env.HOME ?? "",
+      ...(options.envExtra ?? {})
+    },
     ...(options.useRealProcess ? {} : { spawnImpl })
   });
 
@@ -496,6 +500,20 @@ describe("vaultkeepr-agent run — environment injection", () => {
     expect(observed.env[envKey]).toBe(ENTRY_GITHUB.password);
     // Only allowlisted keys reach the child: nothing else is injected.
     expect(observed.vkKeys).toEqual([envKey]);
+  });
+
+  it("never forwards the human CLI identity passphrase to the child", async () => {
+    await storeMandate(
+      [ENTRY_GITHUB],
+      [{ entryId: ENTRY_GITHUB.id, bin: NODE, argvPrefix: [fixturePath] }]
+    );
+    const run = await runCli(
+      [NODE, fixturePath, join(fixtureDir, "env.json"), "[]", "0"],
+      { envExtra: { VK_IDENTITY_PASSPHRASE: "human-identity-passphrase" } }
+    );
+    expect(run.code).toBe(0);
+    expect(run.spawnCalls).toHaveLength(1);
+    expect(run.spawnCalls[0]?.env.VK_IDENTITY_PASSPHRASE).toBeUndefined();
   });
 
   it("carries the rule's URL allowlist to the child under VK_AGENT_URLALLOW", async () => {

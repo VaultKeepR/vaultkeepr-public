@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, readFile, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -12,7 +12,7 @@ import {
 import { setIpfsGateways } from "@vaultkeepr/ipfs";
 import { runAdd, runGet, runList, runStatus, runSync } from "../commands";
 import { configPaths, ensurePrivateDir } from "../config";
-import { loadIdentity } from "../identity";
+import { loadIdentity, type IdentityKeychain } from "../identity";
 import { openVaultPayload } from "../vault-codec";
 import { runPair } from "../pairing";
 import { newPairKeypair } from "../transport";
@@ -31,6 +31,21 @@ const CID_ZERO_TAIL = "aeimquy4";
 
 function syntheticCid(n: number): string {
   return CID_PREFIX + CID_ALPHABET[n % 32] + CID_ZERO_TAIL[Math.floor(n / 32) % 8];
+}
+
+class MemoryKeychain implements IdentityKeychain {
+  readonly secrets = new Map<string, string>();
+
+  async probe(): Promise<void> {}
+  async get(account: string): Promise<string | null> {
+    return this.secrets.get(account) ?? null;
+  }
+  async set(account: string, secret: string): Promise<void> {
+    this.secrets.set(account, secret);
+  }
+  async delete(account: string): Promise<boolean> {
+    return this.secrets.delete(account);
+  }
 }
 
 interface MockState {
@@ -224,10 +239,14 @@ describe("CLI e2e against a local mock of the existing services", () => {
 
   it("pairs, lists, adds an API entry, publishes it, and re-reads it as a peer", async () => {
     const io = captureIO();
+    // In-memory keychain so the e2e flow exercises protected v2 storage without
+    // touching the real OS keychain or paying an Argon2id unlock per command.
+    const identity = { keychain: new MemoryKeychain(), storage: "os-keychain" as const, env: {} };
     const pairCode = await runPair({
       apiBase: mock.url,
       configDir,
       io,
+      identity,
       renderQr: async () => "[qr]",
       pollIntervalMs: 5
     });
@@ -235,14 +254,23 @@ describe("CLI e2e against a local mock of the existing services", () => {
     expect(io.outText.join("")).toContain("Paired");
 
     const paths = configPaths(configDir);
-    const identity = await loadIdentity(paths.identityPath);
-    expect(identity).not.toBeNull();
-    expect(identity?.masterPassword).toBe("e2e-vault-password");
+    const loadedIdentity = await loadIdentity(paths.identityPath, identity);
+    expect(loadedIdentity).not.toBeNull();
+    expect(loadedIdentity?.masterPassword).toBe("e2e-vault-password");
+    const identityFile = JSON.parse(await readFile(paths.identityPath, "utf8"));
+    expect(identityFile.version).toBe(2);
+    expect(identityFile.secretStorage.kind).toBe("os-keychain");
+    for (const filename of await readdir(configDir)) {
+      const content = await readFile(join(configDir, filename), "utf8");
+      expect(content).not.toContain("e2e-vault-password");
+      expect(content).not.toContain('"masterPassword"');
+      expect(content).not.toContain('"secretKey"');
+    }
 
     // 1. List: remote vault arrived through the sealed pair payload.
     const listIo = captureIO();
     expect(
-      await runList({ configDir, io: listIo, transport: undefined, colors: false })
+      await runList({ configDir, io: listIo, identity, transport: undefined, colors: false })
     ).toBe(0);
     const listText = listIo.outText.join("");
     expect(listText).toContain("Remote entry");
@@ -255,6 +283,7 @@ describe("CLI e2e against a local mock of the existing services", () => {
       await runGet({
         configDir,
         io: getIo,
+        identity,
         query: "Remote entry",
         colors: false,
         copy: async (text) => {
@@ -273,6 +302,7 @@ describe("CLI e2e against a local mock of the existing services", () => {
       await runAdd({
         configDir,
         io: addIo,
+        identity,
         kind: "api",
         colors: false,
         askFn: async () => answers.shift() ?? ""
@@ -284,7 +314,7 @@ describe("CLI e2e against a local mock of the existing services", () => {
     expect(addIo.outText.join("")).not.toContain("sk-or-e2e");
 
     // 4. The published blob is a normal vault payload: another client opens it.
-    const identityLoaded = await loadIdentity(paths.identityPath);
+    const identityLoaded = await loadIdentity(paths.identityPath, identity);
     const published = mock.state.blobs.get(syntheticCid(1)) ?? "";
     const opened = await openVaultPayload(published, identityLoaded!);
     const apiEntry = opened.vault.entries.find((item) => item.id !== "remote-1");
@@ -294,7 +324,7 @@ describe("CLI e2e against a local mock of the existing services", () => {
 
     // 5. Status reports the account, the sync state and the remote pointer.
     const statusIo = captureIO();
-    expect(await runStatus({ configDir, io: statusIo, colors: false })).toBe(0);
+    expect(await runStatus({ configDir, io: statusIo, identity, colors: false })).toBe(0);
     const statusText = statusIo.outText.join("");
     const cid1 = syntheticCid(1);
     expect(statusText).toContain(`${cid1.slice(0, 8)}…${cid1.slice(-6)}`);
@@ -302,7 +332,7 @@ describe("CLI e2e against a local mock of the existing services", () => {
 
     // 6. A sync pass keeps everything consistent and publishes nothing new when clean.
     const syncIo = captureIO();
-    expect(await runSync({ configDir, io: syncIo, once: true })).toBe(0);
+    expect(await runSync({ configDir, io: syncIo, identity, once: true })).toBe(0);
     expect(syncIo.outText.join("")).toContain("sync:");
 
     expect(mock.state.problems).toEqual([]);
