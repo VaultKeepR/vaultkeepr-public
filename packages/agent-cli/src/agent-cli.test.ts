@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import type { ChildProcess } from "node:child_process";
 import { access, chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
@@ -25,7 +25,7 @@ import {
   type SpawnLike
 } from "./commands";
 import { configPaths } from "./config";
-import { parseBinPinStore, verifyBinaryPin } from "./bin-pins";
+import { hashBinaryFile, parseBinPinStore, verifyBinaryPin } from "./bin-pins";
 import {
   ENTRY_SCOPE_EXIT_CODE,
   envKeyForEntry,
@@ -176,6 +176,19 @@ let fixtureDir: string;
 let fixturePath: string;
 /** Human client's config dir: holds the derived `vault-summary.json`. */
 let vaultDir: string;
+/** Pin store content for NODE, hashed once for the whole file (118 MB on box). */
+let nodePinStore: string;
+
+beforeAll(async () => {
+  const pathEnv = process.env.PATH ?? "";
+  const resolvedNode = resolveBinPath(NODE, pathEnv);
+  expect(resolvedNode).not.toBeNull();
+  const digest = hashBinaryFile(resolvedNode as string);
+  nodePinStore = JSON.stringify({
+    version: 1,
+    pins: { [resolvedNode as string]: { sha256: digest } }
+  });
+}, 30_000);
 
 beforeEach(async () => {
   configDir = await mkdtemp(join(tmpdir(), "vk-agent-cli-"));
@@ -189,14 +202,8 @@ beforeEach(async () => {
   await writeFile(fixturePath, FIXTURE_SOURCE, "utf8");
   // Binary identity is pinned fail-closed: existing run tests use NODE, so
   // record its pin once per fresh config dir unless a test removes it.
-  const pinned = await runPin({
-    bin: NODE,
-    configDir,
-    pathEnv: process.env.PATH ?? "",
-    io: { out: () => {}, err: () => {} }
-  });
-  expect(pinned).toBe(0);
-});
+  await writeFile(configPaths(configDir).pinsPath, nodePinStore, { mode: 0o600 });
+}, 30_000);
 
 afterEach(async () => {
   vi.restoreAllMocks();
