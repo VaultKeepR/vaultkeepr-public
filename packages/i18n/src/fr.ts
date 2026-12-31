@@ -2860,17 +2860,17 @@ export const fr: Translations = {
       "Un héritage est déjà actif. Réarmer va d'abord révoquer l'héritage actuel, puis créer une nouvelle enveloppe chiffrée et de nouveaux liens de réclamation. Les liens de réclamation existants cesseront de fonctionner. Continuer ?",
     errorVaultLocked: "Votre coffre est verrouillé. Déverrouillez-le et réessayez.",
     errorNoSecretKey:
-      "Ce coffre n'a pas de clé de compte : sa copie synchronisée ne pourrait pas être ouverte par un héritier. Restaurez ou créez le coffre avec sa clé de compte, puis armez le switch.",
+      "Ce coffre n'a pas de clé de compte : sa copie synchronisée ne pourrait pas être ouverte par un héritier. Restaurez ou créez le coffre avec sa clé de compte, puis activez l'héritage.",
     errorNoIdentity:
       "L'identité on-chain n'est pas encore disponible. Déverrouillez d'abord ce coffre sur cet appareil ; elle en est dérivée.",
     errorNoVaultCid:
-      "Ce coffre n'a pas encore de copie enregistrée. Déverrouillez-le, laissez la première synchronisation se terminer, puis armez le switch.",
+      "Ce coffre n'a pas encore de copie enregistrée. Déverrouillez-le, laissez la première synchronisation se terminer, puis activez l'héritage.",
     errorEnvelopeUpload:
       "L'enveloppe chiffrée n'a pas pu être publiée, donc rien n'a été armé. Vérifiez votre connexion et réessayez.",
     errorClaimsNotSaved:
       "Les liens privés de réclamation n'ont pas pu être enregistrés sur cet appareil, donc rien n'a été armé. Réessayez.",
     errorRearmRevoked:
-      "La révocation de l'ancien héritage a été envoyée, mais le réarmement a échoué. Le statut se met à jour dès que le réseau la confirme ; corrigez le problème puis armez à nouveau le switch.",
+      "La révocation de l'ancien héritage a été envoyée, mais le réarmement a échoué. Le statut se met à jour dès que le réseau la confirme ; corrigez le problème puis activez à nouveau l'héritage.",
     errorPremiumRequired: "L'héritage numérique nécessite Premium.",
     errorHeartbeat: "Échec du heartbeat. Vérifiez la configuration du contrat et réessayez.",
   },
