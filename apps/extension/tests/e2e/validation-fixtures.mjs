@@ -21,6 +21,7 @@ export const FIXTURE_META = {
   // contact/newsletter fields in its header MUST remain unchanged.
   "login-false-positives": login({ "#password": "Secret123!" }),
   "login-multistep-email": login({ "#email": "user@test.com" }, "#email"),
+  "username-first-step": { formType: "login", triggerField: "#username", expect: { "#username": "user@test.com" } },
   "login-multistep-password": login({ "#password": "Secret123!" }),
   "login-spa-route-change": login(),
   "login-hidden-username": login(),
@@ -65,7 +66,8 @@ export const INLINE_FIXTURES = {
   "v3-totp": '<!doctype html><title>Two-factor verification</title><form><input id="otp" name="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="6"><input id="coupon" name="coupon" value="untouched"><button>Verify</button></form>',
   "negative-search": '<!doctype html><title>Search</title><form><label>Search products<input id="q" type="search" name="q"></label><button>Search</button></form>',
   "negative-newsletter": '<!doctype html><title>Newsletter</title><form><label>Newsletter subscription<input id="newsletter" type="text" name="newsletter" placeholder="Subscribe to newsletter"></label><button>Subscribe</button></form>',
-  "negative-contact": '<!doctype html><title>Contact support</title><form><label>Your message<textarea id="message" name="message"></textarea></label><button>Send message</button></form>'
+  "negative-contact": '<!doctype html><title>Contact support</title><form><label>Your message<textarea id="message" name="message"></textarea></label><button>Send message</button></form>',
+  "username-first-step": '<!doctype html><html><head></head><body><form onsubmit="return false"><label>Email <input id="username" name="username" type="email" autocomplete="username"></label><button type="button">Continue</button></form></body></html>'
 };
 export const CI_SUBSET = [
   "login-simple", "login-honeypot", "login-shadow-dom", "login-with-search-bar", "login-forgot-password", "login-react-controlled", "login-angular-material", "login-de-locale", "login-false-positives",

@@ -28,7 +28,8 @@ import {
   initializeContentScript,
   installMutationObserver,
   setupManualCredentialTracking,
-  reofferPendingSave } from
+  reofferPendingSave,
+  openLoginOverlayForField } from
 "./autosave-observer";
 import { setupWebAuthnBridge } from "./webauthn-content";
 import { showPhishingWarning } from "./phishing-warning";
@@ -40,19 +41,16 @@ import {
   triggerTosAnalysis,
   showCardOverlay,
   showLockedOverlay,
-  showSignupOverlay,
-  showChangePasswordOverlay,
   showIdentityOverlay,
   onLoginFieldInteraction } from
 "./overlays-v2/shims/legacy";
 import { isCardField, findIframeCardTarget } from "./card-detect";
 import { getActiveLoginAnchor, setActiveLoginAnchor, isVaultKeeperUiEvent } from "./utils";
-import { computeOverlayConfidence } from "./field-confidence";
 import { getAutocompleteTokens } from "./autofill/field-qualifiers";
 import { closestDeep } from "./dom-query";
 import { installFieldCapture } from "./field-capture";
 import { exposeV3DebugToDevTools, installDebugBridge } from "./v3/detection/debug-hook";
-import { isTrulyVisible, isLoginField, detectFormIntent, findLoginPairForAnchor, enumerateLoginPairs, type LoginPair } from "./login-detect";
+import { isTrulyVisible, isLoginField, findLoginPairForAnchor, enumerateLoginPairs, type LoginPair } from "./login-detect";
 import { computeConfidence, getCachedPageContext, type ScoringContext } from "./scoring-engine";
 import { analyzeFormContext } from "./form-context";
 import {
@@ -355,19 +353,11 @@ try {
 
 
 
-      // The one-shot focus listener is only disarmed once an overlay was
-      // actually opened (login / signup / identity / change-password).
-      // A card field must NOT disarm it: on a checkout + signup page, the
-      // first click in the card field used to kill the login detection for
-      // the rest of the page lifetime.
-      let firstLoginFocusDisarmed = false;
-      function disarmFirstLoginFocus() {
-        if (firstLoginFocusDisarmed) return;
-        firstLoginFocusDisarmed = true;
-        document.removeEventListener("focusin", onFirstLoginFocus, true);
-      }
-
-      function onFirstLoginFocus(e: Event) {
+      // The early focus bridge stays armed for the document lifetime so the
+      // first click and every later click follow the same field/document
+      // intent path (the old one-shot listener could be disarmed while the
+      // overlay request was suppressed or superseded, losing the picker).
+      const onFirstLoginFocus = (e: Event) => {
 
 
 
@@ -492,9 +482,6 @@ try {
         ) &&
         !isLoginField(t))
         {
-          // An identity overlay is actually opened here: the one-shot listener
-          // can be disarmed.
-          disarmFirstLoginFocus();
           setActiveLoginAnchor(t);
           ensureHeavyInit();
           (
@@ -542,93 +529,16 @@ try {
         });
 
         if (isLogin && visible) {
-          // A login/signup/change-password overlay is triggered from here:
-          // the one-shot listener can be disarmed.
-          disarmFirstLoginFocus();
           setActiveLoginAnchor(t);
           ensureHeavyInit();
-
-
-
           (e as Event & {__vkFirstFocusHandled?: boolean;}).__vkFirstFocusHandled =
           true;
-
-
-
-
-
-
           try {
             (window as unknown as {__vkFirstFocusHandled?: boolean;}).__vkFirstFocusHandled = true;
             queueMicrotask(() => { (window as unknown as {__vkFirstFocusHandled?: boolean;}).__vkFirstFocusHandled = false; });
-          } catch {
-
-          }
-          logger.debug("[VK-DEBUG] first login focus -> onLoginFieldInteraction");
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-          try {
-
-
-
-
-
-
-
-            const scope = (closestDeep(t, "form") || undefined) as HTMLFormElement | undefined;
-            const intent = detectFormIntent(scope);
-            if (intent === "signup") {
-              showSignupOverlay(t);
-              return;
-            }
-            if (intent === "changePassword") {
-              showChangePasswordOverlay(t);
-              return;
-            }
-          } catch (err) {
-            logger.error("[VK] onFirstLoginFocus intent dispatch failed:", err);
-          }
-          try {
-            const confidence = computeOverlayConfidence(t);
-            logger.debug(
-              "[VK-DEBUG] first login focus confidence",
-              confidence
-            );
-            onLoginFieldInteraction(
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-            false,
-            null,
-            confidence);
-          } catch (err) {
-            logger.error("[VK] overlay confidence computation failed:", err);
-            onLoginFieldInteraction(undefined);
-          }
+          } catch {}
+          logger.debug("[VK-DEBUG] first login focus -> openLoginOverlayForField");
+          openLoginOverlayForField(t);
         }
       }
       document.addEventListener("focusin", onFirstLoginFocus, true);
@@ -688,6 +598,12 @@ try {
 
 
 
+
+        if (message?.type === "PENDING_SAVE_AVAILABLE") {
+          try { reofferPendingSave(); } catch {}
+          sendResponse?.({ ok: true });
+          return;
+        }
 
         if (message?.type === "CLOSE_LOGIN_OVERLAY") {
           logger.debug(
@@ -1015,7 +931,11 @@ try {
               }
             }
 
-            if (anchor) setActiveLoginAnchor(anchor);
+            if (anchor) {
+              setActiveLoginAnchor(anchor);
+              try { overlayManager.clearAnchorDismissal(anchor); } catch {}
+              try { overlayManager.__resetJustClosed("login"); } catch {}
+            }
             if (message.fieldKind === "totp") {
               ensureHeavyInit();
               void requestAndFillTotp({

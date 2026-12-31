@@ -7,6 +7,7 @@ import {
 "./utils";
 import { querySelectorAllDeep, closestDeep } from "./dom-query";
 import { analyzeFormContext } from "./form-context";
+import { analyzePageContext } from "./page-context";
 import { FathomRuleset, extractContext, withMaxExecutionTime, type FathomContext } from "./v3/detection/fathom";
 import { DEFAULT_RULES } from "./v3/detection/rules";
 import { isHoneypot, isAutofillEligible, isFieldOptedOut } from "./v3/detection/honeypot";
@@ -1064,7 +1065,26 @@ export function detectFormIntent(scope?: HTMLElement): FormIntent {
     Array.from(groups, ([localRoot, fields]) => detectIntentInScope(localRoot, fields))
       .filter((intent) => intent !== "unknown")
   );
-  return intents.size === 1 ? Array.from(intents)[0] : "unknown";
+  if (intents.size === 1) return Array.from(intents)[0];
+  // Username/email-first steps (signup or login) carry no password field at
+  // all. Classify them from the scoped form and page context instead of
+  // returning "unknown" forever; recovery/change-password contexts stay out
+  // of this branch so the picker keeps abstaining on them.
+  const hasAnyPasswordField = querySelectorAllDeep<HTMLElement>('input[type="password"], [type="password"]', root).length > 0;
+  const hasEligibleLoginField = querySelectorAllDeep<HTMLInputElement>("input", root).some((field) => isLoginField(field));
+  if (allPasswords.length === 0 && !hasAnyPasswordField && hasEligibleLoginField) {
+    const scopeEl = root instanceof HTMLElement ? root : null;
+    const form = (scopeEl instanceof HTMLFormElement ? scopeEl : scopeEl ? closestDeep(scopeEl, "form") as HTMLFormElement | null : null) ?? null;
+    try {
+      const pageCtx = analyzePageContext();
+      if ((pageCtx.intent === "login" || pageCtx.intent === "signup") && pageCtx.confidence >= 50) return pageCtx.intent;
+    } catch {}
+    try {
+      const formCtx = analyzeFormContext(form);
+      if ((formCtx.intent === "login" || formCtx.intent === "signup") && formCtx.confidence >= 50) return formCtx.intent;
+    } catch {}
+  }
+  return "unknown";
 }
 
 function detectIntentInScope(root: Document | HTMLElement, allPasswords: HTMLElement[]): FormIntent {

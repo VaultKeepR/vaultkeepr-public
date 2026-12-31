@@ -1372,6 +1372,17 @@ export function setupMessageHandlers() {
           );
           if (!known && message.data.password.length > 0) {
             await chrome.storage.session.set({ pendingSave: message.data });
+            try {
+              const tabId = sender.tab?.id;
+              if (tabId != null && chrome.tabs?.sendMessage) {
+                chrome.tabs.sendMessage(
+                  tabId,
+                  { type: "PENDING_SAVE_AVAILABLE" },
+                  { frameId: 0 },
+                  () => { void chrome.runtime.lastError; }
+                );
+              }
+            } catch (_) {}
           }
         } catch (_) {}
       })();

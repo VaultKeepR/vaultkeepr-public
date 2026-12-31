@@ -75,6 +75,7 @@ import { vkMutate, isVkMutating } from "./vk-mutate";
 import { logger } from "@vaultkeepr/logger";
 import { closestDeep } from "./dom-query";
 import { computeOverlayConfidence } from "./field-confidence";
+import { getCachedPageContext } from "./scoring-engine";
 import { subscribeToNavigation } from "./navigation-events";
 const TRIGGER_CLASS = "vk-inline-trigger";
 const GEN_CLASS = "vk-inline-gen";
@@ -226,23 +227,24 @@ export function hideVaultOverlayOnTrustedTyping() {
 
 
 let lastOverlayTriggerAt = 0;
-export function scheduleOverlayOnLoginField(el: HTMLElement) {
-  if (!(el instanceof HTMLInputElement)) return;
-  logger.debug("[VK-DEBUG] scheduleOverlayOnLoginField", {
-    hasEl: !!el,
-    inDoc: !!el?.isConnected,
-    justFilled: getJustFilledFromOverlay()
-  });
-  if (!el?.isConnected) return;
+function effectiveOverlayConfidence(el: HTMLInputElement): number {
+  const rawConfidence = computeOverlayConfidence(el);
+  let confidence = rawConfidence;
+  // A deliberate focus/click on a field that belongs to an eligible login pair
+  // is explicit user intent. Low page-context confidence (blank title, minimal
+  // username-first step) must not swallow the first click; recovery/checkout
+  // contexts and non-credential fields still abstain (confidence 0 or pair null).
+  if (confidence > 0 && confidence < 60 && findLoginPairForAnchor(el)) {
+    try {
+      const pageIntent = getCachedPageContext().intent;
+      if (pageIntent !== "changePassword" && pageIntent !== "checkout") confidence = 60;
+    } catch {}
+  }
+  return confidence;
+}
 
-
-
-
-
-
-
-
-
+export function openLoginOverlayForField(el: HTMLElement) {
+  if (!(el instanceof HTMLInputElement) || !el.isConnected) return;
   const intent = detectIntentFor(el);
   if (intent === "signup") {
     setActiveLoginAnchor(el);
@@ -256,21 +258,46 @@ export function scheduleOverlayOnLoginField(el: HTMLElement) {
   }
   setActiveLoginAnchor(el);
   if (getJustFilledFromOverlay() && Date.now() - lastUserFieldPointerDownAt > USER_FIELD_LATCH_OVERRIDE_MS) return;
+  clearLoginOverlayLatches(el);
+  const confidence = effectiveOverlayConfidence(el);
+  lastOverlayTriggerAt = Date.now();
+  onLoginFieldInteraction(undefined, window.location.href, null, el, false, undefined, confidence);
+}
+
+export function scheduleOverlayOnLoginField(el: HTMLElement) {
+  if (!(el instanceof HTMLInputElement)) return;
+  logger.debug("[VK-DEBUG] scheduleOverlayOnLoginField", {
+    hasEl: !!el,
+    inDoc: !!el?.isConnected,
+    justFilled: getJustFilledFromOverlay()
+  });
+  if (!el?.isConnected) return;
+  const intent = detectIntentFor(el);
+  if (intent === "signup") {
+    setActiveLoginAnchor(el);
+    showSignupOverlay(el);
+    return;
+  }
+  if (intent === "changePassword") {
+    setActiveLoginAnchor(el);
+    showChangePasswordOverlay(el);
+    return;
+  }
+  setActiveLoginAnchor(el);
+  if (getJustFilledFromOverlay() && Date.now() - lastUserFieldPointerDownAt > USER_FIELD_LATCH_OVERRIDE_MS) return;
+  clearLoginOverlayLatches(el);
   if (loginFieldOverlayTimer) clearTimeout(loginFieldOverlayTimer);
   loginFieldOverlayPendingEl = el;
   loginFieldOverlayTimer = setTimeout(() => {
     loginFieldOverlayTimer = null;
     loginFieldOverlayPendingEl = null;
-
     // Vitest tears down window after the last test; a debounce scheduled by
     // a pointerdown must not fire into a dead environment.
     if (typeof window === "undefined") return;
-
     const now = Date.now();
     if (now - lastOverlayTriggerAt < 100) return;
-    lastOverlayTriggerAt = now;
     if (!el.isConnected || getActiveLoginAnchor() !== el) return;
-    onLoginFieldInteraction(undefined, window.location.href, null, el, false, undefined, computeOverlayConfidence(el));
+    openLoginOverlayForField(el);
   }, OPEN_LOGIN_OVERLAY_DEBOUNCE_MS);
 }
 
@@ -1891,6 +1918,10 @@ export interface UserTypedSnapshot {
 }
 
 const USER_TYPED_TTL_MS = 30_000;
+const TYPED_USERNAME_TTL_MS = 5 * 60_000;
+let _lastTypedUsername = "";
+let _lastTypedUsernameHost = "";
+let _lastTypedUsernameAt = 0;
 let _userTypedSnapshot: UserTypedSnapshot | null = null;
 let _manualCredSetupDone = false;
 let _mutationObserverInstalled = false;
@@ -1977,6 +2008,13 @@ export function setupManualCredentialTracking(): void {
         )) as HTMLInputElement | null;
         if (userField) username = userField.value || "";
       }
+      // Multi-step / SPA flows often replace the username step DOM before the
+      // password is submitted: keep the last typed username on this origin.
+      if (!username && _lastTypedUsername &&
+        Date.now() - _lastTypedUsernameAt < TYPED_USERNAME_TTL_MS &&
+        _lastTypedUsernameHost === window.location.hostname) {
+        username = _lastTypedUsername;
+      }
       setUserTypedCredentials({
         url,
         username,
@@ -1998,6 +2036,19 @@ export function setupManualCredentialTracking(): void {
         if ((e as Event & {isTrusted?: boolean;}).isTrusted === false) return;
       } catch (_) {}
       if (t.type === "password" || /text|email/.test(t.type)) {
+        if (t.type !== "password" && typeof (t as HTMLInputElement).value === "string" && (t as HTMLInputElement).value.trim()) {
+          try {
+            const ac = (t.getAttribute("autocomplete") || "").toLowerCase();
+            if (t.type === "email" || ac.includes("username") || ac.includes("email") || isLoginField(t as HTMLInputElement)) {
+              const value = (t as HTMLInputElement).value.trim();
+              if (value.length <= 320) {
+                _lastTypedUsername = value;
+                _lastTypedUsernameHost = window.location.hostname;
+                _lastTypedUsernameAt = Date.now();
+              }
+            }
+          } catch {}
+        }
         snapshotFromDom();
       }
     },
@@ -2016,6 +2067,7 @@ export function setupManualCredentialTracking(): void {
         'button, input[type="submit"], input[type="button"], [role="button"]'
       ) as HTMLElement | null;
       if (!btn) return;
+      snapshotFromDom();
       const isSubmit =
       btn.tagName === "BUTTON" &&
       ((btn as HTMLButtonElement).type || "submit").toLowerCase() === "submit";
@@ -2023,6 +2075,15 @@ export function setupManualCredentialTracking(): void {
       btn.tagName === "INPUT" &&
       ((btn as HTMLInputElement).type || "").toLowerCase() === "submit";
       if (isSubmit || isSubmitInput) snapshotFromDom();
+      const label = ((btn.textContent || (btn as HTMLInputElement).value || "") + " " + (btn.getAttribute("aria-label") || "")).toLowerCase();
+      const nonSubmit = /show|hide|eye|copy|generate|regenerate|clear|cancel|close|back|forgot|reset|reveal|afficher|masquer|annuler|fermer|retour|effacer|copier|g[eé]n[eé]rer/i.test(label);
+      if (nonSubmit) return;
+      const snap = getUserTypedCredentials();
+      if (!snap || !snap.password) return;
+      if (isSubmit || isSubmitInput) { maybeOfferManualSave(); return; }
+      const form = (btn as HTMLButtonElement).form || btn.closest("form");
+      const formHasPassword = !!(form && form.querySelector('input[type="password"]'));
+      if (formHasPassword || document.querySelector('input[type="password"]')) maybeOfferManualSave();
     },
     true
   );
@@ -2038,6 +2099,26 @@ export function setupManualCredentialTracking(): void {
   document.addEventListener("vk-save-done", () => {
     setPendingSaveData(null);
   });
+
+  // Lifecycle-wide manual submit capture: SPA buttons (type=button), Enter
+  // submits without a form and forms injected after initial setup all reach
+  // the same save prompt path instead of only forms observed at setup time.
+  const isOwnUiEvent = (e: Event) => isVaultKeeperUiEvent(e);
+  document.addEventListener("submit", (e) => {
+    if (isOwnUiEvent(e)) return;
+    try { snapshotFromDom(); } catch {}
+    maybeOfferManualSave();
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || isOwnUiEvent(e)) return;
+    const t = e.target as HTMLInputElement | null;
+    if (!t || t.tagName !== "INPUT") return;
+    const ty = (t.type || "").toLowerCase();
+    if (ty === "password" || ty === "email" || ty === "text") {
+      try { snapshotFromDom(); } catch {}
+      maybeOfferManualSave();
+    }
+  }, true);
 }
 
 
@@ -2094,7 +2175,8 @@ export function maybeOfferManualSave(): void {
         { entries: Array.isArray(res) ? res : [], locked: false };
         if (data.locked) return;
         const entries = Array.isArray(data.entries) ? data.entries : [];
-        const kind = decideSaveKind(entries, snap);
+        const kind = decideSaveKind(entries, snap) ??
+          (!String(snap.username || "").trim() ? decideGeneratedSaveKind(entries, snap) : null);
         if (!kind) return;
         setPendingSaveData({
           url: snap.url,
