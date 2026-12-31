@@ -32,7 +32,7 @@ describe("background : câblage de la synchro", () => {
   it("passe à la synchro l'interface et le statut d'upload", async () => {
     await import("../../background-src/index.js");
     expect(spies.initializeVaultSync).toHaveBeenCalledWith(
-      expect.objectContaining({ updateUI: spies.updateUI, notifyUploadResult: spies.recordUploadStatus }),
+      expect.objectContaining({ updateUI: spies.updateUI, recordUploadStatus: spies.recordUploadStatus }),
     );
   });
 });

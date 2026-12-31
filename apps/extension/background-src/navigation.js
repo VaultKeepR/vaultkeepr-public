@@ -189,34 +189,6 @@ function recordUploadStatus(result) {
   return status;
 }
 
-function notifyUploadResult(result) {
-  recordUploadStatus(result);
-  const state = result.state || (result.ok ? "saved" : "failed");
-  if (state === "pending") return;
-
-  const title = state === "saved" ?
-  "Vault enregistre sur IPFS" :
-  "Echec de l'enregistrement";
-  const message = state === "saved" ?
-  "CID : " + (result.cid || "\u2014") :
-  result.error || "Erreur inconnue";
-  try {
-    const notifOpts = { type: "basic", title, message };
-    const manifest = chrome.runtime.getManifest();
-    const icons = manifest?.icons;
-    if (icons) {
-      const iconPath = icons["128"] || icons["48"] || icons["16"];
-      if (iconPath) notifOpts.iconUrl = chrome.runtime.getURL(iconPath);
-    }
-    chrome.notifications.create("vault-upload-" + Date.now(), notifOpts);
-  } catch (notifErr) {
-    if (typeof __DEV__ !== "undefined" && __DEV__)
-    logger.warn("[VK-nav] Notification failed:", notifErr);
-  }
-}
-
-
-
 function setupTabListeners() {
 
   chrome.tabs.onActivated.addListener(async (activeInfo) => {
@@ -423,5 +395,4 @@ export {
   updateUI,
   countMatchingEntries,
   setGlobalSyncState,
-  notifyUploadResult,
   recordUploadStatus };

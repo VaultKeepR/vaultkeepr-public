@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
 const esbuild = require("esbuild");
+const { stripRemoteOnnxWasmDefault, verifyDist } = require("./scripts/build-guards.js");
 
 // Refuse les noms qui s'échappent du répertoire de base (traversée, absolu, vide).
 function safeJoin(baseDir, name) {
@@ -350,16 +351,19 @@ function safeJoin(baseDir, name) {
 
   const offscreenEntry = path.join(rootDir, "offscreen.ts");
   if (fs.existsSync(offscreenEntry)) {
+    const offscreenOut = path.join(distDir, "offscreen.js");
     esbuild.buildSync({
       entryPoints: [offscreenEntry],
       bundle: true,
       format: "iife",
       platform: "browser",
       target: "es2022",
-      outfile: path.join(distDir, "offscreen.js"),
+      outfile: offscreenOut,
       external: ["url", "path", "fs", "perf_hooks", "crypto", "os"]
     });
-    console.log("Built offscreen.js (Readability + SLM engine)");
+    const offscreenCode = fs.readFileSync(offscreenOut, "utf8");
+    fs.writeFileSync(offscreenOut, stripRemoteOnnxWasmDefault(offscreenCode));
+    console.log("Built offscreen.js (Readability + SLM engine; remote ONNX wasm default stripped)");
   }
 
 
@@ -505,6 +509,9 @@ function safeJoin(baseDir, name) {
   } catch (e) {
     console.warn("License notice generation failed:", e?.message || e);
   }
+
+  verifyDist(distDir, manifest);
+  console.log("Verified dist: no remote code URL; declared permissions used");
 
   console.log(`Extension built to ${distDirName}/ (popup React)`);
   console.log(

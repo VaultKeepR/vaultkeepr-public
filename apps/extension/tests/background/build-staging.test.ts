@@ -22,6 +22,7 @@ async function preflight(out: string, nonempty = false) {
       if (name === "fs") return fs;
       if (name === "path") return path;
       if (name === "esbuild") return {};
+      if (name === "./scripts/build-guards.js") return { stripRemoteOnnxWasmDefault: (code: string) => code, verifyDist: () => ({}) };
       if (name === "child_process") return { execSync: (_command: string, options: any) => { popupEnvs.push(options.env); throw new Error("fixture stops after preflight"); } };
       throw new Error("unexpected build dependency");
     },
