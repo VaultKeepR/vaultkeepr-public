@@ -68,6 +68,7 @@ import { logger } from "@vaultkeepr/logger";
 import {
   createEmptyVault,
   importBitwardenJson,
+  isBitwardenJson,
   importCsv,
   importFromPgp,
   importProtonPassJson,
@@ -238,10 +239,7 @@ function parseImportToVault(text: string, translate: (k: string) => string): Vau
     return { ...base, entries };
   }
   if (isProtonPassExport(text)) return importProtonPassJson(text);
-  if (
-  data.items?.[0] &&
-  typeof (data.items[0] as {login?: unknown;}).login !== "undefined")
-  {
+  if (isBitwardenJson(text)) {
     return importBitwardenJson(text);
   }
   throw new Error(translate("walletConnect.formatUnknown"));

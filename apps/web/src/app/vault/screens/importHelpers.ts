@@ -184,9 +184,11 @@ export async function importVault(format: ImportFormat, data: Uint8Array | strin
     const { vault, skipped: parsedSkipped } = await importVaultText(content);
     const folders = [
       ...new Set(
-        vault.entries
-          .map((e) => (e.folder ?? "").trim())
-          .filter((f) => f.length > 0)
+        [
+          ...(vault.folders ?? []),
+          ...vault.entries.map((e) => (e.folder ?? "").trim()),
+          ...vault.entries.map((e) => (e.customGroup ?? "").trim())
+        ].filter((f) => f.length > 0)
       )
     ];
     return { entries: vault.entries, folders, skipped: parsedSkipped ?? [] };

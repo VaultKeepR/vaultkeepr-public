@@ -15,6 +15,7 @@ import { sendMessage } from "../../lib/chromeMessaging";
 import { calculatePasswordStrength } from "../../lib/password";
 import {
   importBitwardenJson,
+  isBitwardenJson,
   importCsv,
   import1PasswordPif,
   isOnePasswordPif,
@@ -206,7 +207,7 @@ export function CreateVaultScreen({
       } else if (trimmed.startsWith("{")) {
         const data = JSON.parse(trimmed);
         if (isProtonPassExport(text)) list = importProtonPassJson(text).entries;else
-        if (data.items?.[0]?.login)
+        if (isBitwardenJson(text))
         list = importBitwardenJson(text).entries;else
         if (Array.isArray(data.entries)) {
           list = parseOurExportToEntries(text);

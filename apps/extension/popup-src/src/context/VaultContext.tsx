@@ -38,6 +38,7 @@ import {
   importProtonPassJson,
   isProtonPassExport,
   importBitwardenJson,
+  isBitwardenJson,
   importCsv,
   import1PasswordPif,
   isOnePasswordPif,
@@ -1142,7 +1143,7 @@ export function VaultProvider({
       } else if (trimmed.startsWith("{")) {
         const data = JSON.parse(trimmed);
         if (isProtonPassExport(text)) list = importProtonPassJson(text).entries;else
-        if (data.items?.[0]?.login)
+        if (isBitwardenJson(text))
         list = importBitwardenJson(text).entries;else
         if (Array.isArray(data.entries)) {
           list = parseOurExportToEntries(text);

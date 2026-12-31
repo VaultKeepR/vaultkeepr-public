@@ -39,15 +39,22 @@ interface BitwardenField {
   type?: number;
 }
 
+interface BitwardenFolder {
+  id?: string;
+  name?: string;
+}
+
 interface BitwardenLogin {
   type?: number;
   name?: string;
   notes?: string;
   favorite?: boolean;
+  folderId?: string | null;
+  secureNote?: {type?: number;};
   login?: {
     username?: string;
     password?: string;
-    uris?: Array<{uri?: string;}>;
+    uris?: Array<{uri?: string;match?: number;}>;
     totp?: string;
   };
   card?: {
@@ -57,25 +64,34 @@ interface BitwardenLogin {
     expYear?: string;
     code?: string;
     brand?: string;
+    cardTitle?: string;
   };
   identity?: {
+    title?: string;
     firstName?: string;
+    middleName?: string;
     lastName?: string;
     username?: string;
     email?: string;
     phone?: string;
     address1?: string;
+    address2?: string;
+    address3?: string;
     city?: string;
     state?: string;
     postalCode?: string;
     country?: string;
     company?: string;
+    ssn?: string;
+    passportNumber?: string;
+    licenseNumber?: string;
   };
   fields?: BitwardenField[];
 }
 
 interface BitwardenExport {
   encrypted?: boolean;
+  folders?: BitwardenFolder[];
   items?: BitwardenLogin[];
 }
 
@@ -375,10 +391,21 @@ export function importBitwardenJson(json: string): Vault {
 
   const vault = createEmptyVault();
   const items = data.items ?? [];
+  const folderNames = new Map<string, string>();
+  for (const folder of data.folders ?? []) {
+    if (folder?.id && typeof folder.name === "string" && folder.name.trim()) {
+      folderNames.set(folder.id, folder.name.trim());
+    }
+  }
+  const folderNameFor = (item: BitwardenLogin): string | undefined => {
+    if (!item.folderId) return undefined;
+    return folderNames.get(item.folderId);
+  };
 
   for (const item of items) {
     const favorite = !!item.favorite;
     const title = item.name || undefined;
+    const customGroup = folderNameFor(item);
 
 
     const customFields: {name: string;value: string;type: "text" | "hidden";}[] = [];
@@ -415,11 +442,14 @@ export function importBitwardenJson(json: string): Vault {
             last4,
             expiry,
             cvv: (item.card.code ?? "").trim(),
-            cardholderName: (item.card.cardholderName ?? "").trim()
+            cardholderName: (item.card.cardholderName ?? "").trim(),
+            ...(item.card.cardTitle ? { cardTitle: item.card.cardTitle } : {}),
+            ...(item.notes ? { userNotes: item.notes } : {})
           }),
           notesMasked: true,
           folder: "cartes",
           favorite,
+          ...(customGroup ? { customGroup } : {}),
           ...(customFields.length > 0 ? { customFields } : {})
         })
       );
@@ -427,7 +457,7 @@ export function importBitwardenJson(json: string): Vault {
     }
 
 
-    if (item.identity) {
+    if (item.identity && Object.values(item.identity).some((value) => typeof value === "string" && value.trim().length > 0)) {
       const ident = item.identity;
       const fullName = [ident.firstName, ident.lastName].filter(Boolean).join(" ") || ident.username || title || "";
       vault.entries.push(
@@ -437,19 +467,28 @@ export function importBitwardenJson(json: string): Vault {
           password: "",
           title: title ?? fullName,
           notes: JSON.stringify({
+            ...ident,
             firstName: ident.firstName ?? "",
+            middleName: ident.middleName ?? "",
             lastName: ident.lastName ?? "",
             email: ident.email ?? "",
             phone: ident.phone ?? "",
-            address: ident.address1 ?? "",
+            address1: ident.address1 ?? "",
+            address2: ident.address2 ?? "",
+            address3: ident.address3 ?? "",
             city: ident.city ?? "",
             state: ident.state ?? "",
             postalCode: ident.postalCode ?? "",
             country: ident.country ?? "",
-            company: ident.company ?? ""
+            company: ident.company ?? "",
+            ssn: ident.ssn ?? "",
+            passportNumber: ident.passportNumber ?? "",
+            licenseNumber: ident.licenseNumber ?? "",
+            ...(item.notes ? { userNotes: item.notes } : {})
           }),
           folder: "identites",
           favorite,
+          ...(customGroup ? { customGroup } : {}),
           ...(customFields.length > 0 ? { customFields } : {})
         })
       );
@@ -458,7 +497,7 @@ export function importBitwardenJson(json: string): Vault {
 
 
     if (!item.login) {
-      if (title || item.notes) {
+      if (title || item.notes || customFields.length > 0) {
         vault.entries.push(
           createEntry({
             url: "",
@@ -468,6 +507,7 @@ export function importBitwardenJson(json: string): Vault {
             notes: item.notes || undefined,
             folder: "notes",
             favorite,
+            ...(customGroup ? { customGroup } : {}),
             ...(customFields.length > 0 ? { customFields } : {})
           })
         );
@@ -531,7 +571,26 @@ export function importBitwardenJson(json: string): Vault {
       }
     }
 
-    if (!url && !username && !password) continue;
+    if (!url && !username && !password) {
+      if (title || item.notes || customFields.length > 0 || totpSecret) {
+        vault.entries.push(
+          createEntry({
+            url: "",
+            username: "",
+            password: "",
+            title,
+            notes: item.notes || undefined,
+            totpSecret,
+            totpAlgorithm,
+            favorite,
+            folder: "notes",
+            ...(customGroup ? { customGroup } : {}),
+            ...(customFields.length > 0 ? { customFields } : {})
+          })
+        );
+      }
+      continue;
+    }
 
     vault.entries.push(
       createEntry({
@@ -544,6 +603,7 @@ export function importBitwardenJson(json: string): Vault {
         totpAlgorithm,
         favorite,
         folder: "identifiants",
+        ...(customGroup ? { customGroup } : {}),
         ...(urls.length > 0 ? { urls } : {}),
         ...(customFields.length > 0 ? { customFields } : {})
       })

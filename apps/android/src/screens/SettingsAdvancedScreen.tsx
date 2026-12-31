@@ -17,6 +17,7 @@ import { useVaultGuard } from "../hooks/useVaultGuard";
 import { useSecureScreen } from "../hooks/useSecureScreen";
 import {
   importBitwardenJson,
+  isBitwardenJson,
   importCsv,
   importFromPgp,
   import1PasswordPif,
@@ -229,7 +230,7 @@ export default function SettingsAdvancedScreen() {
               const { setStoredSecretKey } = await import("../storage/secretKeyStorage");
               await setStoredSecretKey(data.secretKey);
             }
-          } else if (data.items?.[0]?.login !== undefined) {
+          } else if (isBitwardenJson(text)) {
             imported = importBitwardenJson(text);
           } else {
             throw new Error("Unrecognized format.");
