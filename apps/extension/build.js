@@ -376,7 +376,7 @@ function safeJoin(baseDir, name) {
   console.log("Copied ONNX Runtime Web wasm → dist/ort/");
 
 
-  let configJson = { vaultAppUrl: "https://app.vaultkeepr.xyz" };
+  let configJson = { vaultAppUrl: "https://app.vaultkeepr.xyz", siteUrl: "https://vaultkeepr.xyz" };
   try {
     configJson = {
       ...configJson,
@@ -390,9 +390,12 @@ function safeJoin(baseDir, name) {
   const vaultUrl = String(
     configJson.vaultAppUrl || "https://app.vaultkeepr.xyz"
   ).replace(/\/$/, "");
+  const siteUrl = String(
+    configJson.siteUrl || "https://vaultkeepr.xyz"
+  ).replace(/\/$/, "");
   fs.writeFileSync(
     path.join(distDir, "config.js"),
-    `/** Généré par build.js depuis config.json */\nwindow.VAULT_APP_URL = ${JSON.stringify(vaultUrl)};\n`
+    `/** Généré par build.js depuis config.json */\nwindow.VAULT_APP_URL = ${JSON.stringify(vaultUrl)};\nwindow.VAULT_SITE_URL = ${JSON.stringify(siteUrl)};\n`
   );
 
   const iconsDir = path.join(rootDir, "icons");

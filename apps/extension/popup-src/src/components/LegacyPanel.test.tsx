@@ -141,6 +141,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  delete (window as unknown as { VAULT_APP_URL?: string }).VAULT_APP_URL;
+  delete (window as unknown as { VAULT_SITE_URL?: string }).VAULT_SITE_URL;
 });
 
 describe("LegacyPanel legacy invite", () => {
@@ -214,5 +216,39 @@ describe("LegacyPanel legacy invite", () => {
 
     await waitFor(() => expect(mocks.toast.error).toHaveBeenCalledWith("legacy.inviteErrorGeneric"));
     expect(mocks.toast.success).not.toHaveBeenCalled();
+  });
+});
+
+describe("LegacyPanel invitation link origin", () => {
+  it("copies invitation links on the public site, never on the API-only VAULT_APP_URL host", async () => {
+    (window as unknown as { VAULT_APP_URL?: string }).VAULT_APP_URL = "https://app.vaultkeepr.xyz";
+    delete (window as unknown as { VAULT_SITE_URL?: string }).VAULT_SITE_URL;
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    installFetch({ status: 200, body: { active: false } });
+
+    render(<LegacyPanel onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "legacy.setup" }));
+    fireEvent.click(screen.getByTitle("legacy.inviteLink"));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const link = writeText.mock.calls[0][0] as string;
+    expect(link.startsWith("https://vaultkeepr.xyz/legacy/invite#base64(")).toBe(true);
+    expect(link).not.toContain("app.vaultkeepr.xyz");
+  });
+
+  it("honours the configured public site origin", async () => {
+    (window as unknown as { VAULT_SITE_URL?: string }).VAULT_SITE_URL = "https://staging.example/";
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    installFetch({ status: 200, body: { active: false } });
+
+    render(<LegacyPanel onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "legacy.setup" }));
+    fireEvent.click(screen.getByTitle("legacy.inviteLink"));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const link = writeText.mock.calls[0][0] as string;
+    expect(link.startsWith("https://staging.example/legacy/invite#base64(")).toBe(true);
   });
 });

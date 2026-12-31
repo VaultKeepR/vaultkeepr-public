@@ -20,7 +20,7 @@ import { authorizeLegacyOwnerAction } from "@/lib/legacyOwnerProof";
 import { registerNotificationEmail } from "../emails/store";
 import nodemailer from "nodemailer";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://app.vaultkeepr.xyz";
+const APP_URL = (process.env.NEXT_PUBLIC_LANDING_ORIGIN || "https://vaultkeepr.xyz").replace(/\/$/, "");
 const MAIL_DOMAIN = process.env.MAIL_DOMAIN || "vaultkeepr.xyz";
 const SMTP_HOST = process.env.SMTP_HOST || "127.0.0.1";
 const SMTP_PORT = parseInt(process.env.SMTP_PORT || "25", 10);

@@ -676,7 +676,9 @@ function LegacySwitchPanelForAccount({ vault, premium }: { vault: ReturnType<typ
           return account.signMessage({ message });
         },
         smartAccount: sa,
-        appUrl: window.location.origin,
+        appUrl:
+          (process.env.NEXT_PUBLIC_LANDING_ORIGIN || "").replace(/\/$/, "") ||
+          window.location.origin,
         registration: {
           beforeSubmit: () => {
             beforeRegister();

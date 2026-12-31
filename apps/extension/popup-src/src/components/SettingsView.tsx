@@ -25,6 +25,7 @@ import { evaluatePairPrfCoverageFromStorage } from "../lib/pairPrfCoverage";
 import { AliasPanel } from "./AliasPanel";
 import { FragmentedSetupPanel } from "./FragmentedSetupPanel";
 import { sendMessage } from "../lib/chromeMessaging";
+import { getSiteOrigin } from "../lib/publicSite";
 import { createJoinCode } from "../lib/keyJoinFlow";
 import { setPanicMode as setPanicModeSetting } from "../lib/panicMode";
 import { clearGeneratedHistory } from "../lib/generatedPasswordHistory";
@@ -1161,7 +1162,7 @@ export function SettingsView() {
                   </a>
                 </div>
                 <div style={{ textAlign: "center" }}>
-                  <a href="https://app.vaultkeepr.xyz/settings" target="_blank" rel="noopener noreferrer"
+                  <a href={`${getSiteOrigin()}/vault`} target="_blank" rel="noopener noreferrer"
               style={{ fontSize: 11, color: "var(--vk-text-muted)", display: "inline-flex", alignItems: "center", gap: 4, textDecoration: "none" }}>
                     <ExternalLink size={10} /> {t("settingsPage.migrateButton")}
                   </a>
@@ -1606,7 +1607,7 @@ export function SettingsView() {
                         {t("settingsPage.premiumLegacyHint")}
                       </p>
                       <a
-                      href="https://app.vaultkeepr.xyz/settings"
+                      href={`${getSiteOrigin()}/vault`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="settings-btn settings-btn-primary"
@@ -1709,7 +1710,7 @@ export function SettingsView() {
                   {t("settingsPage.migrateHint")}
                 </p>
                 <a
-                  href="https://app.vaultkeepr.xyz/settings"
+                  href={`${getSiteOrigin()}/vault`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="settings-btn settings-btn-primary"

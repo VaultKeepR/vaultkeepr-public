@@ -2847,7 +2847,7 @@ export const fr: Translations = {
     errorSmartAccountNotReady: "Votre Smart Account n'est pas encore prêt.",
     errorActivation: "Une erreur est survenue lors de l'activation.",
     armFromWeb:
-      "Votre héritage doit pour l'instant être armé depuis app.vaultkeepr.xyz : seule l'application web prépare l'enveloppe chiffrée que vos héritiers ouvriront et la stocke hors de la blockchain. Votre liste de bénéficiaires ici est conservée.",
+      "Votre héritage doit pour l'instant être armé depuis vaultkeepr.xyz/vault : seule l'application web prépare l'enveloppe chiffrée que vos héritiers ouvriront et la stocke hors de la blockchain. Votre liste de bénéficiaires ici est conservée.",
     errorRevocation: "Une erreur est survenue lors de la révocation.",
     heartbeatCooldown:
       "Un heartbeat a été envoyé récemment. Le cooldown est actif.",

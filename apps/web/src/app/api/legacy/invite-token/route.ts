@@ -14,7 +14,7 @@ import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit"
 import { issueInviteToken, resolveInviteToken } from "./store";
 import { authorizeLegacyOwnerAction } from "@/lib/legacyOwnerProof";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://app.vaultkeepr.xyz";
+const APP_URL = (process.env.NEXT_PUBLIC_LANDING_ORIGIN || "https://vaultkeepr.xyz").replace(/\/$/, "");
 
 export async function POST(req: Request) {
   const ip = getClientIp(req.headers);

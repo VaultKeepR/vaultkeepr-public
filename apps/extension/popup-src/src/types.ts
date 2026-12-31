@@ -73,5 +73,6 @@ declare global {
   interface Window {}
 
   var VAULT_APP_URL: string | undefined;
+  var VAULT_SITE_URL: string | undefined;
 }
 export {};

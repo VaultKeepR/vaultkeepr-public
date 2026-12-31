@@ -1,5 +1,6 @@
 {
   "vaultAppUrl": "https://app.vaultkeepr.xyz",
+  "siteUrl": "https://vaultkeepr.xyz",
   "ipfsGatewayUrl": "https://ipfs.vaultkeepr.xyz/ipfs",
   "fragmentContractAddress": "0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E"
 }

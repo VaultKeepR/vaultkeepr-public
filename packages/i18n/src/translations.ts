@@ -5492,7 +5492,7 @@ export const en: Translations = {
     errorSmartAccountNotReady: "Your Smart Account is not ready yet.",
     errorActivation: "An error occurred during activation.",
     armFromWeb:
-      "Your legacy has to be armed from app.vaultkeepr.xyz for now: only the web app prepares the encrypted envelope your heirs will open and stores it off the blockchain. Your beneficiary list here is kept.",
+      "Your legacy has to be armed from vaultkeepr.xyz/vault for now: only the web app prepares the encrypted envelope your heirs will open and stores it off the blockchain. Your beneficiary list here is kept.",
     errorRevocation: "An error occurred during revocation.",
     heartbeatCooldown: "A heartbeat was recently sent. Cooldown is active.",
   },

@@ -25,6 +25,7 @@ import { SettingsCard, SectionTitle } from "./SettingsUI";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { syncBeneficiariesToIpfs, fetchBeneficiariesFromIpfs, type BeneSyncAuthOptions } from "@vaultkeepr/legacy";
 import { getCachedPassword } from "../lib/getCachedPassword";
+import { getSiteOrigin } from "../lib/publicSite";
 
 import { logger } from "@vaultkeepr/logger";
 type LegacyView = "overview" | "setup";
@@ -305,7 +306,9 @@ export function LegacyPanel({ onClose }: {onClose: () => void;}) {
 
   const handleCopyInviteLink = async () => {
     if (!address) return;
-    const link = `https://app.vaultkeepr.xyz/legacy/invite#${btoa(JSON.stringify({ o: address, v: 1, t: Date.now() }))}`;
+    const ownerAddress = await resolveOwnerAddress();
+    const payload = btoa(JSON.stringify({ o: ownerAddress, v: 1, t: Date.now() }));
+    const link = `${getSiteOrigin()}/legacy/invite#base64(${payload})`;
     await navigator.clipboard.writeText(link);
     toast.success(t("legacy.inviteLinkCopied"));
   };

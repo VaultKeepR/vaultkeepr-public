@@ -196,7 +196,11 @@ describe("legacy Premium gate: free refused, Premium accepted", () => {
     expect(inviteAccepted.status).toBe(200);
     const tokenAccepted = await inviteTokenPost(request("/api/legacy/invite-token", "POST", tokenBody));
     expect(tokenAccepted.status).toBe(200);
-    expect(((await tokenAccepted.json()) as { link: string }).link).toContain("/legacy/invite#");
+    expect(((await tokenAccepted.json()) as { link: string }).link).toMatch(
+      /^https:\/\/vaultkeepr\.xyz\/legacy\/invite#/
+    );
+    const inviteLink = ((await inviteAccepted.json()) as { inviteLink: string }).inviteLink;
+    expect(inviteLink).toMatch(/^https:\/\/vaultkeepr\.xyz\/legacy\/invite#/);
   });
 
   it("refuses activation and call encoding for a free account and accepts Premium", async () => {

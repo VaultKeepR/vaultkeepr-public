@@ -10,7 +10,7 @@
 
 
 const APP_NAME = "VaultKeepR";
-const LOGO_URL = "https://app.vaultkeepr.xyz/logos/vaultkeepr-shield-og.png";
+const LOGO_URL = "https://vaultkeepr.xyz/logos/vaultkeepr-shield-og.png";
 
 function escapeHtml(value: string): string {
   return value
