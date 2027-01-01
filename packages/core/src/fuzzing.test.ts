@@ -104,6 +104,24 @@ describe("untrusted-input parser oracles (property-based)", () => {
     }
   });
 
+  it("Enpass import ignores non-object field entries and keeps valid fields", () => {
+    for (const payload of [
+      '{"items":[{"fields":[null]}]}',
+      '{"items":[{"fields":[null,1,[]]}]}',
+      '{"items":[{"title":"Example","fields":[null,1,[],{"label":"Username","value":"alice","type":"text"},{"label":"Password","value":"secret","type":"password"}]}]}'
+    ]) {
+      expectNoParserCrash(() => importEnpassJson(payload));
+    }
+
+    const vault = importEnpassJson(
+      '{"items":[{"title":"Example","fields":[null,1,[],{"label":"Username","value":"alice","type":"text"},{"label":"Password","value":"secret","type":"password"}]}]}'
+    );
+    expect(vault.entries).toHaveLength(1);
+    expect(vault.entries[0].title).toBe("Example");
+    expect(vault.entries[0].username).toBe("alice");
+    expect(vault.entries[0].password).toBe("secret");
+  });
+
   it("JSON import parsers never throw TypeError/RangeError on arbitrary JSON values", () => {
     fc.assert(
       fc.property(fc.jsonValue(), (value) => {

@@ -92,7 +92,9 @@ export function importEnpassJson(text: string): Vault {
     let password = "";
     let totpSecret = "";
 
-    for (const f of fields) {
+    for (const rawField of fields) {
+      if (!rawField || typeof rawField !== "object") continue;
+      const f = rawField;
       const label = String(f.label ?? "").toLowerCase();
       const value = String(f.value ?? "").trim();
       const type = String(f.type ?? "").toLowerCase();
