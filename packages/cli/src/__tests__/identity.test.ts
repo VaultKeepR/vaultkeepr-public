@@ -1,4 +1,4 @@
-import { chmod, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { chmod, open, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -100,8 +100,14 @@ describe("identity secret storage", () => {
     expect(kind).toBe("os-keychain");
 
     expect((await stat(paths.dir)).mode & 0o777).toBe(0o700);
-    expect((await stat(paths.identityPath)).mode & 0o777).toBe(0o600);
-    const raw = await readFile(paths.identityPath, "utf8");
+    const handle = await open(paths.identityPath, "r");
+    let raw: string;
+    try {
+      expect((await handle.stat()).mode & 0o777).toBe(0o600);
+      raw = await handle.readFile("utf8");
+    } finally {
+      await handle.close();
+    }
     expectNoClearSecrets(raw, identity);
     for (const content of await allFileContents(paths.dir)) {
       expectNoClearSecrets(content, identity);
