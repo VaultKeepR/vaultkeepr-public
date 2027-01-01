@@ -37,17 +37,36 @@ for this CLI, and do not document one as a replacement for the other.
 
 ## Threat model
 
-- **Full vault access is granted to whoever can read the local config.** The
-  pairing payload carries the master password and, when the phone has one, the
-  account secret key. `~/.config/vaultkeepr/identity.json` therefore holds
-  secrets: directory `700`, file `600`, no other path copies it.
+- **The master password and account secret key are never written in clear.**
+  The pairing payload carries the master password and, when the phone has one,
+  the account secret key. They are stored in the OS credential store (macOS
+  Keychain, Windows Credential Manager, Linux Secret Service) and
+  `~/.config/vaultkeepr/identity.json` only keeps an opaque reference plus
+  non-secret pairing metadata.
+- **Headless machines use an explicit encrypted fallback, never clear text.**
+  When no OS keychain is available, the secrets are sealed inside
+  `identity.json` with Argon2id + XChaCha20-Poly1305 under an identity
+  passphrase. On a terminal the CLI prompts for it (twice on creation); for
+  non-interactive use set `VK_IDENTITY_PASSPHRASE`. Set
+  `VK_IDENTITY_STORAGE=passphrase` to force this mode on any machine, or
+  `VK_IDENTITY_STORAGE=os-keychain` to require the OS store. If neither the
+  keychain nor a passphrase is available, the command fails explicitly. An
+  existing clear `identity.json` (v1) is migrated automatically on first load:
+  clear values are removed atomically and vault access is preserved; if the
+  protected write fails, the old file stays intact.
+- **Config files stay owner-only.** `~/.config/vaultkeepr/` is `700` and its
+  files are `600`. A process running as the same OS user can still use the
+  unlocked OS keychain or ask for the identity passphrase; the file alone no
+  longer grants vault access.
 - **The vault is sealed at rest.** `vault.json` holds the entries encrypted
   (XChaCha20-Poly1305 + HMAC commitment, `@vaultkeepr/core`) with the same key
   material that seals the IPFS payload. Losing the config directory means
   re-pairing, not losing the vault: the phone and the remote payload remain.
-- **No master password is typed in the terminal.** `vaultkeepr pair` shows a
-  QR; the phone sends the vault sealed (XChaCha20 + HKDF, P256 ECDH) to this
-  session's ephemeral key. The session is one-shot and expires.
+- **No vault master password is typed in the terminal.** `vaultkeepr pair`
+  shows a QR; the phone sends the vault sealed (XChaCha20 + HKDF, P256 ECDH) to
+  this session's ephemeral key. The session is one-shot and expires. The
+  headless identity passphrase protects local storage only and is independent
+  of the vault master password.
 - **`vault-summary.json` is the only derived, non-secret projection** written
   next to the sealed vault (on every local save, and by `status`): ids, labels,
   service URLs and edit timestamps, mode `600`. It exists for the scoped
@@ -68,13 +87,31 @@ for this CLI, and do not document one as a replacement for the other.
 ## Config directory (and the one-time rename migration)
 
 Everything lives in `~/.config/vaultkeepr/` (overridable with `VK_CONFIG_DIR`),
-directory `700`, files `600`.
+directory `700`, files `600`. `identity.json` (version 2) contains only
+metadata plus either an OS keychain reference or an encrypted passphrase blob;
+no master password or secret key is readable from any file the CLI writes.
 
 The binary was previously named `vaultkeeper`, writing to `~/.config/vaultkeeper/`.
 On startup, when the legacy directory exists and the new one does not, it is
 **renamed** (never copied) to `~/.config/vaultkeepr/` and a line is logged on
 stderr — an existing live pairing therefore survives the rename. If the rename
 fails, the legacy directory keeps being used rather than starting an empty one.
+
+### Identity secret storage
+
+| Environment | Effect |
+| --- | --- |
+| `VK_IDENTITY_PASSPHRASE` | Unlocks/creates the passphrase-encrypted `identity.json` without a prompt (required non-interactively when no OS keychain is usable). |
+| `VK_IDENTITY_STORAGE=passphrase` | Force passphrase-encrypted storage even if a keychain exists. |
+| `VK_IDENTITY_STORAGE=os-keychain` | Require the OS keychain; fail if unavailable instead of falling back. |
+
+Default (`auto`) is OS keychain first, passphrase-encrypted file only when the
+keychain is unavailable. Passphrases must be at least 8 characters; the file
+uses a fresh salt and is written atomically (temp file mode 600 + rename). A
+legacy clear `identity.json` is migrated on the first command that loads it: to
+the keychain transparently, or with `VK_IDENTITY_PASSPHRASE`/a TTY prompt in
+headless mode. If neither is available the command fails and the legacy file is
+left untouched so no vault access is lost.
 
 ## Pairing
 
@@ -86,7 +123,11 @@ vaultkeepr pair                 # --api <url> for a non-default server
 2. Scan the large QR (half-block cells with forced colours, ~54 columns; a
    plain fallback is used when stdout is not a terminal).
 3. The CLI waits with a spinner, decrypts the sealed payload, stores the
-   identity and the vault, and reports the account (redacted) and entry count.
+   identity (OS keychain, or passphrase-encrypted `identity.json` when no
+   keychain is available) and the vault, and reports the account (redacted) and
+   entry count. Storage mode is checked before the QR is shown, so a headless
+   machine without `VK_IDENTITY_PASSPHRASE` fails before the phone is asked to
+   send the vault.
 
 The mobile screen still has to exist for this flow; scanner side is unchanged
 from the existing `vk-pair://` protocol.
@@ -250,6 +291,9 @@ menu (`List entries`, `Copy a value`, `Add an entry`, `Status`, `Sync once`,
   `get --json` and the clipboard write.
 - Secrets never in `argv`: `add` prompts for them, `copyToClipboard` passes them
   on stdin.
+- Identity secrets are never in clear in a file: `identity.json` carries an OS
+  keychain reference or an Argon2id + XChaCha20-Poly1305 blob; legacy v1 clear
+  files migrate atomically and are covered by migration/failure tests.
 - The sync state file (`sync-state.json`) carries timestamps, CIDs and error
   messages only — never a value, never a decrypted entry.
 
@@ -269,6 +313,10 @@ No paired phone or production account was available on the build box, so:
   signature.
 - Passkey-only accounts (no secret key in the pairing payload) are refused at
   pairing: there is no terminal-side passkey unlock.
+- Real macOS Keychain and Windows Credential Manager flows are not exercised by
+  the test suite (the keychain adapter is faked in tests; Linux Secret Service
+  can be smoke-tested on a desktop session). Headless passphrase creation,
+  unlock, migration and failure paths are covered by tests.
 - The QR is rendered and structurally tested; scanning it with the phone is a
   manual step.
 - No file lock between two `vaultkeepr sync` daemons on the same machine:

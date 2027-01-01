@@ -17,6 +17,7 @@ import { ButtonPrimary } from "../ButtonPrimary";
 interface ImportMethodModalProps {
   visible: boolean;
   entryCount: number;
+  notice?: string | null;
   biometryType: string | null;
   loading: boolean;
   onBiometric: () => void;
@@ -28,6 +29,7 @@ interface ImportMethodModalProps {
 export function ImportMethodModal({
   visible,
   entryCount,
+  notice,
   biometryType,
   loading,
   onBiometric,
@@ -84,6 +86,7 @@ export function ImportMethodModal({
             <Text style={s.body}>
               {t("common.importModalTitle").replace("{count}", String(entryCount))}
             </Text>
+            {notice ? <Text style={[s.body, { color: C.accent, fontWeight: "600" }]}>{notice}</Text> : null}
             <Text style={s.body}>{t("postImportReenroll.bodyBiometric")}</Text>
 
             {error ? <Text style={s.errorText}>{error}</Text> : null}

@@ -38,6 +38,7 @@ vi.mock("openpgp", () => ({
 const mockEncryptVault = vi.fn();
 const mockDecryptVault = vi.fn();
 const mockDeriveKey = vi.fn();
+const derive = (password: string, salt: Uint8Array) => mockDeriveKey(password, salt);
 const mockGenerateSalt = vi.fn();
 const mockParseVault = vi.fn();
 const mockSerializeVault = vi.fn();
@@ -113,7 +114,7 @@ describe("Vault storage security (vaultStorage.ts)", () => {
       });
       mockSerializeVault.mockReturnValue("{}");
 
-      await saveVault({ version: 1, entries: [], folders: [] } as any, "password");
+      await saveVault({ version: 1, entries: [], folders: [] } as any, "password", derive);
 
 
       expect(hasCachedKey()).toBe(true);
@@ -133,7 +134,7 @@ describe("Vault storage security (vaultStorage.ts)", () => {
       });
       mockSerializeVault.mockReturnValue("{}");
 
-      await saveVault({ version: 1, entries: [], folders: [] } as any, "password");
+      await saveVault({ version: 1, entries: [], folders: [] } as any, "password", derive);
 
 
       expect(keyBuffer[0]).toBe(10);
@@ -158,7 +159,7 @@ describe("Vault storage security (vaultStorage.ts)", () => {
       });
       mockSerializeVault.mockReturnValue("{}");
 
-      await saveVault({ version: 1, entries: [], folders: [] } as any, "password");
+      await saveVault({ version: 1, entries: [], folders: [] } as any, "password", derive);
 
 
       const callArgs = mockDeriveKey.mock.calls[0];
@@ -173,7 +174,7 @@ describe("Vault storage security (vaultStorage.ts)", () => {
       });
       mockSerializeVault.mockReturnValue("{}");
 
-      await saveVault({ version: 1, entries: [], folders: [] } as any, "password");
+      await saveVault({ version: 1, entries: [], folders: [] } as any, "password", derive);
 
 
       expect(mockGenerateSalt).toHaveBeenCalled();
@@ -188,7 +189,7 @@ describe("Vault storage security (vaultStorage.ts)", () => {
       });
       mockSerializeVault.mockReturnValue('{"entries":[]}');
 
-      await saveVault({ version: 1, entries: [], folders: [] } as any, "password");
+      await saveVault({ version: 1, entries: [], folders: [] } as any, "password", derive);
 
       const stored = JSON.parse(mockStore["vault-keeper-payload"]);
       expect(stored.ciphertext).toBe("ct_data");
@@ -203,7 +204,7 @@ describe("Vault storage security (vaultStorage.ts)", () => {
         nonce: "abc", saltHex: "def"
       });
 
-      await expect(loadVault("password")).rejects.toThrow("Invalid vault format");
+      await expect(loadVault("password", derive)).rejects.toThrow("Invalid vault format");
     });
 
     it("loadVault rejects payload without nonce", async () => {
@@ -211,7 +212,7 @@ describe("Vault storage security (vaultStorage.ts)", () => {
         ciphertext: "abc", saltHex: "def"
       });
 
-      await expect(loadVault("password")).rejects.toThrow("Invalid vault format");
+      await expect(loadVault("password", derive)).rejects.toThrow("Invalid vault format");
     });
 
     it("loadVault rejects payload without saltHex", async () => {
@@ -219,7 +220,7 @@ describe("Vault storage security (vaultStorage.ts)", () => {
         ciphertext: "abc", nonce: "def"
       });
 
-      await expect(loadVault("password")).rejects.toThrow("Invalid vault format");
+      await expect(loadVault("password", derive)).rejects.toThrow("Invalid vault format");
     });
   });
 
@@ -232,7 +233,7 @@ describe("Vault storage security (vaultStorage.ts)", () => {
       });
       mockSerializeVault.mockReturnValue("{}");
 
-      await saveVault({ version: 1, entries: [], folders: [] } as any, masterPassword);
+      await saveVault({ version: 1, entries: [], folders: [] } as any, masterPassword, derive);
 
       const stored = mockStore["vault-keeper-payload"];
       expect(stored).not.toContain(masterPassword);
@@ -253,7 +254,7 @@ describe("Vault storage security (vaultStorage.ts)", () => {
       });
       mockSerializeVault.mockReturnValue(JSON.stringify(vault));
 
-      await saveVault(vault as any, "password");
+      await saveVault(vault as any, "password", derive);
 
       const stored = mockStore["vault-keeper-payload"];
       expect(stored).not.toContain("BankP@ss!");

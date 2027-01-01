@@ -8,6 +8,7 @@
  * With KEYED_MIGRATION_ENABLED false, no marker is ever written: every request keeps the owner EOA.
  * This module does not import vault-sync.js (vault-sync.js imports it).
  */
+import "./argon2-provider.js";
 import {
   KEYED_MIGRATION_ENABLED,
   computeSmartAccountAddress,

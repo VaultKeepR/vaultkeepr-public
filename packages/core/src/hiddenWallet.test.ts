@@ -2,13 +2,22 @@
 // on a loaded runner. Timeout is raised per file, not globally, so other tests keep the default.
 import { vi as __vitestConfig } from "vitest";
 __vitestConfig.setConfig({ testTimeout: 60_000 });
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { argon2id } from "@noble/hashes/argon2.js";
 import { recoverTypedDataAddress, bytesToHex, hashTypedData, keccak256, stringToHex } from "viem";
 import {
   getHiddenWalletFromPassword,
   getHiddenWalletFromSecretKey,
   getHiddenWalletLegacy,
+  getHiddenWalletPrivateKeyFromSecretKey,
   clearHiddenWalletCache,
+  setArgon2Provider,
+  clearArgon2Provider,
+  hasArgon2Provider,
+  waitForArgon2Provider,
+  setArgon2ProviderTimeoutMs,
+  Argon2ProviderMissingError,
+  ARGON2_PROVIDER_TIMEOUT_MS,
   signStoreFragmentMeta,
   signStoreFragmentMetaWithSigner,
   getFragmentDomain,
@@ -18,9 +27,19 @@ import {
   FRAGMENT_TYPES } from
 "./hiddenWallet";
 
+/** The test provider is the repo's own Argon2id: same inputs, same key. */
+const testProvider = (input: Uint8Array, salt: Uint8Array, opts: {t: number;m: number;p: number;dkLen: number}) =>
+  argon2id(input, salt, opts);
+
 describe("Hidden wallet derivation", () => {
   beforeEach(() => {
     clearHiddenWalletCache();
+    setArgon2Provider(testProvider);
+  });
+
+  afterEach(() => {
+    setArgon2Provider(testProvider);
+    setArgon2ProviderTimeoutMs(ARGON2_PROVIDER_TIMEOUT_MS);
   });
 
   describe("Legacy derivation (keccak256)", () => {
@@ -88,6 +107,38 @@ describe("Hidden wallet derivation", () => {
 
       expect(a1).not.toBe(a2);
       expect(a1.address).toBe(a2.address);
+    });
+  });
+
+  describe("Argon2id provider is required (no pure-JS fallback)", () => {
+    it("hasArgon2Provider reflects registration", () => {
+      expect(hasArgon2Provider()).toBe(true);
+      clearArgon2Provider();
+      expect(hasArgon2Provider()).toBe(false);
+    });
+
+    it("refuses to derive when no provider is registered in time", async () => {
+      clearArgon2Provider();
+      setArgon2ProviderTimeoutMs(60);
+      await expect(waitForArgon2Provider(20)).rejects.toBeInstanceOf(Argon2ProviderMissingError);
+      await expect(getHiddenWalletPrivateKeyFromSecretKey("key")).rejects.toBeInstanceOf(Argon2ProviderMissingError);
+      await expect(getHiddenWalletFromPassword("pass", "key")).rejects.toThrow(/needs a provider/);
+    });
+
+    it("waits for a provider that is registered late instead of failing the launch", async () => {
+      clearHiddenWalletCache();
+      clearArgon2Provider();
+      const late = setTimeout(() => setArgon2Provider(testProvider), 30);
+      try {
+        const account = await getHiddenWalletFromSecretKey("late-provider-key");
+        expect(account.address).toMatch(/^0x[0-9a-fA-F]{40}$/);
+      } finally {
+        clearTimeout(late);
+      }
+    });
+
+    it("exposes the deadline it waits for", () => {
+      expect(ARGON2_PROVIDER_TIMEOUT_MS).toBeGreaterThan(0);
     });
   });
 

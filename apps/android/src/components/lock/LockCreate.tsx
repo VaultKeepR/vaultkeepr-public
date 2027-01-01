@@ -38,6 +38,7 @@ import { useNfc } from "../../context/NfcContext";
 import type { DeriveKeyPasswordFn } from "../../storage/vaultStorage";
 import { isBiometricPrefEnabled } from "../../storage/vaultStorage";
 import { resolvePostImportBiometricNotice } from "../../lib/postImportBiometric";
+import { parseImportText, skippedAttachmentsWarning } from "../../lib/importText";
 import { probeBiometricAuthentication } from "../../lib/biometricProbe";
 
 interface LockCreateProps {
@@ -61,6 +62,7 @@ export function LockCreate({ onBack, biometryType, hasStoredVault, autoImport }:
   const [pendingCreatePwd, setPendingCreatePwd] = useState<string | null>(null);
   const [importedEntries, setImportedEntries] = useState<import("@vaultkeepr/core").VaultEntry[] | null>(null);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [importWarning, setImportWarning] = useState<string | null>(null);
   const [pendingEncryptedContent, setPendingEncryptedContent] = useState<string | null>(null);
   const [showDecryptPrompt, setShowDecryptPrompt] = useState(false);
   const [decryptPassword, setDecryptPassword] = useState("");
@@ -164,7 +166,6 @@ export function LockCreate({ onBack, biometryType, hasStoredVault, autoImport }:
   // Opened from "Restore a backup": go straight to the file picker, once.
   useEffect(() => {
     if (autoImport) void handleImportFile();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleImportFile = async () => {
@@ -208,6 +209,7 @@ export function LockCreate({ onBack, biometryType, hasStoredVault, autoImport }:
               await setStoredSecretKey(parsed.secretKey);
             }
             setImportedEntries(parsed.entries);
+            setImportWarning(null);
             setShowImportModal(true);
             return;
           }
@@ -215,31 +217,19 @@ export function LockCreate({ onBack, biometryType, hasStoredVault, autoImport }:
       }
 
 
-      const {
-        importCsv, importBitwardenJson, importProtonPassJson,
-        import1PasswordPif, isOnePasswordPif, isProtonPassExport
-      } = await import("@vaultkeepr/core");
-
-      let vault: import("@vaultkeepr/core").Vault;
-
-      if (isOnePasswordPif(trimmed)) {
-        vault = import1PasswordPif(trimmed);
-      } else if (trimmed.startsWith("{")) {
-        if (isProtonPassExport(trimmed)) {
-          vault = importProtonPassJson(trimmed);
-        } else {
-          vault = importBitwardenJson(trimmed);
-        }
-      } else {
-        vault = importCsv(trimmed);
-      }
-
-      if (!vault.entries.length) {
+      const parsedImport = await parseImportText(trimmed, t);
+      if (!parsedImport.vault.entries.length) {
         Alert.alert(t("common.error"), t("common.importNoEntries"));
         return;
       }
+      if (parsedImport.secretKey) {
+        const AsyncStorage = (await import("@react-native-async-storage/async-storage")).default;
+        const { setStoredSecretKey } = await import("../../storage/secretKeyStorage");
+        await setStoredSecretKey(parsedImport.secretKey);
+      }
 
-      setImportedEntries(vault.entries);
+      setImportedEntries(parsedImport.vault.entries);
+      setImportWarning(skippedAttachmentsWarning(parsedImport.skipped, t));
       setShowImportModal(true);
     } catch (e: any) {
       Alert.alert(t("common.error"), e?.message || "Import failed");
@@ -518,11 +508,12 @@ export function LockCreate({ onBack, biometryType, hasStoredVault, autoImport }:
       <ImportMethodModal
         visible={showImportModal}
         entryCount={importedEntries?.length ?? 0}
+        notice={importWarning}
         biometryType={biometryType}
         loading={loading}
         onBiometric={handleImportBiometric}
         onPassword={handleImportPassword}
-        onCancel={() => {setShowImportModal(false);setImportedEntries(null);}}
+        onCancel={() => {setShowImportModal(false);setImportedEntries(null);setImportWarning(null);}}
         t={t} />
       
 

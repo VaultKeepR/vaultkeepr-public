@@ -65,22 +65,15 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSecureScreen } from "../hooks/useSecureScreen";
 import { logger } from "@vaultkeepr/logger";
 import {
-  createEmptyVault,
-  importBitwardenJson,
-  importCsv,
   importFromPgp,
-  importProtonPassJson,
-  import1PasswordPif,
-  isOnePasswordPif,
   decryptPgpContent,
   isEncryptedExport,
-  isProtonPassExport,
   importEncryptedVault,
   isVaultKeeperEnvelope,
   getChecksumAddress,
-  type Vault,
-  type VaultEntry } from
+  type Vault } from
 "@vaultkeepr/core";
+import { parseImportText, skippedAttachmentsWarning } from "../lib/importText";
 
 function toErrorMsg(e: unknown): string {
   if (e instanceof Error) return e.message;
@@ -210,42 +203,6 @@ function VaultCidSection({
 
 }
 
-function parseImportToVault(text: string, translate: (k: string) => string): Vault {
-  const trimmedText = text.trim();
-  if (isOnePasswordPif(trimmedText)) return import1PasswordPif(trimmedText);
-  if (!trimmedText.startsWith("{")) {
-    const fromCsv = importCsv(trimmedText);
-    if (fromCsv.entries.length > 0) return fromCsv;
-    throw new Error(translate("walletConnect.formatUnknown"));
-  }
-  const data = JSON.parse(trimmedText) as {
-    entries?: VaultEntry[];
-    items?: unknown[];
-    vaults?: unknown;
-  };
-  if (Array.isArray(data.entries) && data.entries.length > 0) {
-    const base = createEmptyVault();
-    const entries: VaultEntry[] = data.entries.map((e) => ({
-      ...e,
-      id:
-      e.id ||
-      `import-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      url: e.url ?? "",
-      username: e.username ?? "",
-      password: e.password ?? ""
-    }));
-    return { ...base, entries };
-  }
-  if (isProtonPassExport(text)) return importProtonPassJson(text);
-  if (
-  data.items?.[0] &&
-  typeof (data.items[0] as {login?: unknown;}).login !== "undefined")
-  {
-    return importBitwardenJson(text);
-  }
-  throw new Error(translate("walletConnect.formatUnknown"));
-}
-
 type SyncScreenProps = {embedded?: boolean;};
 
 export default function SyncScreen({ embedded }: SyncScreenProps) {
@@ -335,6 +292,7 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
   const [pendingImportVault, setPendingImportVault] = useState<Vault | null>(
     null
   );
+  const [pendingImportAttachmentWarning, setPendingImportAttachmentWarning] = useState<string | null>(null);
   const [importPassword, setImportPassword] = useState("");
   const [pasteJson, setPasteJson] = useState("");
   const [pendingEncryptedJson, setPendingEncryptedJson] = useState<
@@ -907,8 +865,12 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
       return;
     }
     try {
-      const imported = parseImportToVault(content, t);
-      setPendingImportVault(imported);
+      const parsedImport = await parseImportText(content, t);
+      if (parsedImport.vault.entries.length === 0) {
+        throw new Error(t("walletConnect.formatUnknown"));
+      }
+      setPendingImportVault(parsedImport.vault);
+      setPendingImportAttachmentWarning(skippedAttachmentsWarning(parsedImport.skipped, t));
       setImportPassword("");
       setPasteJson("");
     } catch (e) {
@@ -1055,6 +1017,7 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
       await unlockWithVault(pendingImportVault, pwd, deriveKeyPwdViaWebView, { offerBiometric: true });
       await announcePostImportBiometric();
       setPendingImportVault(null);
+      setPendingImportAttachmentWarning(null);
       setImportPassword("");
       setViewState("list");
     } catch (e) {
@@ -1242,6 +1205,9 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
                 String(pendingImportVault.entries.length)
               )}
                   </Text>
+                  {pendingImportAttachmentWarning ?
+              <Text style={styles.hint}>{pendingImportAttachmentWarning}</Text> :
+              null}
                   <TextInput
               style={styles.input}
               placeholder={t("common.masterPassword")}
@@ -1267,6 +1233,7 @@ export default function SyncScreen({ embedded }: SyncScreenProps) {
               }
               onPress={() => {
                 setPendingImportVault(null);
+                setPendingImportAttachmentWarning(null);
                 setImportPassword("");
               }}>
               

@@ -782,7 +782,9 @@ export async function getVaultEntries() {
   "vaultLocked"]
   );
   const entries = data?.vaultEntries;
-  const locked = data?.vaultLocked === true;
+  // After an extension/browser restart chrome.storage.session is cleared:
+  // a missing entries array is a locked vault, never an empty unlocked one.
+  const locked = data?.vaultLocked === true || !Array.isArray(entries);
   logger.debug("[VK-bg-get] getVaultEntries", {
     entriesCount: Array.isArray(entries) ? entries.length : "no-entries",
     locked

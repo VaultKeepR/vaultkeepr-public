@@ -11,6 +11,7 @@ import { getDomain } from "./config.js";
 // Log-write hardening (S5443/CWE-59) extracted to logsafe.ts so it is
 // unit-testable: forward.ts self-executes main() on import.
 import { errLog, log } from "./logsafe.js";
+import { buildAliasForwardBannerHtml, escapeAliasHtml } from "./banner.js";
 
 async function main(): Promise<void> {
   errLog("main started");
@@ -112,15 +113,8 @@ async function main(): Promise<void> {
       subject: subjectStr,
       text: `--- Transféré par VaultKeepR ---\nExpéditeur : ${fromStr}\nVers l'alias : ${localPart}@${domain}\n--------------------------------\n\n${parsed.text || ""}`,
       html: `
-        <div style="background: #f9f9f9; border-bottom: 2px solid #eaeaea; padding: 12px; margin-bottom: 20px; font-family: sans-serif; font-size: 13px; color: #444;">
-          <strong style="display: flex; align-items: center; margin-bottom: 6px;">
-            <img src="https://app.vaultkeepr.xyz/logos/vaultkeepr-shield-og.png" width="16" height="16" style="vertical-align: middle; margin-right: 8px;" alt="VaultKeepR">
-            Transféré par VaultKeepR
-          </strong>
-          <strong>De :</strong> ${fromStr}<br/>
-          <strong>Alias :</strong> ${localPart}@${domain}
-        </div>
-        ${parsed.html ? parsed.html : `<div style="white-space: pre-wrap;">${parsed.text || ""}</div>`}
+        ${buildAliasForwardBannerHtml({ from: fromStr, aliasAddress: `${localPart}@${domain}` })}
+        ${parsed.html ? parsed.html : `<div style="white-space: pre-wrap;">${escapeAliasHtml(parsed.text || "")}</div>`}
       `,
       attachments: parsed.attachments?.map((att) => ({
         filename: att.filename,

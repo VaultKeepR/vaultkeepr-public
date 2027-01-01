@@ -30,7 +30,6 @@ import { useWallet } from "../context/WalletContext";
 import { usePremium } from "../context/PremiumContext";
 import { C, R, shadows, useThemedStyles } from "../theme";
 import {
-  registerLegacyOnChain,
   revokeLegacyOnChain,
   sendHeartbeatOnChain,
   readLegacyFromChain,
@@ -40,10 +39,26 @@ import {
   syncBeneficiariesToIpfs,
   fetchBeneficiariesFromIpfs,
   type BeneficiaryMetaEntry,
-  type BeneSyncAuthOptions } from
+  type BeneSyncAuthOptions,
+  type ArmLegacyClaim,
+  type SmartAccountLike } from
 "@vaultkeepr/legacy";
 import { getIdentitySmartAccount } from "@vaultkeepr/smart-account";
 import { ownerProofOrNull } from "../sync/ownerProof";
+import { getStoredSecretKey } from "../storage/secretKeyStorage";
+import { identityFromKey } from "../sync/keyIdentity";
+import {
+  armLegacyOnDevice,
+  clearLegacyClaims,
+  dropLegacyPendingClaims,
+  legacyArmErrorKey,
+  loadLegacyClaims,
+  promoteLegacyClaims,
+  resolveCurrentVaultCid,
+  saveLegacyPendingClaims,
+  type LegacyClaimsRecord } from
+"../sync/legacyArm";
+import type { Address } from "viem";
 import { LegacyModal } from "../components/LegacyModal";
 import { useSecureScreen } from "../hooks/useSecureScreen";
 
@@ -61,7 +76,7 @@ interface BeneficiaryEntry {
 
 export default function LegacyScreen() {
   const s = useThemedStyles(() => LegacyStyles());
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   useSecureScreen();
   const navigation = useNavigation();
   const { address } = useWallet();
@@ -83,6 +98,7 @@ export default function LegacyScreen() {
 
 
   const [beneficiaries, setBeneficiaries] = useState<BeneficiaryEntry[]>([]);
+  const [claims, setClaims] = useState<LegacyClaimsRecord | null>(null);
   const [newLabel, setNewLabel] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newAddress, setNewAddress] = useState("");
@@ -161,6 +177,11 @@ export default function LegacyScreen() {
     })();
   }, [beneficiaries, address, masterPassword, isPremium]);
 
+  const refreshClaims = useCallback(async (ownerAddr: string) => {
+    const record = await loadLegacyClaims(ownerAddr);
+    setClaims(record);
+  }, []);
+
   useEffect(() => {checkStatus();}, [address]);
 
   const checkStatus = useCallback(async () => {
@@ -183,6 +204,7 @@ export default function LegacyScreen() {
 
       const sa = getIdentitySmartAccount();
       const queryAddr = (sa?.address || address) as `0x${string}`;
+      refreshClaims(queryAddr).catch(() => {});
 
       if (isLegacyContractConfigured()) {
         const config = await readLegacyFromChain(queryAddr);
@@ -293,23 +315,37 @@ export default function LegacyScreen() {
     if (email && address) {
       setSendingInvite(true);
       try {
+        const ownerAddress = (getIdentitySmartAccount()?.address || address) as string;
         const proof = await ownerProofOrNull(address, "legacy-invite");
-        if (proof) {
-          await fetch(`${API_BASE}/api/legacy/invite`, {
+        if (!proof) {
+          showModal("error", t("common.error"), t("legacy.inviteErrorProof"));
+        } else {
+          const res = await fetch(`${API_BASE}/api/legacy/invite`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              ownerAddress: (getIdentitySmartAccount()?.address || address) as string,
+              ownerAddress,
               walletAddress: address,
               signature: proof.signature,
               message: proof.message,
               beneficiary: { email, label },
-              locale: "fr"
+              locale
             })
           });
-          showModal("success", t("common.success"), t("legacy.inviteSent"));
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            const serverError = typeof data?.error === "string" ? data.error.toLowerCase() : "";
+            let errorKey = "legacy.inviteErrorGeneric";
+            if (res.status === 403 && /premium|paiement|payment/.test(serverError)) errorKey = "legacy.inviteErrorPremium";
+            else if (res.status === 403 && /preuve|proof/.test(serverError)) errorKey = "legacy.inviteErrorProof";
+            showModal("error", t("common.error"), t(errorKey));
+          } else {
+            showModal("success", t("common.success"), t("legacy.inviteSent"));
+          }
         }
-      } catch {}
+      } catch {
+        showModal("error", t("common.error"), t("legacy.inviteErrorGeneric"));
+      }
       setSendingInvite(false);
     }
 
@@ -354,10 +390,18 @@ export default function LegacyScreen() {
           message: proof.message
         })
       });
+      if (!res.ok) throw new Error("invite-token");
       const data = await res.json();
       const link = data?.link as string | undefined;
       if (!link) return;
       await Share.share({ message: link, title: t("legacy.inviteLink") });
+    } catch {}
+  };
+
+  const handleShareClaim = async (claim: ArmLegacyClaim) => {
+    if (!claim.claimUrl) return;
+    try {
+      await Share.share({ message: claim.claimUrl, title: t("legacy.claimLinkShare") });
     } catch {}
   };
 
@@ -366,54 +410,74 @@ export default function LegacyScreen() {
     showModal(
       "confirm",
       t("legacy.activate"),
-      t("legacy.activateConfirm"),
+      isActive ? t("legacy.rearmConfirm") : t("legacy.activateConfirm"),
       async () => {
+        let owner = "";
+        let pendingEnvelopeCid: string | null = null;
+        let revokedActive = false;
         setActivating(true);
         try {
           const sa = getIdentitySmartAccount();
-          if (!sa) {
-            showModal("error", t("common.error"), t("legacy.errorSmartAccountNotReady"));
-            return;
+          if (!sa) throw new Error("legacyErrorNoIdentity");
+          if (!address) throw new Error("legacyErrorNoIdentity");
+          owner = sa.address;
+          const secretKey = await getStoredSecretKey();
+          if (!secretKey) throw new Error("legacyErrorNoSecretKey");
+          const identity = await identityFromKey(secretKey);
+          if (identity.address.toLowerCase() !== address.toLowerCase()) throw new Error("legacyErrorNoIdentity");
+          const vaultCid = await resolveCurrentVaultCid(address);
+          if (!vaultCid) throw new Error("legacyErrorNoVaultCid");
+          if (isActive) {
+            const revoked = await revokeLegacyOnChain(sa);
+            if (!revoked) throw new Error("legacyErrorRevocation");
+            revokedActive = true;
+            await clearLegacyClaims(owner);
+            setClaims(null);
           }
-          const onChainAddresses = beneficiaries.
-          filter((b) => b.address).
-          map((b) => b.address as `0x${string}`);
-          const finalAddresses = onChainAddresses.length > 0 ? onChainAddresses : [sa.address];
-          const placeholderCid = `pending:${sa.address}:${Date.now()}`;
-
-          const txHash = await registerLegacyOnChain(
-            sa, placeholderCid, delayDays * 86400, graceDays * 86400, finalAddresses
-          );
-          if (!txHash) {
-            showModal("error", t("common.error"), t("legacy.errorActivation"));
-            return;
-          }
-
-          const authAct = await getAuthOptions(sa.address as string);
-          syncBeneficiariesToIpfs(
-            sa.address,
-            masterPassword,
-            beneficiaries,
-            authAct
-          ).then((cid: string | null) => {if (cid) beneCidRef.current = cid;}).catch(() => {});
-
-
-          setIsActive(true);
-          setDaysRemaining(delayDays);
-          setLastHeartbeat(new Date());
-          setStatusLevel("green");
-
-          showModal(
-            "success",
-            t("common.success"),
-            t("legacy.active"),
-            () => {
-              setView("overview");
-              checkStatus();
+          const result = await armLegacyOnDevice({
+            ownerAddress: sa.address as Address,
+            walletAddress: identity.address as Address,
+            vaultSecretKeyHex: secretKey,
+            vaultCid,
+            delayDays,
+            gracePeriodDays: graceDays,
+            beneficiaries: beneficiaries.map((b) => ({
+              label: b.label,
+              email: b.email,
+              address: b.address && /^0x[0-9a-fA-F]{40}$/.test(b.address) ? (b.address as Address) : undefined
+            })),
+            signMessage: (message) => identity.signMessage({ message }),
+            smartAccount: sa as unknown as SmartAccountLike,
+            onEnvelopeReady: async ({ envelopeCid, claims: readyClaims }) => {
+              const saved = await saveLegacyPendingClaims(owner, envelopeCid, readyClaims);
+              if (!saved) throw new Error("legacyErrorClaimsNotSaved");
+              pendingEnvelopeCid = envelopeCid;
+            },
+            registration: {
+              onOutcome: (outcome) => {
+                if (pendingEnvelopeCid && (outcome.kind === "refused-before-submit" || outcome.kind === "confirmed-revert")) {
+                  void dropLegacyPendingClaims(owner, pendingEnvelopeCid);
+                }
+              }
             }
-          );
-        } catch (error: any) {
-          showModal("error", t("common.error"), error.message);
+          });
+          await promoteLegacyClaims(owner, result.envelopeCid);
+          const stored = await loadLegacyClaims(owner);
+          setClaims(stored);
+          setIsActive(true);
+          setBeneficiaryCount(beneficiaries.length);
+          showModal("success", t("common.success"), t("legacy.activateSuccess"));
+          checkStatus();
+        } catch (error) {
+          if (revokedActive) {
+            setIsActive(false);
+            showModal("error", t("common.error"), t("legacy.errorRearmRevoked"));
+            checkStatus();
+          } else {
+            const key = legacyArmErrorKey(error);
+            const translated = t(key);
+            showModal("error", t("common.error"), translated === key ? t("legacy.errorActivation") : translated);
+          }
         } finally {
           setActivating(false);
         }
@@ -443,6 +507,8 @@ export default function LegacyScreen() {
           }
           setBeneficiaries([]);
           await AsyncStorage.removeItem(STORAGE_KEY);
+          setClaims(null);
+          await clearLegacyClaims(sa.address);
           setIsActive(false);
           showModal("success", t("common.success"), t("legacy.inactive"), () => {
             setView("overview");
@@ -754,6 +820,26 @@ export default function LegacyScreen() {
                 </View>
               </View>
           }
+
+            {claims && claims.claims.length > 0 &&
+            <>
+              <View style={s.sectionHeader}>
+                <Text style={s.sectionTitle}>{t("legacy.claimsTitle")}</Text>
+              </View>
+              <Text style={s.cardMuted}>{t("legacy.claimsHint")}</Text>
+              {claims.claims.map((claim) =>
+                <View key={claim.address} style={s.card}>
+                  <Text style={s.beneficiaryLabel}>{claim.label}</Text>
+                  <Text style={s.beneficiaryAddress}>{claim.email ?? claim.claimUrl ?? ""}</Text>
+                  {claim.claimUrl ?
+                    <TouchableOpacity style={[s.smallBtn, { marginTop: 8, alignSelf: "flex-start" }]} onPress={() => handleShareClaim(claim)}>
+                      <Link2 size={14} color={C.accent} />
+                      <Text style={[s.smallBtnText, { marginLeft: 6 }]}>{t("legacy.claimLinkShare")}</Text>
+                    </TouchableOpacity> : null}
+                </View>
+              )}
+            </>
+            }
 
             {isPremium ? (
               <>

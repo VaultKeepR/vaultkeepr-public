@@ -5,7 +5,7 @@ const ADDRESS = "0x" + "ab".repeat(20);
 
 describe("popupOwnerProof: the actions the popup may ask a proof for", () => {
   it("are the cloud, unpin, legacy and licence actions", () => {
-    expect([...POPUP_PROOF_ACTIONS].sort()).toEqual(["cloud-delete", "cloud-upload", "legacy-beneficiaries", "legacy-invite", "licence", "unpin", "upload"]);
+    expect([...POPUP_PROOF_ACTIONS].sort()).toEqual(["cloud-delete", "cloud-upload", "legacy-beneficiaries", "legacy-envelope", "legacy-invite", "licence", "unpin", "upload"]);
   });
 
   it("signs a legacy-invite proof for the wallet address", async () => {

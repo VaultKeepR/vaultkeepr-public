@@ -17,6 +17,11 @@ import {
 } from "./allowlist";
 import { agentConfigDir, configPaths, ensurePrivateDir } from "./config";
 import {
+  loadBinPinStore,
+  pinBinary,
+  verifyBinaryPin
+} from "./bin-pins";
+import {
   entryExpiresAt,
   entryLabel,
   openStoredMandate,
@@ -46,6 +51,9 @@ export interface CommandIO {
   out(text: string): void;
   err(text: string): void;
 }
+
+/** Human CLI identity passphrase: must never reach an allowed subprocess. */
+const IDENTITY_PASSPHRASE_ENV = "VK_IDENTITY_PASSPHRASE";
 
 export const defaultIO: CommandIO = {
   out: (text) => {
@@ -269,7 +277,7 @@ function buildChildEnv(
 ): NodeJS.ProcessEnv {
   const childEnv: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(baseEnv)) {
-    if (key.startsWith("VK_AGENT_")) continue;
+    if (key.startsWith("VK_AGENT_") || key === IDENTITY_PASSPHRASE_ENV) continue;
     childEnv[key] = value;
   }
   for (const injection of injections) {
@@ -330,20 +338,22 @@ export async function runCommand(
 
   const pathEnv = baseEnv.PATH ?? baseEnv.Path ?? "";
   let injections: MandateInjection[];
-  let binPath: string | null;
+  let binPath: string;
   try {
+    // Resolve once, reuse the same absolute path for the allowlist comparison,
+    // the pin verification and the spawn target.
+    const resolvedBin = resolveBinPath(options.argv[0], pathEnv);
     injections = selectInjections({
       payload,
       argv: options.argv,
       entryId: options.entryId,
-      pathEnv
+      pathEnv,
+      resolvedBinPath: resolvedBin
     });
-    // Resolution already happened inside selectInjections; re-resolving keeps
-    // the spawn target absolute and independent from the child's PATH.
-    binPath = resolveBinPath(options.argv[0], pathEnv);
-    if (binPath === null) {
+    if (resolvedBin === null) {
       throw new Error(`binary not found: ${options.argv[0]}`);
     }
+    binPath = resolvedBin;
   } catch (error) {
     io.err(`error: ${errorMessage(error)}\n`);
     // A wrong --entry handle is the caller's mistake, not a mandate refusal:
@@ -376,6 +386,17 @@ export async function runCommand(
     return 1;
   }
 
+  // Verify the pinned binary identity immediately before spawning: this reads
+  // the file content right before spawnImpl, with no await in between. The
+  // known TOCTOU window is the residual one documented in README.md.
+  try {
+    const pinStore = await loadBinPinStore(paths.pinsPath);
+    verifyBinaryPin(binPath, pinStore);
+  } catch (error) {
+    io.err(`error: ${errorMessage(error)}\n`);
+    return 1;
+  }
+
   return await new Promise<number>((resolve) => {
     let settled = false;
     const finish = (code: number) => {
@@ -386,7 +407,7 @@ export async function runCommand(
 
     let child: ChildProcess;
     try {
-      child = spawnImpl(binPath as string, options.argv.slice(1), {
+      child = spawnImpl(binPath, options.argv.slice(1), {
         env: childEnv,
         // Inherited stdio: the CLI neither buffers nor reprints the command's
         // output, so it cannot echo a stray value back itself.
@@ -411,6 +432,43 @@ export async function runCommand(
       finish(1);
     });
   });
+}
+
+export interface PinCommandOptions {
+  /** Binary name (PATH lookup) or path to pin. */
+  bin: string;
+  configDir?: string;
+  /** PATH used to resolve a bare binary name; defaults to process.env.PATH. */
+  pathEnv?: string;
+  io?: CommandIO;
+}
+
+/**
+ * `vaultkeepr-agent pin <bin>`: records the SHA-256 identity of the resolved
+ * binary in `bin-pins.json` (mode 600). Explicit owner opt-in required before
+ * `run` will execute an allowlisted binary.
+ */
+export async function runPin(options: PinCommandOptions): Promise<number> {
+  const io = options.io ?? defaultIO;
+  const dir = options.configDir ?? agentConfigDir();
+  const pathEnv = options.pathEnv ?? process.env.PATH ?? process.env.Path ?? "";
+  try {
+    const result = await pinBinary({ configDir: dir, bin: options.bin, pathEnv });
+    if (!result.updated && result.previousSha256 !== undefined) {
+      io.out(
+        `already pinned ${result.path}\nSHA-256: ${result.sha256}\n`
+      );
+      return 0;
+    }
+    io.out(`pinned ${result.path}\nSHA-256: ${result.sha256}\n`);
+    if (result.previousSha256 !== undefined) {
+      io.out(`previous SHA-256: ${result.previousSha256}\n`);
+    }
+    return 0;
+  } catch (error) {
+    io.err(`error: ${errorMessage(error)}\n`);
+    return 1;
+  }
 }
 
 export interface ListCommandOptions {

@@ -1472,6 +1472,7 @@ export interface Translations {
     entriesImportedOpenApp: string;
     importAdded: string;
     importSkipped: string;
+    importAttachmentsSkipped: string;
     importEnriched: string;
     savedIpfs: string;
     savedLocally: string;
@@ -2519,9 +2520,24 @@ export interface Translations {
     telegramBotRequired: string;
     errorSmartAccountNotReady: string;
     errorActivation: string;
-    armFromWeb: string;
     errorRevocation: string;
     heartbeatCooldown: string;
+    claimsTitle: string;
+    claimsHint: string;
+    claimLinkShare: string;
+    claimLinkCopy: string;
+    claimLinkCopied: string;
+    activateSuccess: string;
+    rearmConfirm: string;
+    errorVaultLocked: string;
+    errorNoSecretKey: string;
+    errorNoIdentity: string;
+    errorNoVaultCid: string;
+    errorEnvelopeUpload: string;
+    errorClaimsNotSaved: string;
+    errorRearmRevoked: string;
+    errorPremiumRequired: string;
+    errorHeartbeat: string;
   };
 
   contentScript: {
@@ -3811,7 +3827,7 @@ export const en: Translations = {
     restorePurchases: "Restore purchases",
     licenseTitle: "Web license (email)",
     licenseDesc:
-      "Purchased on the site? Enter your VK-… key here. Use the same wallet as on web and in the extension.",
+      "Purchased on the site? Enter your VK-… key here. Use the same account as on the web and in the extension.",
     licensePlaceholder: "VK-XXXX-XXXX-XXXX-XXXX",
     activateLicense: "Activate license",
     planPremiumName: "Premium",
@@ -4021,7 +4037,7 @@ export const en: Translations = {
     noRestore: "No purchases to restore.",
     purchaseError: "Purchase error",
     needWalletForLicense:
-      "Connect your wallet first (same address as on web / extension).",
+      "Connect your account first (same address as on web / extension).",
     licenseApiUnavailable:
       "Premium server URL is not configured in the app build.",
     licenseEmpty: "Enter your license key.",
@@ -4184,16 +4200,16 @@ export const en: Translations = {
     back: "Back",
     loading: "Loading",
     premiumDescription:
-      "An active Premium subscription on iOS, extension or web app is valid on all devices (same wallet or email account).",
+      "An active Premium subscription on iOS, extension or web app is valid on all devices (same account: address or email).",
     premiumFeaturesTitle: "Included with Premium:",
     activateKeyHint: "Activate a key received by email or after purchase.",
     buyLicense: "Buy license",
     keyActivated: "Key activated. Reload the vault page to see Premium.",
     connectWalletPremium:
-      "Connect your wallet to see Premium status or activate a key.",
+      "Connect your account to see Premium status or activate a key.",
     syncCidDescription:
       "Clear the CID cache to force a fresh fetch from the API.",
-    connectWallet: "Connect your wallet.",
+    connectWallet: "Connect your account.",
     aboutDescription:
       "Vault Keeper stores your passwords in a decentralized way. No data is sent to our servers. Your encrypted vault is stored on IPFS.",
     langEn: "English",
@@ -4293,6 +4309,7 @@ export const en: Translations = {
       "{count} entry(ies) imported. Open the app and save to add them to the vault.",
     importAdded: "added",
     importSkipped: "duplicates skipped",
+    importAttachmentsSkipped: "{count} attachment(s) were not imported: VaultKeepR cannot store files attached to entries.",
     importEnriched: "enriched (2FA added)",
     savedIpfs: "Saved to IPFS (cross-device sync)",
     savedLocally: "Saved locally",
@@ -4364,9 +4381,9 @@ export const en: Translations = {
     hintAutofillFields: "Field detection",
     hintAutofillTotp: "2FA / TOTP",
     tooltipExtTabIpfs:
-      "Load a vault already backed up to IPFS: connect the same wallet, enter your master password, then unlock.",
+      "Load a vault already backed up to IPFS: connect the same account, enter your master password, then unlock.",
     tooltipExtTabLocalVault:
-      "Create a vault stored only on this browser first. Connect a wallet in Settings later to sync encrypted backups to IPFS.",
+      "Create a vault stored only on this browser first. Connect an account in Settings later to sync encrypted backups to IPFS.",
     extLockedAutofillHint:
       "Tip: after unlock, use the extension on login pages to autofill : or copy from an entry if the site is unusual.",
   },
@@ -5491,10 +5508,32 @@ export const en: Translations = {
       "The beneficiary must message @VaultKeepRBot on Telegram first",
     errorSmartAccountNotReady: "Your Smart Account is not ready yet.",
     errorActivation: "An error occurred during activation.",
-    armFromWeb:
-      "Your legacy has to be armed from app.vaultkeepr.xyz for now: only the web app prepares the encrypted envelope your heirs will open and stores it off the blockchain. Your beneficiary list here is kept.",
     errorRevocation: "An error occurred during revocation.",
     heartbeatCooldown: "A heartbeat was recently sent. Cooldown is active.",
+    claimsTitle: "Claim links",
+    claimsHint:
+      "One private link per beneficiary, kept on this device. Send each link to its beneficiary through a channel you trust: it gives access to the vault.",
+    claimLinkShare: "Share claim link",
+    claimLinkCopy: "Copy claim link",
+    claimLinkCopied: "Claim link copied.",
+    activateSuccess: "Digital legacy armed.",
+    rearmConfirm:
+      "A legacy is already active. Arming again will first revoke the current legacy, then create a new encrypted envelope and new claim links. Existing claim links will stop working. Continue?",
+    errorVaultLocked: "Your vault is locked. Unlock it and try again.",
+    errorNoSecretKey:
+      "This vault has no account key, so the synced copy could not be opened by an heir. Restore or create the vault with its account key, then arm the switch.",
+    errorNoIdentity:
+      "The on-chain identity is not available yet. Unlock this vault on this device first; it is derived from your vault secret.",
+    errorNoVaultCid:
+      "This vault has no saved copy yet. Unlock it, let the first sync finish, then arm the switch.",
+    errorEnvelopeUpload:
+      "The encrypted envelope could not be published, so nothing was armed. Check your connection and try again.",
+    errorClaimsNotSaved:
+      "The private claim links could not be saved on this device, so nothing was armed. Try again.",
+    errorRearmRevoked:
+      "The previous inheritance revocation was sent, but re-arming failed. The status updates as soon as the network confirms it; fix the issue and arm the switch again.",
+    errorPremiumRequired: "Digital legacy requires Premium.",
+    errorHeartbeat: "Heartbeat failed. Check the contract configuration and try again.",
   },
   contentScript: {
     card: {

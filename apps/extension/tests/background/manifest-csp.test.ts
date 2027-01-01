@@ -145,3 +145,13 @@ describe("Manifest CSP — connect-src no arbitrary origins (P0-PRIV-03)", () =>
     }
   );
 });
+
+describe("Manifest origins — public site host for invitation links", () => {
+  it("config.json points user-facing links at the public site origin", () => {
+    const config = JSON.parse(
+      readFileSync(resolve(REPO_ROOT, "apps/extension", "config.json"), "utf8")
+    ) as { vaultAppUrl?: string; siteUrl?: string };
+    expect(config.vaultAppUrl).toBe("https://app.vaultkeepr.xyz");
+    expect(config.siteUrl).toBe("https://vaultkeepr.xyz");
+  });
+});

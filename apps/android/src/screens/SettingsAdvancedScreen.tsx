@@ -16,20 +16,14 @@ import { getPersonalNode, setPersonalNode, parsePersonalNodeConfig, testPersonal
 import { useVaultGuard } from "../hooks/useVaultGuard";
 import { useSecureScreen } from "../hooks/useSecureScreen";
 import {
-  importBitwardenJson,
-  importCsv,
   importFromPgp,
-  import1PasswordPif,
-  isOnePasswordPif,
   isEncryptedExport,
-  isProtonPassExport,
-  importProtonPassJson,
   importEncryptedVault,
-  decryptPgpContent,
-  createEmptyVault,
   mergeImportedEntries,
+  type SkippedItem,
   type Vault } from
 "@vaultkeepr/core";
+import { parseImportText, skippedAttachmentsWarning } from "../lib/importText";
 
 export default function SettingsAdvancedScreen() {
   const s = useThemedStyles(() => SettingsAdvancedStyles());
@@ -124,7 +118,8 @@ export default function SettingsAdvancedScreen() {
     hapticSuccess();
   };
 
-  const finishImport = (imported: Vault) => {
+  const finishImport = (imported: Vault, skipped: SkippedItem[] = []) => {
+    const attachmentWarning = skippedAttachmentsWarning(skipped, t);
     if (vault) {
       const { entries: merged, stats } = mergeImportedEntries(vault.entries, imported.entries);
       setVault({ ...vault, entries: merged });
@@ -134,14 +129,20 @@ export default function SettingsAdvancedScreen() {
       if (stats.skipped > 0) parts.push(`${stats.skipped} ${t("vaultContext.importSkipped")}`);
       if (stats.enriched > 0) parts.push(`${stats.enriched} ${t("vaultContext.importEnriched")}`);
       const summary = parts.join(", ") || t("vaultContext.entriesImported").replace("{count}", String(imported.entries.length));
-      Alert.alert(
-        t("common.success"),
-        biometricEnabled ? `${summary}\n\n${t("postImportReenroll.staysActiveBiometric")}` : summary
-      );
+      const lines = [
+        summary,
+        biometricEnabled ? t("postImportReenroll.staysActiveBiometric") : "",
+        attachmentWarning ?? ""
+      ].filter(Boolean);
+      Alert.alert(t("common.success"), lines.join("\n\n"));
     } else {
       setVault(imported);
       hapticSuccess();
-      Alert.alert(t("common.success"), t("vaultContext.entriesImported").replace("{count}", String(imported.entries.length)));
+      const lines = [
+        t("vaultContext.entriesImported").replace("{count}", String(imported.entries.length)),
+        attachmentWarning ?? ""
+      ].filter(Boolean);
+      Alert.alert(t("common.success"), lines.join("\n\n"));
     }
   };
 
@@ -211,36 +212,21 @@ export default function SettingsAdvancedScreen() {
       }
 
       let imported: Vault;
+      let importedSkipped: SkippedItem[] = [];
       try {
-        if (isOnePasswordPif(text)) {
-          imported = import1PasswordPif(text);
-        } else if (!text.startsWith("{")) {
-          imported = importCsv(text);
-        } else if (isProtonPassExport(text)) {
-          imported = importProtonPassJson(text);
-        } else {
-          const data = JSON.parse(text);
-          if (data.entries?.length > 0) {
-            const base = createEmptyVault();
-            imported = { ...base, entries: data.entries };
-
-
-            if (data.secretKey && typeof data.secretKey === "string") {
-              const { setStoredSecretKey } = await import("../storage/secretKeyStorage");
-              await setStoredSecretKey(data.secretKey);
-            }
-          } else if (data.items?.[0]?.login !== undefined) {
-            imported = importBitwardenJson(text);
-          } else {
-            throw new Error("Unrecognized format.");
-          }
+        const parsedImport = await parseImportText(text, t);
+        imported = parsedImport.vault;
+        importedSkipped = parsedImport.skipped;
+        if (parsedImport.secretKey) {
+          const { setStoredSecretKey } = await import("../storage/secretKeyStorage");
+          await setStoredSecretKey(parsedImport.secretKey);
         }
       } catch (e) {
         Alert.alert(t("common.error"), e instanceof Error ? e.message : String(e));
         return;
       }
 
-      finishImport(imported);
+      finishImport(imported, importedSkipped);
     } catch (e) {
       Alert.alert(t("common.error"), e instanceof Error ? e.message : String(e));
     } finally {

@@ -1,4 +1,4 @@
-import { stat } from "node:fs/promises";
+import { open, stat } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import {
   buildPairPayload,
@@ -86,7 +86,17 @@ describe("pairing", () => {
     await saveIdentity(paths.identityPath, identity);
 
     expect((await stat(paths.dir)).mode & 0o777).toBe(0o700);
-    expect((await stat(paths.identityPath)).mode & 0o777).toBe(0o600);
+    const handle = await open(paths.identityPath, "r");
+    let raw: string;
+    try {
+      expect((await handle.stat()).mode & 0o777).toBe(0o600);
+      raw = await handle.readFile("utf8");
+    } finally {
+      await handle.close();
+    }
+    expect(raw).not.toContain("test-vault-password");
+    expect(JSON.parse(raw).version).toBe(2);
+    expect(JSON.parse(raw).secretStorage.kind).toBe("passphrase");
     const loaded = await loadIdentity(paths.identityPath);
     expect(loaded?.address).toBe(identity.address);
     expect(loaded?.masterPassword).toBe("test-vault-password");

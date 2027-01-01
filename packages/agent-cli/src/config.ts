@@ -12,11 +12,14 @@ export const CONFIG_DIR_NAME = "vaultkeepr-agent";
 /** Pre-rename directory name, migrated once at startup (see below). */
 export const LEGACY_CONFIG_DIR_NAME = "vaultkeeper-agent";
 
+export const BIN_PINS_FILE = "bin-pins.json";
+
 export interface AgentConfigPaths {
   dir: string;
   mandatePath: string;
   keyPath: string;
   logPath: string;
+  pinsPath: string;
 }
 
 const DIR_MODE = 0o700;
@@ -68,7 +71,8 @@ export function configPaths(dir: string = agentConfigDir()): AgentConfigPaths {
     dir,
     mandatePath: join(dir, "mandate.json"),
     keyPath: join(dir, "agent-key.json"),
-    logPath: join(dir, "access.log")
+    logPath: join(dir, "access.log"),
+    pinsPath: join(dir, BIN_PINS_FILE)
   };
 }
 

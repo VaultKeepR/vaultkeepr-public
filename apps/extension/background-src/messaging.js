@@ -9,6 +9,7 @@
 
 
 
+import "./argon2-provider.js";
 import {
   sanitizeForChromeMessage,
   urlMatchesEntry,
@@ -312,9 +313,11 @@ async function saveEntryToVaultInner(data, mode = "save") {
     hasPassword: !!data?.password
   });
 
-
-
-
+  const sess = await chrome.storage.session.get(["vaultEntries"]);
+  if (!Array.isArray(sess.vaultEntries)) {
+    logger.warn("[VK-bg-save] refusing write — vault session is locked or cleared");
+    return { ok: false, error: "vault-locked", savedLocal: false };
+  }
 
   if (mode === "add" && !data?.id) {
     data = { ...data, id: stableEntryId(data) };
@@ -322,8 +325,7 @@ async function saveEntryToVaultInner(data, mode = "save") {
   await appendPendingOp(mode === "add" ? "add" : "save", data);
   const ops = await getPendingOps();
 
-  const sess = await chrome.storage.session.get(["vaultEntries"]);
-  const currentEntries = sess.vaultEntries ?? [];
+  const currentEntries = sess.vaultEntries;
   const cachedPwd = await getCachedPasswordAsync();
   const updated = applyPendingOpsToEntries(currentEntries, ops);
   await chrome.storage.session.set({ vaultEntries: updated });
@@ -366,7 +368,7 @@ async function saveEntryToVaultInner(data, mode = "save") {
     }
   } else {
     logger.warn(
-      "[VK-bg-save] NO cached password — skipping local backup. The entry will be lost on the next SW restart. Reason:",
+      "[VK-bg-save] NO cached password — skipping local backup. The entry will be lost if the browser/extension session ends before sync. Reason:",
       typeof cachedPwd
     );
   }
@@ -402,11 +404,15 @@ async function updateOrDeleteEntryInner(data, mode) {
     mode,
     id: data?.id
   });
+  const sess = await chrome.storage.session.get(["vaultEntries"]);
+  if (!Array.isArray(sess.vaultEntries)) {
+    logger.warn("[VK-bg-save] refusing write — vault session is locked or cleared", { mode });
+    return { ok: false, error: "vault-locked", savedLocal: false };
+  }
   await appendPendingOp(mode === "update" ? "update" : "delete", data);
   const ops = await getPendingOps();
 
-  const sess = await chrome.storage.session.get(["vaultEntries"]);
-  const currentEntries = sess.vaultEntries ?? [];
+  const currentEntries = sess.vaultEntries;
   const cachedPwd = await getCachedPasswordAsync();
   const updated = applyPendingOpsToEntries(currentEntries, ops);
 
@@ -745,7 +751,7 @@ export function setupMessageHandlers() {
     "KEY_JOIN_CREATE", "KEY_JOIN_RECEIVE", "CHECK_IMPORT_KEY", "FRAGMENTED_SETUP_AUTH", "FRAGMENTED_RECOVERY_ADDRESS", "OWNER_PROOF", "FRAGMENTED_STORE_ONCHAIN",
     "PAIR_SYNC_CACHED_PASSWORD",
 
-    "LEGACY_REGISTER", "LEGACY_REVOKE", "LEGACY_HEARTBEAT",
+    "LEGACY_REGISTER", "LEGACY_REVOKE", "LEGACY_HEARTBEAT", "LEGACY_GET_CLAIMS",
 
     "GET_DECRYPTED_SECRET_KEY",
 
@@ -1371,6 +1377,17 @@ export function setupMessageHandlers() {
           );
           if (!known && message.data.password.length > 0) {
             await chrome.storage.session.set({ pendingSave: message.data });
+            try {
+              const tabId = sender.tab?.id;
+              if (tabId != null && chrome.tabs?.sendMessage) {
+                chrome.tabs.sendMessage(
+                  tabId,
+                  { type: "PENDING_SAVE_AVAILABLE" },
+                  { frameId: 0 },
+                  () => { void chrome.runtime.lastError; }
+                );
+              }
+            } catch (_) {}
           }
         } catch (_) {}
       })();

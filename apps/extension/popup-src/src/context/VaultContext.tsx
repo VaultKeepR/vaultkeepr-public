@@ -26,7 +26,6 @@ import {
   isWebPage,
   isIdentityFolder } from
 "../lib/entries";
-import { parseOurExportToEntries } from "../lib/importExport";
 import {
   createEmptyVault,
   createExportPayload,
@@ -35,15 +34,10 @@ import {
   isEncryptedExport,
   importEncryptedVault,
   importFromPgp,
-  importProtonPassJson,
-  isProtonPassExport,
-  importBitwardenJson,
-  importCsv,
-  import1PasswordPif,
-  isOnePasswordPif,
   mergeImportedEntries,
   deduplicateEntries } from
 "@vaultkeepr/core";
+import { parseImportedText, skippedAttachmentsWarning } from "../lib/importText";
 import { fetchVaultFromPage } from "../lib/vault";
 import { sendMessage, sendMessageToTab } from "../lib/chromeMessaging";
 import { toast } from "sonner";
@@ -1135,29 +1129,15 @@ export function VaultProvider({
         }
         return;
       }
-      let list: VaultEntry[] = [];
-      let importedSecretKey: string | undefined;
-      if (isOnePasswordPif(text)) {
-        list = import1PasswordPif(text).entries;
-      } else if (trimmed.startsWith("{")) {
-        const data = JSON.parse(trimmed);
-        if (isProtonPassExport(text)) list = importProtonPassJson(text).entries;else
-        if (data.items?.[0]?.login)
-        list = importBitwardenJson(text).entries;else
-        if (Array.isArray(data.entries)) {
-          list = parseOurExportToEntries(text);
-
-          if (data.secretKey && typeof data.secretKey === "string") {
-            importedSecretKey = data.secretKey;
-          }
-        } else {
-          toast.error(t("vaultContext.unknownFormat"));
-          return;
-        }
-      } else {
-        list = importCsv(text).entries;
+      const parsedImport = await parseImportedText(text);
+      if (!parsedImport) {
+        toast.error(t("vaultContext.unknownFormat"));
+        return;
       }
+      const { entries: list, skipped: importedSkipped, secretKey: importedSecretKey } = parsedImport;
+      const importWarning = skippedAttachmentsWarning(importedSkipped, t);
       if (list.length === 0) {
+        if (importWarning) toast.warning(importWarning);
         toast.error(t("vaultContext.noEntriesFound"));
         return;
       }
@@ -1181,6 +1161,7 @@ export function VaultProvider({
           String(list.length)
         )
       );
+      if (importWarning) toast.warning(importWarning);
       if (passkeyActive) toast.success(t("postImportReenroll.staysActivePasskey"));
     },
     [

@@ -129,6 +129,7 @@ export interface CrdtCloudFile {
   folder: string;
   fragments: string[];
   nonce: string;
+  wrappedKey: string;
   thumbnail: string;
   originalSize: number;
   mimeType: string;

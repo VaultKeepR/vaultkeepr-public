@@ -16,7 +16,15 @@
 
 
 
+import { createJsArgon2Provider, hasArgon2Provider, setArgon2Provider } from "@vaultkeepr/core";
+
 export {};
+
+// Tests call the hidden-wallet API directly, so the Node suite opts into the
+// pure-JS Argon2id the same way the CLI and the web tab do.
+if (!hasArgon2Provider()) {
+  setArgon2Provider(createJsArgon2Provider());
+}
 
 if (typeof globalThis.TextEncoder === "undefined") {
 

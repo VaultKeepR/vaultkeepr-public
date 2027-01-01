@@ -137,6 +137,33 @@ bin, argvPrefix? }`. The binary is compared by resolved path (PATH then
 An entry whose rule is out of scope (`scope.entries`) is ignored: the
 allowlist can never widen a mandate.
 
+**Binary identity is pinned.** Path matching alone would accept a different
+binary substituted on `PATH` or swapped at the resolved path. Before the first
+`run`, record each allowlisted binary explicitly:
+
+```
+vaultkeepr-agent pin /usr/bin/gh
+# pinned /usr/bin/gh
+# SHA-256: <64 hex chars>
+```
+
+`pin` resolves the argument (PATH lookup then `realpath`), hashes the file
+content with SHA-256 and stores the result in `bin-pins.json` (mode 600) in
+the agent config directory. `run` resolves the command once and matches the
+mandate allowlist. Immediately before spawning — after building the child
+environment and journaling the attempt in the access log, with no `await`
+between the check and the spawn — it requires a pin for that exact canonical
+path whose digest equals the file content read at that point; an unpinned
+binary or a changed digest is refused with an explicit error, no process is
+spawned and no value is injected. Existing mandates keep working after the upgrade once their binaries
+are pinned; this fail-closed first-use behaviour is intentional. Re-run `pin`
+after a legitimate binary upgrade (it reports the previous digest). A residual
+TOCTOU window remains between the final content check and `exec` for an
+attacker who can already write to the verified binary path; the check stops
+PATH substitution and at-rest replacement, not a privileged local race. Pins
+are local to the machine and never enter the mandate, the access log or any
+output other than the `pin` command itself.
+
 A rule may carry `allowedUrlPrefixes` (a list of origins) for the HTTP broker:
 `run` passes it to the subprocess in `VK_AGENT_URLALLOW_<ENTRY>` (JSON value),
 alongside the value, under the same `VK_AGENT_` prefix stripped from the
@@ -167,6 +194,7 @@ rather than creating an empty one.
 | `mandate.json` | received `AgentMandateFile` (version, kind, issuerPublicKey, box) | `600` |
 | `agent-key.json` | agent P256 private key (`privateKeyHex`) | `600` |
 | `access.log` | JSONL execution log: `{"ts": <ms>, "cmd": ["<bin>", …], "envKeys": ["VK_AGENT_<ID>"]}` | `600` |
+| `bin-pins.json` | pinned binary identities: `{"version":1,"pins":{"<canonical path>":{"sha256":"<hex>"}}}` | `600` |
 
 The "agent key on the box's disk" risk is accepted and documented: compromising
 the box exposes only the mandate's entries, not the vault.

@@ -57,6 +57,7 @@ export default function PremiumClient() {
           email: email.trim(),
           billing,
           plan: selectedPlan,
+          locale,
           successUrl: `${window.location.origin}/premium?success=true`,
           cancelUrl: `${window.location.origin}/premium?canceled=true`,
         }),

@@ -67,7 +67,7 @@ npm install @vaultkeepr/core
 | [`ui`](./packages/ui) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/ui)](https://www.npmjs.com/package/@vaultkeepr/ui) | Shared React components (Tailwind + shadcn) |
 | [`site-icons`](./packages/site-icons) | — | Bundled site icons with third-party attribution ([NOTICE](./packages/site-icons/NOTICE.md)) |
 | [`sentry`](./packages/sentry) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/sentry)](https://www.npmjs.com/package/@vaultkeepr/sentry) | Error tracking adapters (browser, React Native) |
-| [`legacy`](./packages/legacy) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/legacy)](https://www.npmjs.com/package/@vaultkeepr/legacy) | Digital inheritance (Premium) types and beneficiary management |
+| [`legacy`](./packages/legacy) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/legacy)](https://www.npmjs.com/package/@vaultkeepr/legacy) | Digital inheritance (Premium): envelope arming, on-chain registration, claims and beneficiary management |
 | [`ocr-native`](./packages/ocr-native) | — | Native OCR module (VisionKit on iOS, ML Kit on Android) |
 | [`cli`](./packages/cli) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/cli)](https://www.npmjs.com/package/@vaultkeepr/cli) | Command line client: unlock, list, read and edit a vault from a terminal |
 | [`agent-cli`](./packages/agent-cli) | [![npm](https://img.shields.io/npm/v/@vaultkeepr/agent-cli)](https://www.npmjs.com/package/@vaultkeepr/agent-cli) | Agent command line client: holds a mandate and acts on the vault within its scope |

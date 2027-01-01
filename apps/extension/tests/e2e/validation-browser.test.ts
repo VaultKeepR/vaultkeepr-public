@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright";
 import { JSDOM } from "jsdom";
 import { captureSnapshotInPage, installReplayGeometry } from "./validation-snapshot.mjs";
-import { mouseClick, observeOverlay, snapshotFields, mockExtensionAPI } from "./validation-browser.mjs";
+import { mouseClick, observeOverlay, waitForTypedOverlay, snapshotFields, mockExtensionAPI } from "./validation-browser.mjs";
 
 let browser: Browser;
 beforeAll(async () => { browser = await chromium.launch({ headless: true }); });
@@ -67,6 +67,26 @@ describe.skipIf(process.env.VK_BROWSER_TESTS !== "1")("oracle souris / observati
       await page.evaluate(() => { document.querySelector('[data-vk-isolated-host="1"]')!.attachShadow({mode: "open"}).innerHTML = '<div data-vk-mount="1"></div>'; });
       await snapshotFields(page, ["#a"]);
       expect(await observeOverlay(page)).toMatchObject({ visible: false, count: 0, seen: false });
+    } finally { await page.close(); }
+  });
+
+  it("attend la sortie de l'animation d'entrée avant de déclarer l'overlay visible", async () => {
+    const page = await browser.newPage();
+    try {
+      await page.setContent('<div data-vk-isolated-host="1"></div>');
+      await page.evaluate(() => {
+        const host = document.querySelector('[data-vk-isolated-host="1"]')!;
+        const shadow = host.attachShadow({ mode: "open" });
+        const style = document.createElement("style");
+        style.textContent = "@keyframes vk-overlay-pop { from { opacity: 0; } to { opacity: 1; } }";
+        const dialog = document.createElement("div");
+        dialog.setAttribute("role", "dialog");
+        dialog.setAttribute("data-vk-login", "");
+        dialog.style.cssText = "width:200px;height:100px;animation:vk-overlay-pop 40ms linear 80ms both";
+        shadow.append(style, dialog);
+      });
+      const overlay = await waitForTypedOverlay(page, "login", 2000);
+      expect(overlay).toMatchObject({ kind: "login", visible: true, count: 1 });
     } finally { await page.close(); }
   });
 

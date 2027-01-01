@@ -1,6 +1,8 @@
 // Coverage-round: cloud share payload creation/decrypt roundtrips.
 import { describe, it, expect } from "vitest";
 import { createSecureShare } from "@vaultkeepr/core";
+import { hexToBytes } from "@noble/hashes/utils.js";
+import { wrapCloudFileKey } from "./cloud-crypto";
 import {
   buildCloudShareUrl,
   createCloudShare,
@@ -8,28 +10,36 @@ import {
   decryptCloudShare
 } from "./cloud-sharing";
 
-const FILE = {
+const BASE_FILE = {
   fileName: "doc.pdf",
   mimeType: "application/pdf",
   originalSize: 42,
   contentHash: "",
   fragments: ["frag-1"],
   nonce: "00112233445566778899aabbccddeeff"
-} as never;
+};
+
+function makeFile(masterKeyHex: string): never {
+  return {
+    ...BASE_FILE,
+    wrappedKey: wrapCloudFileKey(new Uint8Array(32).fill(7), hexToBytes(masterKeyHex))
+  } as never;
+}
 
 describe("cloud sharing roundtrips", () => {
   it("creates and decrypts a public share payload", () => {
-    const res = createCloudSharePayload(FILE, true, "ab".repeat(32), "0xABC");
+    const res = createCloudSharePayload(makeFile("ab".repeat(32)), true, "ab".repeat(32), "0xABC");
     expect(res.pin).toBeUndefined();
     const payload = decryptCloudShare(res.payload, res.shareKey);
     expect(payload.fileName).toBe("doc.pdf");
     expect(payload.contentHash).toBe("");
     expect(payload.type).toBe("cloud_file");
+    expect(payload.encryptionKeyHex).not.toBe("ab".repeat(32));
   });
 
   it("creates a pin-protected share with custom pin and normalizes the owner", async () => {
     const res = await createCloudShare(
-      FILE,
+      makeFile("cd".repeat(32)),
       { ttl: "24h", isPublic: false, maxViews: 3, message: "coucou", senderLabel: "Alice" },
       "cd".repeat(32),
       "1234",

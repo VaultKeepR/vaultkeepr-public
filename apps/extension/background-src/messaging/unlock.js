@@ -7,6 +7,7 @@
 
 
 
+import "../argon2-provider.js";
 import { logger } from "@vaultkeepr/logger";
 import { saveLocalBackup, setLastIpfsUploadSnapshot } from "../vault-sync.js";
 import { fetchFromIpfs } from "@vaultkeepr/ipfs";

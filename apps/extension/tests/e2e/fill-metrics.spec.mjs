@@ -1,3 +1,4 @@
+/* eslint-env browser, node */
 // Strict compiled-content fixture evaluation. The chrome API is mocked here;
 // production service-worker/world/permissions validation is test:e2e:installed.
 import { chromium } from "playwright";
@@ -8,7 +9,7 @@ import { createServer } from "node:http";
 import { execFileSync } from "node:child_process";
 import { evaluateFill, summarizeFill } from "./validation-oracle.mjs";
 import { FIXTURE_META, INLINE_FIXTURES, CI_SUBSET } from "./validation-fixtures.mjs";
-import { loadContent, timeoutMs, mockExtensionAPI, snapshotFields, observeOverlay, mouseClick, typedDialog, syntheticEntries, hostSelector } from "./validation-browser.mjs";
+import { loadContent, timeoutMs, mockExtensionAPI, snapshotFields, observeOverlay, waitForTypedOverlay, mouseClick, typedDialog, syntheticEntries, hostSelector } from "./validation-browser.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CORPUS_DIR = resolve(process.env.FILL_CORPUS_DIR || join(HERE, "corpus"));
@@ -63,7 +64,7 @@ async function runFixture(browser, content, baseUrl, name, meta) {
     } else {
       const dialog = typedDialog(meta.formType);
       await page.locator(dialog).waitFor({ state: "visible", timeout: timeoutMs() });
-      overlay = await observeOverlay(page);
+      overlay = await waitForTypedOverlay(page, meta.formType);
       if (overlay.kind !== meta.formType || !overlay.visible) throw new Error("Wrong or ambiguous visible overlay");
       const selection = meta.formType === "login" || meta.formType === "changePassword" ? ':has-text("user@test.com")' : meta.formType === "checkout" ? ':has-text("1111")' : meta.formType === "identity" ? ':has-text("Jane Doe")' : "";
       const action = `${dialog} ${ACTIONS[meta.formType]}${selection}`;

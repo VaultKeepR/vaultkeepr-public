@@ -1,6 +1,14 @@
 import { parseVault, type Vault } from "@vaultkeepr/core";
 import { configPaths, ensurePrivateDir, type VaultkeeprPaths } from "./config";
-import { identityFromPairPayload, saveIdentity, type PairedIdentity } from "./identity";
+import {
+  identityFromPairPayload,
+  prepareIdentityStorage,
+  saveIdentity,
+  type IdentityStorageKind,
+  type IdentityStoreOptions,
+  type PairedIdentity
+} from "./identity";
+import { cliIdentityOptions } from "./identity-cli";
 import { renderTerminalQr } from "./qr";
 import { saveLocalVault } from "./vault-store";
 import {
@@ -12,7 +20,7 @@ import {
   type FetchLike,
   type PairStatus
 } from "./transport";
-import { clackPrompter, interactiveTTY } from "./prompts";
+import { clackPrompter, interactiveTTY, type Prompter } from "./prompts";
 import { defaultIO, palette, type CliIO } from "./ui";
 
 export interface PairCommandOptions {
@@ -28,6 +36,16 @@ export interface PairCommandOptions {
   deviceName?: string;
   /** Overrides the whole wait loop (tests): returns the completed status. */
   awaitPayload?: (sessionId: string) => Promise<PairStatus>;
+  /** Environment source for VK_CONFIG_DIR / identity storage settings. */
+  env?: NodeJS.ProcessEnv;
+  /** Keychain / passphrase overrides (tests, non-TTY automation). */
+  identity?: IdentityStoreOptions;
+  /** Injected passphrase prompt (tests). */
+  prompter?: Prompter;
+}
+
+function storageDescription(kind: IdentityStorageKind): string {
+  return kind === "os-keychain" ? "OS keychain" : "encrypted with the identity passphrase";
 }
 
 function formatClock(ms: number): string {
@@ -58,6 +76,23 @@ export async function runPair(options: PairCommandOptions = {}): Promise<number>
   const fetchImpl = options.fetchImpl ?? (globalThis.fetch as unknown as FetchLike);
   const deviceName = options.deviceName ?? `vaultkeepr (${process.platform})`;
   const colors = palette(Boolean(process.stdout.isTTY) && process.env.NO_COLOR === undefined);
+
+  // Resolve the storage mode before opening a pair session: a headless machine
+  // with no keychain and no passphrase must fail now, not after the phone has
+  // sent the vault.
+  const identityOptions = cliIdentityOptions({
+    identity: options.identity,
+    env: options.env,
+    io,
+    prompter: options.prompter
+  });
+  let identitySaveOptions: IdentityStoreOptions;
+  try {
+    identitySaveOptions = await prepareIdentityStorage(identityOptions);
+  } catch (error) {
+    io.err(`error: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
 
   const transport = createPairTransport(apiBase, fetchImpl);
   const keypair = newPairKeypair();
@@ -116,13 +151,19 @@ export async function runPair(options: PairCommandOptions = {}): Promise<number>
     return 1;
   }
 
-  await ensurePrivateDir(paths.dir);
-  await saveIdentity(paths.identityPath, identity);
-  await saveLocalVault(paths.vaultPath, identity, { vault, base: null }, now());
+  let storageKind: IdentityStorageKind;
+  try {
+    await ensurePrivateDir(paths.dir);
+    storageKind = await saveIdentity(paths.identityPath, identity, identitySaveOptions);
+    await saveLocalVault(paths.vaultPath, identity, { vault, base: null }, now());
+  } catch (error) {
+    io.err(`error: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
 
   const short = `${identity.address.slice(0, 6)}…${identity.address.slice(-4)}`;
   io.out(`${colors.green("✓")} Paired: ${colors.bold(short)} · ${vault.entries.length} ${vault.entries.length === 1 ? "entry" : "entries"}\n`);
-  io.out(`${colors.dim(`Identity and vault in ${paths.dir} (700/600). Continuous sync: \`vaultkeepr sync\`.`)}\n`);
+  io.out(`${colors.dim(`Identity and vault in ${paths.dir} (700/600). Identity secrets: ${storageDescription(storageKind)}. Continuous sync: \`vaultkeepr sync\`.`)}\n`);
   return 0;
 }
 

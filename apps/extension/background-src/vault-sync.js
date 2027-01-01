@@ -7,6 +7,7 @@
 
 
 
+import "./argon2-provider.js";
 import { isVaultKeeperTab, waitForTabLoad, stableEntryId } from "./utils.js";
 import { redactAddress, redactSignature, redactCid } from "./redact.js";
 import {
@@ -218,7 +219,7 @@ let updateUI = () => {};
 
 
 
-let notifyUploadResult = () => {};
+let recordUploadStatus = () => {};
 
 
 
@@ -1944,14 +1945,14 @@ export async function uploadToIpfsFromExtension(password, opts = {}) {
     res = await uploadToIpfsFromExtensionInner(password, opts);
   } catch (e) {
     const errRes = { ok: false, error: e?.message || String(e) };
-    notifyUploadResult({ ...errRes, state: "failed" });
+    recordUploadStatus({ ...errRes, state: "failed" });
     if (e?.message === SYNC_SESSION_CHANGED) return errRes;
     throw e;
   }
   if (res?.ok) {
-    notifyUploadResult({ ...res, state: "saved" });
+    recordUploadStatus({ ...res, state: "saved" });
   } else {
-    notifyUploadResult({ ...res, state: "failed" });
+    recordUploadStatus({ ...res, state: "failed" });
   }
   return res;
 }
@@ -2054,7 +2055,7 @@ export async function performExtensionIpfsAutosave(opts = {}) {
   const snapshot = computeSyncSnapshot(entries, documents, cloudFiles, prfCredentials, prfCredentialTombstones);
   if (skipUnchanged && snapshot === lastIpfsUploadSnapshot) {
     logger.debug("[VK-bg] IPFS upload: snapshot unchanged, skipping");
-    notifyUploadResult({ ok: true, state: "saved", cid: null, error: null });
+    recordUploadStatus({ ok: true, state: "saved", cid: null, error: null });
     setGlobalSyncState("idle");
     return { ok: true, skipped: true };
   }
@@ -2099,14 +2100,14 @@ export async function performExtensionIpfsAutosave(opts = {}) {
       logger.warn("[VK-bg] vault-sync IPFS échec:", res?.error);
       const errRes = res || { ok: false, error: "Upload échoué" };
       setGlobalSyncState("error", errRes.error);
-      notifyUploadResult({ ...errRes, state: "failed" });
+      recordUploadStatus({ ...errRes, state: "failed" });
       return errRes;
     }
   } catch (e) {
     logger.warn("[VK-bg] vault-sync IPFS erreur:", e?.message || e);
     const errRes = { ok: false, error: e?.message || String(e) };
     setGlobalSyncState("error", errRes.error);
-    notifyUploadResult({ ...errRes, state: "failed" });
+    recordUploadStatus({ ...errRes, state: "failed" });
     return errRes;
   }
 }
@@ -2122,7 +2123,7 @@ export async function performExtensionIpfsAutosave(opts = {}) {
 
 
 export function scheduleIpfsUpload() {
-  notifyUploadResult({ state: "pending", ok: false, cid: null, error: null });
+  recordUploadStatus({ state: "pending", ok: false, cid: null, error: null });
   if (ipfsUploadDebounceTimer) clearTimeout(ipfsUploadDebounceTimer);
   ipfsUploadDebounceTimer = setTimeout(async () => {
     ipfsUploadDebounceTimer = null;
@@ -2657,8 +2658,8 @@ function urlMatchesEntryLocal(entryUrl, pageUrl) {
 
 export function initializeVaultSync(callbacks = {}) {
   if (callbacks.updateUI) updateUI = callbacks.updateUI;
-  if (callbacks.notifyUploadResult)
-  notifyUploadResult = callbacks.notifyUploadResult;
+  if (callbacks.recordUploadStatus)
+  recordUploadStatus = callbacks.recordUploadStatus;
 
 
   void startAutoSyncAlarm();

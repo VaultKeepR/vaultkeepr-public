@@ -15,6 +15,7 @@ import { runAgentDispatch } from "./agent";
 import { runPair } from "./pairing";
 import { ENTRY_KINDS, isEntryKind, KIND_LABELS } from "./entries";
 import { detectLocale } from "./i18n";
+import type { IdentityStoreOptions } from "./identity";
 import { VERSION } from "./version";
 import { renderBanner } from "./banner";
 import { clackPrompter, interactiveTTY, PromptCancelledError, type Prompter } from "./prompts";
@@ -32,7 +33,9 @@ Usage:
   vaultkeepr pair [--api <url>]
       Prints a pairing QR: VaultKeepR → Settings → Pair a terminal.
       The phone sends the vault sealed for this session; no master password is
-      typed here. Identity and vault live in ~/.config/vaultkeepr/ (700/600).
+      typed here. Identity and vault live in ~/.config/vaultkeepr/ (700/600);
+      the identity secrets are protected by the OS keychain, or by the
+      encrypted passphrase fallback described below.
 
   vaultkeepr list [--kind <${ENTRY_KINDS.join("|")}>] [--json] [--offline]
       Table of entries (type, label, username/URL, ID). Never a value.
@@ -89,6 +92,18 @@ Usage:
   vaultkeepr completions <bash|zsh>
       Completion script to source.
 
+Identity protection:
+  The master password and account secret key are never written in clear.
+  They are kept in the OS keychain (macOS Keychain, Windows Credential
+  Manager, Linux Secret Service). Without an OS keychain, identity.json holds
+  only an Argon2id + XChaCha20-Poly1305 encrypted blob unlocked by an identity
+  passphrase: prompted at a terminal, or supplied non-interactively with
+  VK_IDENTITY_PASSPHRASE. VK_IDENTITY_STORAGE=passphrase forces that mode;
+  VK_IDENTITY_STORAGE=os-keychain requires the OS store. Existing clear
+  identity.json files migrate on first load (clear values removed, vault kept);
+  if no keychain or passphrase is available the command fails explicitly.
+  There is never a clear-text fallback.
+
 Options:
   --api <url>      API base (default: https://app.vaultkeepr.xyz).
   --kind <kind>    ${ENTRY_KINDS.join(", ")}.
@@ -142,6 +157,8 @@ export interface CommandMenuOptions {
    * implementation.
    */
   runAction?: (action: MenuAction, prompter: Prompter) => Promise<number>;
+  /** Identity storage overrides (tests, non-TTY automation). */
+  identity?: IdentityStoreOptions;
 }
 
 /**
@@ -455,12 +472,13 @@ async function readMandateForm(
 async function menuMandate(
   env: NodeJS.ProcessEnv,
   io: CliIO,
-  prompter: Prompter
+  prompter: Prompter,
+  identity?: IdentityStoreOptions
 ): Promise<number> {
   const configDir = env.VK_CONFIG_DIR?.trim() || undefined;
   let entries: AgentMenuEntry[];
   try {
-    entries = await listDelegatableEntries({ configDir, io });
+    entries = await listDelegatableEntries({ configDir, io, env, identity });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     io.err(`${palette(colorEnabled()).red("error")}: ${message}\n`);
@@ -488,7 +506,8 @@ async function menuMandate(
     ...(form.prefixes === undefined ? {} : { prefixes: form.prefixes }),
     configDir,
     env,
-    io
+    io,
+    identity
   });
   return reportAgentExit(io, code, "vaultkeepr-agent mandate");
 }
@@ -514,7 +533,8 @@ async function runMenuAction(
   action: MenuAction,
   env: NodeJS.ProcessEnv,
   io: CliIO,
-  prompter: Prompter
+  prompter: Prompter,
+  identity?: IdentityStoreOptions
 ): Promise<number> {
   switch (action) {
     case "get": {
@@ -523,10 +543,10 @@ async function runMenuAction(
         io.out("Nothing done.\n");
         return 0;
       }
-      return await main(["get", query], env);
+      return await main(["get", query], env, { identity });
     }
     case "agent-mandate":
-      return await menuMandate(env, io, prompter);
+      return await menuMandate(env, io, prompter, identity);
     case "agent-list":
       return reportAgentExit(
         io,
@@ -534,7 +554,7 @@ async function runMenuAction(
         "vaultkeepr-agent list"
       );
     default:
-      return await main([action], env, { interactiveSession: true });
+      return await main([action], env, { interactiveSession: true, identity });
   }
 }
 
@@ -552,7 +572,9 @@ export async function commandMenu(
   const io = options.io ?? defaultIO;
   const prompter = options.prompter ?? clackPrompter();
   const runAction =
-    options.runAction ?? ((action: MenuAction, active: Prompter) => runMenuAction(action, env, io, active));
+    options.runAction ??
+    ((action: MenuAction, active: Prompter) =>
+      runMenuAction(action, env, io, active, options.identity));
   io.out(renderBanner({ version: VERSION, colors, columns: process.stdout.columns }));
   io.out("\n");
   for (;;) {
@@ -729,6 +751,8 @@ export interface MainOptions {
    * the whole session instead of failing the single action.
    */
   interactiveSession?: boolean;
+  /** Identity storage overrides (tests, non-TTY automation). */
+  identity?: IdentityStoreOptions;
 }
 
 export async function main(
@@ -784,7 +808,8 @@ export async function main(
       apiBase: parsedMandate.values.get("--api"),
       offline: parsedMandate.flags.has("--offline"),
       configDir,
-      env
+      env,
+      identity: options.identity
     });
   }
 
@@ -806,7 +831,9 @@ export async function main(
       }
       return await runPair({
         apiBase: parsed.values.get("--api"),
-        configDir
+        configDir,
+        env,
+        identity: options.identity
       });
     }
     case "list": {
@@ -818,7 +845,9 @@ export async function main(
         kind: parsed.values.get("--kind"),
         json: parsed.flags.has("--json"),
         offline: parsed.flags.has("--offline"),
-        configDir
+        configDir,
+        env,
+        identity: options.identity
       });
     }
     case "get": {
@@ -838,7 +867,9 @@ export async function main(
         offline: parsed.flags.has("--offline"),
         ...(writePath === undefined ? {} : { writePath }),
         locale: detectLocale(env),
-        configDir
+        configDir,
+        env,
+        identity: options.identity
       });
     }
     case "add": {
@@ -873,6 +904,8 @@ export async function main(
           fields: fieldsFromFlags(parsed.values),
           offline: parsed.flags.has("--offline"),
           configDir,
+          env,
+          identity: options.identity,
           propagateCancel: options.interactiveSession === true
         });
       }
@@ -881,6 +914,8 @@ export async function main(
         fields: fieldsFromFlags(parsed.values),
         offline: parsed.flags.has("--offline"),
         configDir,
+        env,
+        identity: options.identity,
         propagateCancel: options.interactiveSession === true
       });
     }
@@ -893,7 +928,9 @@ export async function main(
         query: parsed.positional[0],
         fields: fieldsFromFlags(parsed.values),
         offline: parsed.flags.has("--offline"),
-        configDir
+        configDir,
+        env,
+        identity: options.identity
       });
     }
     case "delete": {
@@ -905,7 +942,9 @@ export async function main(
         query: parsed.positional[0],
         yes: parsed.flags.has("--yes"),
         offline: parsed.flags.has("--offline"),
-        configDir
+        configDir,
+        env,
+        identity: options.identity
       });
     }
     case "status": {
@@ -916,7 +955,9 @@ export async function main(
       return await runStatus({
         json: parsed.flags.has("--json"),
         offline: parsed.flags.has("--offline"),
-        configDir
+        configDir,
+        env,
+        identity: options.identity
       });
     }
     case "sync": {
@@ -932,7 +973,9 @@ export async function main(
       return await runSync({
         intervalSeconds,
         once: parsed.flags.has("--once"),
-        configDir
+        configDir,
+        env,
+        identity: options.identity
       });
     }
     case "completions": {

@@ -49,6 +49,6 @@ setupNavigationHandlers();
 
 
 // Le CID du dernier envoi est enregistré pour Réglages (sans notification à chaque synchro).
-initializeVaultSync({ updateUI, notifyUploadResult: recordUploadStatus });
+initializeVaultSync({ updateUI, recordUploadStatus });
 
 logger.debug("[VK-bg] All modules initialized.");

@@ -145,7 +145,7 @@ export function DeleteAllDataModal({ open, onClose }: Props) {
       const res = await fetch(`${origin}/api/vault-delete`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ walletAddress: address, email: email.trim() })
+        body: JSON.stringify({ walletAddress: address, email: email.trim(), locale })
       });
       const data = await res.json();
       if (data.ok) {

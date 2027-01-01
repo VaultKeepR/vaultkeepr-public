@@ -77,6 +77,7 @@ async function buildFile(data: Uint8Array, masterKey: Uint8Array): Promise<Cloud
     mimeType: "text/plain",
     fragmentCount: encrypted.fragmentCount,
     contentHash: encrypted.contentHash,
+    wrappedKey: encrypted.wrappedKey,
     addedAt: new Date().toISOString()
   };
 }
@@ -190,7 +191,8 @@ describe("createShare", () => {
 
     const payload = decryptBlobForTest(body.blob, result.url, result.pin);
     expect(payload.fileName).toBe("notes.txt");
-    expect(payload.encryptionKeyHex).toBe(bytesToHex(masterKey));
+    expect(payload.encryptionKeyHex).not.toBe(bytesToHex(masterKey));
+    expect(payload.encryptionKeyHex).toMatch(/^[0-9a-f]{64}$/);
     expect(payload.ownerWallet).toBe(ADDRESS.toLowerCase());
 
     const records = listShareRecords();

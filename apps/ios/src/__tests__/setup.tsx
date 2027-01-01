@@ -1,7 +1,14 @@
 import { vi } from "vitest";
+import { createJsArgon2Provider, hasArgon2Provider, setArgon2Provider } from "@vaultkeepr/core";
 
 
 process.env.RNTL_SKIP_DEPS_CHECK = "1";
+
+// Node tests derive the hidden wallet directly, so they opt into the pure-JS
+// Argon2id here. The app itself registers its WebView implementation instead.
+if (!hasArgon2Provider()) {
+  setArgon2Provider(createJsArgon2Provider());
+}
 
 
 

@@ -14,7 +14,11 @@ import {
   TOGGLE_ALL_ENTRIES,
   TOGGLE_API_ENTRIES
 } from "../cli";
-import { saveIdentity } from "../identity";
+import {
+  saveIdentity,
+  type IdentityKeychain,
+  type IdentityStoreOptions
+} from "../identity";
 import { saveLocalVault } from "../vault-store";
 import {
   plainPrompter,
@@ -45,11 +49,33 @@ const STRIPE = "22222222-bbbb";
 const PASSKEY = "33333333-cccc";
 const LOGIN = "44444444-dddd";
 
+class MemoryKeychain implements IdentityKeychain {
+  readonly secrets = new Map<string, string>();
+
+  async probe(): Promise<void> {}
+  async get(account: string): Promise<string | null> {
+    return this.secrets.get(account) ?? null;
+  }
+  async set(account: string, secret: string): Promise<void> {
+    this.secrets.set(account, secret);
+  }
+  async delete(account: string): Promise<boolean> {
+    return this.secrets.delete(account);
+  }
+}
+
 async function preparedVault() {
   const paths = await tempPaths();
   // Port 1 refuses instantly: the sync probe fails fast, no DNS, no network.
   const identity = fakeIdentity({ apiBase: "http://127.0.0.1:1" });
-  await saveIdentity(paths.identityPath, identity);
+  // In-memory keychain: exercises protected v2 storage without touching the
+  // real OS keychain or paying an Argon2id unlock on every menu action.
+  const identityStorage: IdentityStoreOptions = {
+    keychain: new MemoryKeychain(),
+    storage: "os-keychain",
+    env: {}
+  };
+  await saveIdentity(paths.identityPath, identity, identityStorage);
   const vault = fakeVault([
     Object.assign(
       entry({
@@ -88,7 +114,11 @@ async function preparedVault() {
   await saveLocalVault(paths.vaultPath, identity, { vault, base: null }, 1);
   // The real environment plus the temp config dir: the fake agent binary is
   // spawned with this env, so it still needs PATH.
-  return { paths, env: { ...process.env, VK_CONFIG_DIR: paths.dir } as NodeJS.ProcessEnv };
+  return {
+    paths,
+    env: { ...process.env, VK_CONFIG_DIR: paths.dir } as NodeJS.ProcessEnv,
+    identity: identityStorage
+  };
 }
 
 interface RecordedPrompt<T extends string> {
@@ -282,14 +312,14 @@ describe("interactive session loop", () => {
   });
 
   it("runs the real list command, then shows the menu again", async () => {
-    const { env } = await preparedVault();
+    const { env, identity } = await preparedVault();
     const io = captureIO();
     const prompter = scriptedPrompter({ selects: ["list", "quit"] });
     const streams = captureStreams();
 
     let code: number;
     try {
-      code = await commandMenu(env, { io, prompter });
+      code = await commandMenu(env, { io, prompter, identity });
     } finally {
       streams.restore();
     }
@@ -333,11 +363,11 @@ describe("agent entries in the menu", () => {
 
   /** Runs the whole session with a scripted prompter and captures the request. */
   async function runMandate(script: Script) {
-    const { paths, env } = await preparedVault();
+    const { paths, env, identity } = await preparedVault();
     const agent = await fakeAgent();
     const io = captureIO();
     const prompter = scriptedPrompter(script);
-    const code = await commandMenu({ ...env, ...agent.env }, { io, prompter });
+    const code = await commandMenu({ ...env, ...agent.env }, { io, prompter, identity });
     const raw = existsSync(agent.outFile) ? await readFile(agent.outFile, "utf8") : null;
     const request =
       raw === null
@@ -708,10 +738,10 @@ describe("agent entries in the menu", () => {
     ];
 
     for (const { label, script } of cases) {
-      const { env } = await preparedVault();
+      const { env, identity } = await preparedVault();
       const io = captureIO();
       const prompter = scriptedPrompter(script);
-      const code = await commandMenu(env, { io, prompter });
+      const code = await commandMenu(env, { io, prompter, identity });
 
       expect(code, label).toBe(0);
       expect(io.outText.join(""), label).toContain("Nothing done.");
@@ -726,7 +756,7 @@ describe("agent entries in the menu", () => {
   });
 
   it("surfaces a missing agent binary as an error and returns to the menu", async () => {
-    const { env } = await preparedVault();
+    const { env, identity } = await preparedVault();
     const io = captureIO();
     const prompter = scriptedPrompter({
       selects: [
@@ -742,7 +772,7 @@ describe("agent entries in the menu", () => {
 
     const code = await commandMenu(
       { ...env, VK_AGENT_BIN: "/nonexistent/vaultkeepr-agent-xyz" },
-      { io, prompter }
+      { io, prompter, identity }
     );
 
     expect(code).toBe(0);
@@ -753,7 +783,7 @@ describe("agent entries in the menu", () => {
   });
 
   it("surfaces a failing agent binary's exit code, then returns to the menu", async () => {
-    const { env } = await preparedVault();
+    const { env, identity } = await preparedVault();
     const binDir = await mkdtemp(join(tmpdir(), "vk-menu-fail-"));
     const failingAgent = join(binDir, "vaultkeepr-agent");
     await writeFile(failingAgent, "#!/bin/sh\necho 'agent refused: no phone' >&2\nexit 3\n");
@@ -772,7 +802,10 @@ describe("agent entries in the menu", () => {
       multis: [[OPENROUTER]]
     });
 
-    const code = await commandMenu({ ...env, VK_AGENT_BIN: failingAgent }, { io, prompter });
+    const code = await commandMenu(
+      { ...env, VK_AGENT_BIN: failingAgent },
+      { io, prompter, identity }
+    );
 
     expect(code).toBe(0);
     expect(io.errText.join("")).toContain("vaultkeepr-agent mandate exited with code 3");

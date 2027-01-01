@@ -1,3 +1,4 @@
+/* eslint-env browser, node */
 // Compiled-content fixture probes. Not an installed-extension test.
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
@@ -138,6 +139,20 @@ export async function observeOverlay(page) {
     const kind = dialog ? Object.entries(attrs).find(([, attr]) => dialog.hasAttribute(attr))?.[0] || "unidentified" : "";
     return { kind, visible: !!dialog, count: visible.length, seen: visible.length > 0 || !!window.__vkValidationJournal?.overlaySeen };
   });
+}
+
+// Playwright's "visible" ignores opacity, while a typed overlay enters with a
+// keyframe that starts at opacity 0. Wait until the oracle's own visibility
+// definition (one rendered, non-transparent dialog of the expected kind) is
+// satisfied before judging, instead of racing the entrance animation.
+export async function waitForTypedOverlay(page, kind, timeout = timeoutMs()) {
+  const deadline = Date.now() + timeout;
+  let overlay = await observeOverlay(page);
+  while ((!overlay.visible || overlay.kind !== kind) && Date.now() < deadline) {
+    await page.waitForTimeout(20);
+    overlay = await observeOverlay(page);
+  }
+  return overlay;
 }
 
 export async function mouseClick(page, selector, timeout = timeoutMs()) {

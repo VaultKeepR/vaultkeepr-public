@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { execSync } = require("child_process");
 const esbuild = require("esbuild");
+const { stripRemoteOnnxWasmDefault, verifyDist } = require("./scripts/build-guards.js");
 
 // Refuse les noms qui s'échappent du répertoire de base (traversée, absolu, vide).
 function safeJoin(baseDir, name) {
@@ -101,6 +102,31 @@ function safeJoin(baseDir, name) {
       }
     } catch (_) {}
 
+    let buildConfig = {};
+    try {
+      buildConfig = JSON.parse(fs.readFileSync(path.join(rootDir, "config.json"), "utf8"));
+    } catch (_) {}
+    const legacyContractAddress =
+      process.env.LEGACY_CONTRACT_ADDRESS ||
+      process.env.NEXT_PUBLIC_LEGACY_CONTRACT_ADDRESS ||
+      buildConfig.legacyContractAddress ||
+      "";
+    const pimlicoProxyUrl =
+      process.env.PIMLICO_PROXY_URL ||
+      process.env.NEXT_PUBLIC_PIMLICO_PROXY_URL ||
+      buildConfig.pimlicoProxyUrl ||
+      "";
+    if (legacyContractAddress) {
+      bgDefine["process.env.LEGACY_CONTRACT_ADDRESS"] = JSON.stringify(legacyContractAddress);
+      bgDefine["process.env.NEXT_PUBLIC_LEGACY_CONTRACT_ADDRESS"] = JSON.stringify(legacyContractAddress);
+      bgDefine["process.env.EXPO_PUBLIC_LEGACY_CONTRACT_ADDRESS"] = JSON.stringify(legacyContractAddress);
+    }
+    if (pimlicoProxyUrl) {
+      bgDefine["process.env.PIMLICO_PROXY_URL"] = JSON.stringify(pimlicoProxyUrl);
+      bgDefine["process.env.NEXT_PUBLIC_PIMLICO_PROXY_URL"] = JSON.stringify(pimlicoProxyUrl);
+      bgDefine["process.env.EXPO_PUBLIC_PIMLICO_PROXY_URL"] = JSON.stringify(pimlicoProxyUrl);
+    }
+
 
 
 
@@ -119,6 +145,22 @@ function safeJoin(baseDir, name) {
       }
     };
 
+    const nobleDedupePlugin = {
+      name: "noble-dedupe",
+      setup(b) {
+        b.onResolve({ filter: /^@noble\/(curves|ciphers|hashes)\// }, (args) => {
+          if (!args.importer.includes(`${path.sep}packages${path.sep}legacy${path.sep}`)) return;
+          try {
+            return {
+              path: require.resolve(args.path, { paths: [path.resolve(rootDir, "../../packages/core")] })
+            };
+          } catch {
+            return;
+          }
+        });
+      }
+    };
+
     await esbuild.build({
       entryPoints: [bgEntry],
       bundle: !useMinimalBg,
@@ -128,7 +170,7 @@ function safeJoin(baseDir, name) {
       outfile: path.join(distDir, "background.js"),
       alias: Object.keys(alias).length ? alias : undefined,
       define: Object.keys(bgDefine).length ? bgDefine : undefined,
-      plugins: process.env.VK_DEMO_BUILD === "1" ? undefined : [demoStubPlugin]
+      plugins: process.env.VK_DEMO_BUILD === "1" ? [nobleDedupePlugin] : [demoStubPlugin, nobleDedupePlugin]
     });
   }
 
@@ -309,16 +351,19 @@ function safeJoin(baseDir, name) {
 
   const offscreenEntry = path.join(rootDir, "offscreen.ts");
   if (fs.existsSync(offscreenEntry)) {
+    const offscreenOut = path.join(distDir, "offscreen.js");
     esbuild.buildSync({
       entryPoints: [offscreenEntry],
       bundle: true,
       format: "iife",
       platform: "browser",
       target: "es2022",
-      outfile: path.join(distDir, "offscreen.js"),
+      outfile: offscreenOut,
       external: ["url", "path", "fs", "perf_hooks", "crypto", "os"]
     });
-    console.log("Built offscreen.js (Readability + SLM engine)");
+    const offscreenCode = fs.readFileSync(offscreenOut, "utf8");
+    fs.writeFileSync(offscreenOut, stripRemoteOnnxWasmDefault(offscreenCode));
+    console.log("Built offscreen.js (Readability + SLM engine; remote ONNX wasm default stripped)");
   }
 
 
@@ -334,23 +379,37 @@ function safeJoin(baseDir, name) {
 
 
 
+  let pnpmOrtDist = "";
+  try {
+    const transformersReal = fs.realpathSync(
+      path.join(rootDir, "node_modules", "@huggingface", "transformers")
+    );
+    pnpmOrtDist = path.join(
+      path.dirname(transformersReal),
+      "..",
+      "onnxruntime-web",
+      "dist"
+    );
+  } catch {}
   const ortCandidates = [
+    pnpmOrtDist,
 
-  path.join(rootDir, "node_modules", "onnxruntime-web", "dist"),
+    path.join(rootDir, "node_modules", "onnxruntime-web", "dist"),
 
-  path.join(rootDir, "..", "..", "node_modules", "onnxruntime-web", "dist"),
+    path.join(rootDir, "..", "..", "node_modules", "onnxruntime-web", "dist"),
 
-  path.join(
-    rootDir,
-    "..",
-    "..",
-    "node_modules",
-    "@huggingface",
-    "transformers",
-    "node_modules",
-    "onnxruntime-web",
-    "dist"
-  )].
+    path.join(
+      rootDir,
+      "..",
+      "..",
+      "node_modules",
+      "@huggingface",
+      "transformers",
+      "node_modules",
+      "onnxruntime-web",
+      "dist"
+    )].
+  filter(Boolean).
   find((p) => {
     try {
       return fs.existsSync(safeJoin(p, "ort-wasm-simd-threaded.wasm"));
@@ -376,7 +435,7 @@ function safeJoin(baseDir, name) {
   console.log("Copied ONNX Runtime Web wasm → dist/ort/");
 
 
-  let configJson = { vaultAppUrl: "https://app.vaultkeepr.xyz" };
+  let configJson = { vaultAppUrl: "https://app.vaultkeepr.xyz", siteUrl: "https://vaultkeepr.xyz" };
   try {
     configJson = {
       ...configJson,
@@ -390,9 +449,12 @@ function safeJoin(baseDir, name) {
   const vaultUrl = String(
     configJson.vaultAppUrl || "https://app.vaultkeepr.xyz"
   ).replace(/\/$/, "");
+  const siteUrl = String(
+    configJson.siteUrl || "https://vaultkeepr.xyz"
+  ).replace(/\/$/, "");
   fs.writeFileSync(
     path.join(distDir, "config.js"),
-    `/** Généré par build.js depuis config.json */\nwindow.VAULT_APP_URL = ${JSON.stringify(vaultUrl)};\n`
+    `/** Généré par build.js depuis config.json */\nwindow.VAULT_APP_URL = ${JSON.stringify(vaultUrl)};\nwindow.VAULT_SITE_URL = ${JSON.stringify(siteUrl)};\n`
   );
 
   const iconsDir = path.join(rootDir, "icons");
@@ -461,6 +523,9 @@ function safeJoin(baseDir, name) {
   } catch (e) {
     console.warn("License notice generation failed:", e?.message || e);
   }
+
+  verifyDist(distDir, manifest);
+  console.log("Verified dist: no remote code URL; declared permissions used");
 
   console.log(`Extension built to ${distDirName}/ (popup React)`);
   console.log(

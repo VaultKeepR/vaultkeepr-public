@@ -47,11 +47,24 @@ export {
 export {
   accountForIdentity,
   identityFromPairPayload,
+  IDENTITY_KEYCHAIN_SERVICE,
+  IDENTITY_PASSPHRASE_ENV,
+  IDENTITY_STORAGE_ENV,
+  IdentityStorageError,
   loadIdentity,
+  MIN_IDENTITY_PASSPHRASE_LENGTH,
+  osIdentityKeychain,
   parseIdentity,
   payloadKeyMaterial,
+  prepareIdentityStorage,
   saveIdentity,
+  type IdentityKeychain,
+  type IdentityStorageErrorCode,
+  type IdentityStorageKind,
+  type IdentityStoragePreference,
+  type IdentityStoreOptions,
   type PairedIdentity,
+  type PassphrasePurpose,
   type VaultAccount
 } from "./identity";
 export {

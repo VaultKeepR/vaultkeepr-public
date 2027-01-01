@@ -135,6 +135,7 @@ describe("encryptAndUploadCloudFile", () => {
     expect(file.category).toBe("document");
     expect(file.nonce).toMatch(/^[0-9a-f]{48}$/);
     expect(file.contentHash).toBe(await sha256Hex(data));
+    expect(file.wrappedKey).toMatch(/^[0-9a-f]{144}$/);
     expect(Number.isNaN(Date.parse(file.addedAt))).toBe(false);
     expect(file.id.startsWith("doc-")).toBe(true);
 

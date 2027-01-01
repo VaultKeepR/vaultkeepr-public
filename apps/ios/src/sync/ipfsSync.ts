@@ -59,14 +59,11 @@ async function getSyncModule(): Promise<typeof import("@vaultkeepr/sync") | null
   }
   return _syncModule;
 }
-import {deriveV3Key} from "./kdfRoute";
 import {
   encryptVault,
   decryptWithCandidates,
   DecryptCandidatesError,
   type DecryptCandidate,
-  deriveKeyFromPasswordArgon2,
-  deriveKeyFromPasswordAndSignatureArgon2,
   generateSaltArgon2,
   parseVault,
   serializeVault,
@@ -128,14 +125,24 @@ signatureHex: string,
 salt: Uint8Array)
 => Promise<Uint8Array>;
 
+function requireDeriveKeyFn(fn: DeriveKeyFn | undefined): DeriveKeyFn {
+  if (typeof fn !== "function") {
+    throw new Error(
+      "Argon2id derivation requires an explicit deriveKeyFn (WebView or native implementation); no pure-JS fallback is performed."
+    );
+  }
+  return fn;
+}
+
 
 export async function loadFromIpfs(
 cid: string,
 password: string,
 signature: string,
-_unused?: unknown,
-deriveKeyFn?: DeriveKeyFn)
+_unused: unknown,
+deriveKeyFn: DeriveKeyFn)
 : Promise<Vault> {
+  deriveKeyFn = requireDeriveKeyFn(deriveKeyFn);
   LOG("Fetch IPFS…");
   await applyPersonalReadGateways();
   let raw: string;
@@ -203,9 +210,8 @@ deriveKeyFn?: DeriveKeyFn)
   // Passwordless identities: the extension writes Argon2(secretKey, salt) (background-src/vault-sync.js),
   // so a secret-key payload is only readable with the stored secret key. Try it first when present.
   const storedSecretKey = await readSecretKeyStrict();
-  // Argon2 runs in the WebView when one is given: the JS derivation takes seconds on the phone's JS
-  // engine and blocks the UI thread. It is only the fallback when no WebView derivation is available.
-  const webviewDerive = deriveKeyFn && deriveKeyFn !== (deriveKeyFromPasswordAndSignatureArgon2 as unknown as DeriveKeyFn) ? deriveKeyFn : null;
+  // Argon2 always runs through the derivation the caller gives us (WebView or native bridge):
+  // the pure-JS derivation blocks the phone's UI thread for seconds, so there is no fallback here.
 
   const candidates: DecryptCandidate[] = [];
   if (storedSecretKey) {
@@ -213,27 +219,17 @@ deriveKeyFn?: DeriveKeyFn)
       label: "V4-secretKey",
       deriveKey: () => {
         LOG("Tentative V4-secretKey...");
-        return webviewDerive ? webviewDerive(storedSecretKey, "", salt) : deriveKeyFromPasswordArgon2(storedSecretKey, salt);
+        return deriveKeyFn(storedSecretKey, "", salt);
       }
     });
   }
-  if (webviewDerive) {
-    candidates.push({
-      label: "V4-webview",
-      deriveKey: () => {
-        LOG("Tentative V4-webview...");
-        return webviewDerive(password, "", salt);
-      }
-    });
-  } else {
-    candidates.push({
-      label: "V4-core",
-      deriveKey: () => {
-        LOG("Tentative V4-core...");
-        return deriveKeyFromPasswordArgon2(password, salt);
-      }
-    });
-  }
+  candidates.push({
+    label: "V4-webview",
+    deriveKey: () => {
+      LOG("Tentative V4-webview...");
+      return deriveKeyFn(password, "", salt);
+    }
+  });
 
   if (signature) {
     const cleanSig = signature.replace(/^0x/i, "").toLowerCase();
@@ -243,7 +239,7 @@ deriveKeyFn?: DeriveKeyFn)
         label: "V3 fallback",
         deriveKey: () => {
           LOG("V3 fallback: sig normalisée...");
-          return deriveV3Key(webviewDerive, deriveKeyFromPasswordAndSignatureArgon2, password, normalizedSig, salt);
+          return deriveKeyFn(password, normalizedSig, salt);
         }
       });
     }
@@ -289,9 +285,10 @@ export function mergeVaults(local: Vault, remote: Vault, base?: Vault | null): V
 export async function encryptVaultPayload(
 vault: Vault,
 password: string,
-_signature?: string,
-_deriveKeyFn?: DeriveKeyFn)
+_signature: string | undefined,
+deriveKeyFn: DeriveKeyFn)
 : Promise<string> {
+  deriveKeyFn = requireDeriveKeyFn(deriveKeyFn);
   logger.debug("[encryptVaultPayload] Starting V4 (password-only)...");
   const salt = generateSaltArgon2();
 
@@ -300,16 +297,10 @@ _deriveKeyFn?: DeriveKeyFn)
   // Passwordless identities must write what the extension reads: Argon2(secretKey, salt).
   // Password-only identities keep the existing derivation (unchanged).
   const encryptSecretKey = await readSecretKeyStrict();
-  let key: Uint8Array;
-  // Same rule as the read path: Argon2 in the WebView when one is given, the JS derivation only as fallback.
-  const webviewDerive = _deriveKeyFn && _deriveKeyFn !== (deriveKeyFromPasswordAndSignatureArgon2 as unknown as DeriveKeyFn) ? _deriveKeyFn : null;
-  if (encryptSecretKey) {
-    key = webviewDerive ? await webviewDerive(encryptSecretKey, "", salt) : await deriveKeyFromPasswordArgon2(encryptSecretKey, salt);
-  } else if (webviewDerive) {
-    key = await webviewDerive(password, "", salt);
-  } else {
-    key = await deriveKeyFromPasswordArgon2(password, salt);
-  }
+  // Same rule as the read path: one derivation function, the one the caller supplied.
+  const key = encryptSecretKey ?
+  await deriveKeyFn(encryptSecretKey, "", salt) :
+  await deriveKeyFn(password, "", salt);
   logger.debug("[encryptVaultPayload] key derived! serializing...");
 
 
@@ -522,7 +513,7 @@ password: string,
 signature: string,
 address: string,
 signMessage: (msg: string) => Promise<string>,
-deriveKeyFn?: DeriveKeyFn)
+deriveKeyFn: DeriveKeyFn)
 : Promise<{cid: string;provider: "ipfs";}> {
   // Personal mode: add to the user's node + publish the IPNS name. No managed upload, no
   // account-key guard (self-hosting needs no account), fails loud — never falls back.

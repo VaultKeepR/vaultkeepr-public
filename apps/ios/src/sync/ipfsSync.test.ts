@@ -41,7 +41,16 @@ vi.mock("@vaultkeepr/ipfs", () => ({
 
 import { fetchFromStorage } from "@vaultkeepr/ipfs";
 
+// The tests supply the derivation explicitly: core refuses to derive without a provider.
+const jsDerive = async (pw: string, _sig: string, salt: Uint8Array) =>
+deriveKeyFromPasswordArgon2(pw, salt);
+
 describe("IPFS vault sync encryption", () => {
+  it("refuses sync derivation without an explicit deriveKeyFn", async () => {
+    await expect((encryptVaultPayload as any)(createEmptyVault(), "pw")).rejects.toThrow(/explicit deriveKeyFn/);
+    await expect((loadFromIpfs as any)("cid", "pw", "")).rejects.toThrow(/explicit deriveKeyFn/);
+  });
+
   describe("encryptVaultPayload roundtrip (without IPFS)", () => {
     it("produces a valid PasswordPayload JSON", async () => {
       const vault: Vault = {
@@ -55,7 +64,7 @@ describe("IPFS vault sync encryption", () => {
 
       };
 
-      const payloadStr = await encryptVaultPayload(vault, "masterPassword123");
+      const payloadStr = await encryptVaultPayload(vault, "masterPassword123", undefined, jsDerive);
       const payload: PasswordPayload = JSON.parse(payloadStr);
 
       expect(payload.ciphertext).toBeDefined();
@@ -79,7 +88,7 @@ describe("IPFS vault sync encryption", () => {
       };
 
       const password = "masterP@ssword!";
-      const payloadStr = await encryptVaultPayload(vault, password);
+      const payloadStr = await encryptVaultPayload(vault, password, undefined, jsDerive);
       const payload: PasswordPayload = JSON.parse(payloadStr);
 
 
@@ -108,7 +117,7 @@ describe("IPFS vault sync encryption", () => {
         entries: []
       };
 
-      const payloadStr = await encryptVaultPayload(vault, "correct-password");
+      const payloadStr = await encryptVaultPayload(vault, "correct-password", undefined, jsDerive);
       const payload: PasswordPayload = JSON.parse(payloadStr);
 
       const wrongSalt = generateSaltArgon2();
@@ -141,13 +150,13 @@ describe("IPFS vault sync encryption", () => {
       };
 
       const password = "loadFromIpfs-test!";
-      const payloadStr = await encryptVaultPayload(vault, password);
+      const payloadStr = await encryptVaultPayload(vault, password, undefined, jsDerive);
       const payload: PasswordPayload = JSON.parse(payloadStr);
 
 
       vi.mocked(fetchFromStorage).mockResolvedValueOnce(payloadStr);
 
-      const loaded = await loadFromIpfs("test-cid", password, "");
+      const loaded = await loadFromIpfs("test-cid", password, "", undefined, jsDerive);
 
       expect(loaded.entries.length).toBe(1);
       expect(loaded.entries[0].password).toBe("gitP@ss2024");
@@ -160,11 +169,11 @@ describe("IPFS vault sync encryption", () => {
         entries: []
       };
 
-      const payloadStr = await encryptVaultPayload(vault, "correct-password");
+      const payloadStr = await encryptVaultPayload(vault, "correct-password", undefined, jsDerive);
       vi.mocked(fetchFromStorage).mockResolvedValueOnce(payloadStr);
 
       await expect(
-        loadFromIpfs("test-cid", "wrong-password", "")
+        loadFromIpfs("test-cid", "wrong-password", "", undefined, jsDerive)
       ).rejects.toThrow(/[Mm]ot de passe incorrect/);
     }, 120000);
 
@@ -172,7 +181,7 @@ describe("IPFS vault sync encryption", () => {
       vi.mocked(fetchFromStorage).mockResolvedValueOnce('{"invalid": "format"}');
 
       await expect(
-        loadFromIpfs("test-cid", "password", "")
+        loadFromIpfs("test-cid", "password", "", undefined, jsDerive)
       ).rejects.toThrow();
     }, 120000);
   });
@@ -192,7 +201,7 @@ describe("IPFS vault sync encryption", () => {
 
       };
 
-      const payloadStr = await encryptVaultPayload(vault, "master");
+      const payloadStr = await encryptVaultPayload(vault, "master", undefined, jsDerive);
 
 
       expect(payloadStr).not.toContain(sensitivePassword);
@@ -219,7 +228,7 @@ describe("IPFS vault sync encryption", () => {
 
       };
 
-      const payloadStr = await encryptVaultPayload(vault, "master");
+      const payloadStr = await encryptVaultPayload(vault, "master", undefined, jsDerive);
       expect(payloadStr).not.toContain("private@email.com");
     }, 120000);
   });
@@ -234,7 +243,7 @@ describe("IPFS vault sync encryption", () => {
     it("sets updatedAt close to Date.now() at the time of the call", async () => {
       const vault: Vault = createEmptyVault();
       const before = Date.now();
-      const payloadStr = await encryptVaultPayload(vault, "any-password");
+      const payloadStr = await encryptVaultPayload(vault, "any-password", undefined, jsDerive);
       const after = Date.now();
       const payload: PasswordPayload = JSON.parse(payloadStr);
 
@@ -247,10 +256,10 @@ describe("IPFS vault sync encryption", () => {
 
     it("uses a per-call fresh timestamp (no caching between calls)", async () => {
       const vault: Vault = createEmptyVault();
-      const p1 = JSON.parse(await encryptVaultPayload(vault, "pwd1"));
+      const p1 = JSON.parse(await encryptVaultPayload(vault, "pwd1", undefined, jsDerive));
 
       await new Promise((r) => setTimeout(r, 10));
-      const p2 = JSON.parse(await encryptVaultPayload(vault, "pwd2"));
+      const p2 = JSON.parse(await encryptVaultPayload(vault, "pwd2", undefined, jsDerive));
 
 
       expect(p2.updatedAt).toBeGreaterThanOrEqual(p1.updatedAt!);
@@ -258,7 +267,7 @@ describe("IPFS vault sync encryption", () => {
 
     it("updatedAt is consistent with version=4 (mobile uses V4)", async () => {
       const vault: Vault = createEmptyVault();
-      const payloadStr = await encryptVaultPayload(vault, "pwd");
+      const payloadStr = await encryptVaultPayload(vault, "pwd", undefined, jsDerive);
       const payload: PasswordPayload = JSON.parse(payloadStr);
       expect(payload.version).toBe(4);
       expect(payload.updatedAt).toBeGreaterThan(0);

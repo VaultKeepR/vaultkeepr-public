@@ -32,7 +32,9 @@
       },
       "env": {
         "NODE_ENV": "production",
-        "EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS": "0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E"
+        "EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS": "0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E",
+        "EXPO_PUBLIC_LEGACY_CONTRACT_ADDRESS": "0xaa39bc6e586bcb91b273e41f8d830b2e826d5d04",
+        "EXPO_PUBLIC_PIMLICO_PROXY_URL": "https://vault.vaultkeepr.xyz/api/relay/bundler"
       }
     },
     "production": {
@@ -41,7 +43,9 @@
         "resourceClass": "m-medium"
       },
       "env": {
-        "EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS": "0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E"
+        "EXPO_PUBLIC_FRAGMENT_CONTRACT_ADDRESS": "0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E",
+        "EXPO_PUBLIC_LEGACY_CONTRACT_ADDRESS": "0xaa39bc6e586bcb91b273e41f8d830b2e826d5d04",
+        "EXPO_PUBLIC_PIMLICO_PROXY_URL": "https://vault.vaultkeepr.xyz/api/relay/bundler"
       }
     }
   },

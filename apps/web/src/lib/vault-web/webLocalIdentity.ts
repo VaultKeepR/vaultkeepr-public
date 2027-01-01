@@ -1,6 +1,7 @@
 import { getHiddenWalletFromPassword, getHiddenWalletFromSecretKey, isAccountKeyText } from "@vaultkeepr/core";
 import { getAddress, type Address, type LocalAccount } from "viem";
 import { computeSmartAccountAddress } from "../../../../../packages/smart-account/src/kernel";
+import "./argon2Setup";
 
 const SECRET_KEY_LENGTH_BYTES = 32;
 const SECRET_KEY_HEX_RE = /^[0-9a-f]{64}$/;

@@ -1134,7 +1134,7 @@ export const fr: Translations = {
     restorePurchases: "Restaurer mes achats",
     licenseTitle: "Licence web (e-mail)",
     licenseDesc:
-      "Achat sur le site ? Saisissez votre clé VK-… Utilisez le même wallet que sur le web et dans l’extension.",
+      "Achat sur le site ? Saisissez votre clé VK-… Utilisez le même compte que sur le web et dans l’extension.",
     licensePlaceholder: "VK-XXXX-XXXX-XXXX-XXXX",
     activateLicense: "Activer la clé",
     planPremiumName: "Premium",
@@ -1360,7 +1360,7 @@ export const fr: Translations = {
     noRestore: "Aucun achat à restaurer.",
     purchaseError: "Erreur d'achat",
     needWalletForLicense:
-      "Connectez d’abord le wallet (même adresse que sur le web / l’extension).",
+      "Connectez d’abord votre compte (même adresse que sur le web / l’extension).",
     licenseApiUnavailable:
       "URL du serveur premium non configurée dans le build de l’app.",
     licenseEmpty: "Saisissez la clé de licence.",
@@ -1523,16 +1523,16 @@ export const fr: Translations = {
     back: "Retour",
     loading: "Chargement",
     premiumDescription:
-      "Un abonnement Premium actif sur iOS, l'extension ou la webapp est valable sur tous les appareils (même compte wallet ou email).",
+      "Un abonnement Premium actif sur iOS, l'extension ou la webapp est valable sur tous les appareils (même compte : adresse ou e-mail).",
     premiumFeaturesTitle: "Inclus avec Premium :",
     activateKeyHint: "Activer une clé reçue par email ou après achat.",
     buyLicense: "Acheter une licence",
     keyActivated: "Clé activée. Rechargez la page coffre pour voir le Premium.",
     connectWalletPremium:
-      "Connectez votre wallet pour voir le statut Premium ou activer une clé.",
+      "Connectez votre compte pour voir le statut Premium ou activer une clé.",
     syncCidDescription:
       "Vider le cache du CID pour forcer une récupération fraîche depuis l'API.",
-    connectWallet: "Connectez votre wallet.",
+    connectWallet: "Connectez votre compte.",
     aboutDescription:
       "Vault Keeper stocke vos mots de passe de manière décentralisée. Aucune donnée n'est envoyée à nos serveurs. Votre vault chiffré est stocké sur IPFS.",
     langEn: "English",
@@ -1633,6 +1633,7 @@ export const fr: Translations = {
       "{count} entrée(s) importée(s). Ouvrez l'app et enregistrez pour les ajouter au coffre.",
     importAdded: "ajoutée(s)",
     importSkipped: "doublon(s) ignoré(s)",
+    importAttachmentsSkipped: "{count} pièce(s) jointe(s) non importée(s) : VaultKeepR ne peut pas stocker de fichiers joints aux entrées.",
     importEnriched: "enrichie(s) (2FA ajouté)",
     savedIpfs: "Enregistré sur IPFS (sync cross-device)",
     savedLocally: "Enregistré localement",
@@ -1703,9 +1704,9 @@ export const fr: Translations = {
     hintAutofillFields: "Détection des champs",
     hintAutofillTotp: "2FA / TOTP",
     tooltipExtTabIpfs:
-      "Chargez un coffre déjà sauvegardé sur IPFS : connectez le même wallet, saisissez le mot de passe maître, puis déverrouillez.",
+      "Chargez un coffre déjà sauvegardé sur IPFS : connectez le même compte, saisissez le mot de passe maître, puis déverrouillez.",
     tooltipExtTabLocalVault:
-      "Créez d’abord un coffre stocké uniquement dans ce navigateur. Connectez un wallet dans Paramètres plus tard pour synchroniser des sauvegardes chiffrées sur IPFS.",
+      "Créez d’abord un coffre stocké uniquement dans ce navigateur. Connectez un compte dans Paramètres plus tard pour synchroniser des sauvegardes chiffrées sur IPFS.",
     extLockedAutofillHint:
       "Astuce : après déverrouillage, utilisez l’extension sur les pages de connexion pour l’autofill : ou copiez depuis une entrée si le site est particulier.",
   },
@@ -2846,11 +2847,33 @@ export const fr: Translations = {
       "Le bénéficiaire doit d'abord envoyer /start à @VaultKeepRBot sur Telegram",
     errorSmartAccountNotReady: "Votre Smart Account n'est pas encore prêt.",
     errorActivation: "Une erreur est survenue lors de l'activation.",
-    armFromWeb:
-      "Votre héritage doit pour l'instant être armé depuis app.vaultkeepr.xyz : seule l'application web prépare l'enveloppe chiffrée que vos héritiers ouvriront et la stocke hors de la blockchain. Votre liste de bénéficiaires ici est conservée.",
     errorRevocation: "Une erreur est survenue lors de la révocation.",
     heartbeatCooldown:
       "Un heartbeat a été envoyé récemment. Le cooldown est actif.",
+    claimsTitle: "Liens de réclamation",
+    claimsHint:
+      "Un lien privé par héritier, conservé sur cet appareil. Transmettez chaque lien à son héritier par un canal sûr : il donne accès au coffre.",
+    claimLinkShare: "Partager le lien de réclamation",
+    claimLinkCopy: "Copier le lien de réclamation",
+    claimLinkCopied: "Lien de réclamation copié.",
+    activateSuccess: "Héritage numérique armé.",
+    rearmConfirm:
+      "Un héritage est déjà actif. Réarmer va d'abord révoquer l'héritage actuel, puis créer une nouvelle enveloppe chiffrée et de nouveaux liens de réclamation. Les liens de réclamation existants cesseront de fonctionner. Continuer ?",
+    errorVaultLocked: "Votre coffre est verrouillé. Déverrouillez-le et réessayez.",
+    errorNoSecretKey:
+      "Ce coffre n'a pas de clé de compte : sa copie synchronisée ne pourrait pas être ouverte par un héritier. Restaurez ou créez le coffre avec sa clé de compte, puis activez l'héritage.",
+    errorNoIdentity:
+      "L'identité on-chain n'est pas encore disponible. Déverrouillez d'abord ce coffre sur cet appareil ; elle en est dérivée.",
+    errorNoVaultCid:
+      "Ce coffre n'a pas encore de copie enregistrée. Déverrouillez-le, laissez la première synchronisation se terminer, puis activez l'héritage.",
+    errorEnvelopeUpload:
+      "L'enveloppe chiffrée n'a pas pu être publiée, donc rien n'a été armé. Vérifiez votre connexion et réessayez.",
+    errorClaimsNotSaved:
+      "Les liens privés de réclamation n'ont pas pu être enregistrés sur cet appareil, donc rien n'a été armé. Réessayez.",
+    errorRearmRevoked:
+      "La révocation de l'ancien héritage a été envoyée, mais le réarmement a échoué. Le statut se met à jour dès que le réseau la confirme ; corrigez le problème puis activez à nouveau l'héritage.",
+    errorPremiumRequired: "L'héritage numérique nécessite Premium.",
+    errorHeartbeat: "Échec du heartbeat. Vérifiez la configuration du contrat et réessayez.",
   },
   contentScript: {
     card: {

@@ -690,3 +690,52 @@ describe("Performance", () => {
     expect(vault.entries.filter((e) => e.id.startsWith("b-"))).toHaveLength(10);
   });
 });
+
+describe("cloud file per-file key metadata", () => {
+  it("preserves wrappedKey across CRDT conversion and binary sync roundtrip", () => {
+    const base = fromLegacyVault({
+      version: 1,
+      createdAt: new Date().toISOString(),
+      entries: [],
+      folders: [],
+      cloudFiles: [{
+        id: "cloud-1",
+        category: "document",
+        fileName: "notes.txt",
+        fragments: ["cid-1", "cid-2"],
+        nonce: "aabb",
+        wrappedKey: "deadbeef",
+        originalSize: 12,
+        mimeType: "text/plain",
+        fragmentCount: 2,
+        contentHash: "hash",
+        addedAt: new Date().toISOString()
+      }]
+    }, "device-a");
+    expect(toVault(base).cloudFiles?.[0]?.wrappedKey).toBe("deadbeef");
+    const restored = importBinary(exportBinary(base));
+    expect(toVault(restored).cloudFiles?.[0]?.wrappedKey).toBe("deadbeef");
+  });
+
+  it("omits wrappedKey for legacy cloud files", () => {
+    const legacy = fromLegacyVault({
+      version: 1,
+      createdAt: new Date().toISOString(),
+      entries: [],
+      folders: [],
+      cloudFiles: [{
+        id: "legacy-1",
+        category: "document",
+        fileName: "old.txt",
+        fragments: ["cid-1"],
+        nonce: "aabb",
+        originalSize: 3,
+        mimeType: "text/plain",
+        fragmentCount: 1,
+        contentHash: "hash",
+        addedAt: new Date().toISOString()
+      }]
+    }, "device-a");
+    expect(toVault(legacy).cloudFiles?.[0]?.wrappedKey).toBeUndefined();
+  });
+});

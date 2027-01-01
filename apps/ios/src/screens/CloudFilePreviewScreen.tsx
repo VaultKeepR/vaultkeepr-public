@@ -175,7 +175,7 @@ export default function CloudFilePreviewScreen() {
         setProgressMsg(t("cloud.decrypting") || "Decrypting...");
 
 
-        const decrypted = await decryptCloudFile(fragments, file.nonce, masterKeyBytes);
+        const decrypted = await decryptCloudFile(fragments, file.nonce, masterKeyBytes, file.wrappedKey);
 
 
         const b64 = Buffer.from(decrypted).toString("base64");

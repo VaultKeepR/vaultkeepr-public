@@ -11,9 +11,10 @@
     "lint": "eslint src/**/*.ts"
   },
   "dependencies": {
+    "@noble/ciphers": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
     "@vaultkeepr/core": "workspace:*",
-    "@vaultkeepr/ipfs": "workspace:*",
-    "@noble/hashes": "^2.4.0"
+    "@vaultkeepr/ipfs": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.6.3",

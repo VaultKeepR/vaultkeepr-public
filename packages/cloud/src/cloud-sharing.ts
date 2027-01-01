@@ -3,6 +3,7 @@ import {
   decryptSecureShare,
   generateSharePin } from
 "@vaultkeepr/core";
+import { resolveCloudFileKeyHex } from "./cloud-crypto";
 import type { CloudFile } from "./cloud-types";
 
 
@@ -29,6 +30,10 @@ export interface CloudSharePayload {
 
 
 
+  /**
+   * Per-file content key (hex). Read it with decryptCloudFileWithKey; it is not
+   * the vault master key hash.
+   */
   encryptionKeyHex: string;
 
 
@@ -62,12 +67,20 @@ export interface CloudShareOptions {
 
 
 
+/**
+ * Builds a cloud share. `masterKeyHex` is used only to unwrap the file's own
+ * key (`file.wrappedKey`); the master key hash is never written into the
+ * payload. The recipient receives the per-file key in `encryptionKeyHex`, so a
+ * share can decrypt that one file only. Files uploaded before per-file keys
+ * throw CloudFileKeyMigrationRequiredError instead of leaking the master key.
+ */
 export function createCloudSharePayload(
 file: CloudFile,
 isPublic: boolean,
 masterKeyHex: string,
 ownerWallet?: string)
 {
+  const fileKeyHex = resolveCloudFileKeyHex(file, masterKeyHex);
   const pin = isPublic ? "" : generateSharePin();
 
   const payload: CloudSharePayload = {
@@ -79,7 +92,7 @@ ownerWallet?: string)
     contentHash: file.contentHash || "",
     fragments: file.fragments,
     nonce: file.nonce,
-    encryptionKeyHex: masterKeyHex,
+    encryptionKeyHex: fileKeyHex,
     ownerWallet: ownerWallet || "",
     createdAt: Date.now()
   };
@@ -105,6 +118,7 @@ masterKeyHex: string,
 customPin?: string,
 ownerWallet?: string)
 {
+  const fileKeyHex = resolveCloudFileKeyHex(file, masterKeyHex);
   const pin = options.isPublic ? "" : customPin || generateSharePin();
 
   const payload: CloudSharePayload = {
@@ -116,7 +130,7 @@ ownerWallet?: string)
     contentHash: file.contentHash,
     fragments: file.fragments,
     nonce: file.nonce,
-    encryptionKeyHex: masterKeyHex,
+    encryptionKeyHex: fileKeyHex,
     ownerWallet: ownerWallet && ownerWallet.trim() !== "" ? ownerWallet.trim().toLowerCase() : undefined,
     message: options.message,
     senderLabel: options.senderLabel,

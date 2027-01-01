@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripeServer } from "@/lib/stripeServer";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rateLimit";
+import { resolveEmailLocale } from "@/lib/emails/theme";
 
 
 const PRICE_IDS: Record<string, {year: string;month: string;}> = {
@@ -34,6 +35,7 @@ export async function POST(request: NextRequest) {
     cancelUrl?: string;
     billing?: "year" | "month";
     plan?: "premium" | "pro" | "ultimate";
+    locale?: string;
   };
   try {
     body = await request.json();
@@ -46,6 +48,7 @@ export async function POST(request: NextRequest) {
   }
   const plan = body.plan || "premium";
   const billing = body.billing === "month" ? "month" : "year";
+  const locale = resolveEmailLocale(body.locale, request.headers.get("accept-language"), "en");
   const planPrices = PRICE_IDS[plan];
   if (!planPrices) {
     return NextResponse.json({ error: "Plan inconnu" }, { status: 400 });
@@ -78,7 +81,7 @@ export async function POST(request: NextRequest) {
       customer_email: email,
       success_url: successUrl,
       cancel_url: cancelUrl,
-      metadata: { email, billing, plan }
+      metadata: { email, billing, plan, locale }
     });
     return NextResponse.json({ url: session.url });
   } catch (e) {

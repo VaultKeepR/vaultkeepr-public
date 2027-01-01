@@ -25,6 +25,7 @@ import { evaluatePairPrfCoverageFromStorage } from "../lib/pairPrfCoverage";
 import { AliasPanel } from "./AliasPanel";
 import { FragmentedSetupPanel } from "./FragmentedSetupPanel";
 import { sendMessage } from "../lib/chromeMessaging";
+import { getSiteOrigin } from "../lib/publicSite";
 import { createJoinCode } from "../lib/keyJoinFlow";
 import { setPanicMode as setPanicModeSetting } from "../lib/panicMode";
 import { clearGeneratedHistory } from "../lib/generatedPasswordHistory";
@@ -98,6 +99,7 @@ export function SettingsView() {
   const [syncFrequency, setSyncFrequency] = useState("5");
 
   const [tosAnalysisOn, setTosAnalysisOn] = useState(false);
+  const [exactHostMatchOn, setExactHostMatchOn] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [deleteAllOpen, setDeleteAllOpen] = useState(false);
   const [showPairQr, setShowPairQr] = useState(false);
@@ -159,6 +161,14 @@ export function SettingsView() {
     }
   }, []);
 
+  useEffect(() => {
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      chrome.storage.local.get("vk_exact_host_match", (r) => {
+        setExactHostMatchOn(r?.vk_exact_host_match === true);
+      });
+    }
+  }, []);
+
   const [tosModelProgress, setTosModelProgress] = useState<{
     stage?: string;
     received?: number;
@@ -210,6 +220,13 @@ export function SettingsView() {
     }
     if (v && typeof chrome !== "undefined" && chrome.runtime?.sendMessage) {
       chrome.runtime.sendMessage({ type: "ENSURE_TOS_MODEL" }).catch(() => {});
+    }
+  };
+
+  const handleExactHostMatchToggle = (v: boolean) => {
+    setExactHostMatchOn(v);
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      chrome.storage.local.set({ vk_exact_host_match: v });
     }
   };
 
@@ -1161,7 +1178,7 @@ export function SettingsView() {
                   </a>
                 </div>
                 <div style={{ textAlign: "center" }}>
-                  <a href="https://app.vaultkeepr.xyz/settings" target="_blank" rel="noopener noreferrer"
+                  <a href={`${getSiteOrigin()}/vault`} target="_blank" rel="noopener noreferrer"
               style={{ fontSize: 11, color: "var(--vk-text-muted)", display: "inline-flex", alignItems: "center", gap: 4, textDecoration: "none" }}>
                     <ExternalLink size={10} /> {t("settingsPage.migrateButton")}
                   </a>
@@ -1256,9 +1273,16 @@ export function SettingsView() {
               iconBg="rgba(52,211,153,0.12)"
               label={t("settings.persistSession")}
               description={t("settings.persistSessionDesc")}
-              action={<Toggle on={persistSession} onChange={handlePersistSessionToggle} />}
+              action={<Toggle on={persistSession} onChange={handlePersistSessionToggle} />} />
+
+              <SettingsRow
+              icon={<Globe size={18} stroke="var(--vk-text-muted)" />}
+              iconBg="rgba(168,85,247,0.12)"
+              label={t("settings.exactHostMatch")}
+              description={t("settings.exactHostMatchDesc")}
+              action={<Toggle on={exactHostMatchOn} onChange={handleExactHostMatchToggle} />}
               last />
-            
+
             </SettingsCard>
           </>
         }
@@ -1606,7 +1630,7 @@ export function SettingsView() {
                         {t("settingsPage.premiumLegacyHint")}
                       </p>
                       <a
-                      href="https://app.vaultkeepr.xyz/settings"
+                      href={`${getSiteOrigin()}/vault`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="settings-btn settings-btn-primary"
@@ -1709,7 +1733,7 @@ export function SettingsView() {
                   {t("settingsPage.migrateHint")}
                 </p>
                 <a
-                  href="https://app.vaultkeepr.xyz/settings"
+                  href={`${getSiteOrigin()}/vault`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="settings-btn settings-btn-primary"

@@ -47,6 +47,13 @@ export {
 
 
 export {
+  armLegacyFromClient,
+  formatLegacyEnvelopeProof,
+  LEGACY_ENVELOPE_PROOF_ACTION,
+  type ArmLegacyClientInput } from
+"./armClient";
+
+export {
   armLegacy,
   registerEnvelopeStrictly,
   isValidEnvelopeCid,

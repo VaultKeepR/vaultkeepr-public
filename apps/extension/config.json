@@ -1,5 +1,8 @@
 {
   "vaultAppUrl": "https://app.vaultkeepr.xyz",
+  "siteUrl": "https://vaultkeepr.xyz",
   "ipfsGatewayUrl": "https://ipfs.vaultkeepr.xyz/ipfs",
-  "fragmentContractAddress": "0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E"
+  "fragmentContractAddress": "0x50CE009755bbb70FB88a0683DEe346CB32D2Db1E",
+  "legacyContractAddress": "0xaa39bc6e586bcb91b273e41f8d830b2e826d5d04",
+  "pimlicoProxyUrl": "https://vault.vaultkeepr.xyz/api/relay/bundler"
 }

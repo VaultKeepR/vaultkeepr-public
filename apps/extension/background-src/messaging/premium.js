@@ -6,6 +6,7 @@
 
 
 
+import "../argon2-provider.js";
 import { generatePasswordForAlias, getActivePremiumUntil, isPremiumUntilValue } from "../utils.js";
 import { getApiOrigin } from "../vault-sync.js";
 import { getStoredSecretKey, getCachedPasswordAsync } from "../storage.js";

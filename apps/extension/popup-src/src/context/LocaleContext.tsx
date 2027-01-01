@@ -27,6 +27,14 @@ const popupMessages = new Map<string, Record<Locale, string>>([
   ["keyJoin.payloadUnverified", {
     en: "The synced vault could not be verified with this account key, so no code was created. Run Sync now again; if it still fails, export a backup before changing anything.",
     fr: "Le coffre synchronisé n'a pas pu être vérifié avec la clé de ce compte : aucun code n'a été créé. Relancez Synchroniser maintenant ; si l'échec persiste, exportez une sauvegarde avant toute modification."
+  }],
+  ["settings.exactHostMatch", {
+    en: "Match exact host only",
+    fr: "Correspondance exacte de l'hôte uniquement"
+  }],
+  ["settings.exactHostMatchDesc", {
+    en: "Suggest and fill credentials only on the exact saved host (a leading www. is ignored) instead of every subdomain sharing the same registrable domain. Off by default.",
+    fr: "Proposer et remplir les identifiants uniquement sur l'hôte exact enregistré (le préfixe www. est ignoré) au lieu de tous les sous-domaines partageant le même domaine enregistrable. Désactivé par défaut."
   }]
 ]);
 
