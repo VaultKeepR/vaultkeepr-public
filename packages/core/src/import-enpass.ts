@@ -66,7 +66,14 @@ export function isEnpassJson(text: string): boolean {
 }
 
 export function importEnpassJson(text: string): Vault {
-  const data = JSON.parse(text.trim()) as {items?: unknown[];};
+  const parsed: unknown = JSON.parse(text.trim());
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("Invalid Enpass export: expected a JSON object.");
+  }
+  const data = parsed as {items?: unknown;};
+  if (data.items !== undefined && !Array.isArray(data.items)) {
+    throw new Error("Invalid Enpass export: items must be an array.");
+  }
   const vault = createEmptyVault();
   const items = data.items ?? [];
 
