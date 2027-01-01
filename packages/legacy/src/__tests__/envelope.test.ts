@@ -123,7 +123,12 @@ describe("envelope", () => {
       );
 
 
-      const corrupted = { ...envelope, ciphertext: "ff" + envelope.ciphertext.slice(2) };
+      const corrupted = {
+        ...envelope,
+        ciphertext:
+          (envelope.ciphertext.startsWith("ff") ? "00" : "ff") +
+          envelope.ciphertext.slice(2)
+      };
       expect(() => decryptEnvelope(beneficiary1.privateKey, corrupted)).toThrow();
     });
 
