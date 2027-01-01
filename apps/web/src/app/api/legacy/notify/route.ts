@@ -81,9 +81,7 @@ export async function POST(request: NextRequest) {
       html: buildLegacyNotifyEmailHtml(body.type, locale, body.daysRemaining),
     });
 
-    const at = body.email.indexOf("@");
-    const maskedEmail = at > 0 ? `${body.email.slice(0, 1)}***@***` : "***";
-    console.log(`[legacy/notify] Email ${body.type} sent to ${maskedEmail}`);
+    console.log("[legacy/notify] Email sent");
     return NextResponse.json({ ok: true, sent: true });
   } catch (e: any) {
     console.error("[legacy/notify] SMTP error:", e.message);
