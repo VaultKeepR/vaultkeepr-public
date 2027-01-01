@@ -186,6 +186,58 @@ describe("armLegacyFromClient", () => {
     expect(opened.masterKey).toBe(VAULT_SECRET_KEY);
   });
 
+  it("trims long runs of trailing slashes without regex backtracking", async () => {
+    const slashRun = "/".repeat(50_000);
+    const hostileBase = `https://vaultkeepr.xyz${slashRun}x${slashRun}`;
+    const normalizedBase = `https://vaultkeepr.xyz${slashRun}x`;
+    const fetchMock = vi.fn(async (url: string) => {
+      expect(url).toBe(`${normalizedBase}/api/legacy/envelope`);
+      return new Response(JSON.stringify({ cid: "sha256-" + "e".repeat(64) }), { status: 200 });
+    });
+
+    const result = await armLegacyFromClient({
+      ownerAddress: OWNER,
+      walletAddress: OWNER,
+      masterKey: MASTER_KEY,
+      vaultSecretKey: VAULT_SECRET_KEY,
+      vaultCid: "vault-cid-12345678",
+      delayDays: 30,
+      gracePeriodDays: 7,
+      beneficiaries: [{ label: "Alice", address: HEIR }],
+      apiBaseUrl: hostileBase,
+      claimBaseUrl: hostileBase,
+      signMessage: async () => "0xsig",
+      smartAccount: makeSmartAccount([]),
+      addressForClaimSecret: makeClientAddressDeriver(),
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.claims[0].claimUrl?.startsWith(`${normalizedBase}/legacy/claim#`)).toBe(true);
+  });
+
+  it("rejects a claim base made only of slashes after trimming", async () => {
+    const fetchMock = vi.fn();
+    await expect(
+      armLegacyFromClient({
+        ownerAddress: OWNER,
+        walletAddress: OWNER,
+        masterKey: MASTER_KEY,
+        vaultSecretKey: VAULT_SECRET_KEY,
+        vaultCid: "vault-cid-12345678",
+        delayDays: 30,
+        gracePeriodDays: 7,
+        beneficiaries: [{ label: "Alice", address: HEIR }],
+        claimBaseUrl: "/".repeat(10_000),
+        signMessage: async () => "0xsig",
+        smartAccount: makeSmartAccount([]),
+        addressForClaimSecret: makeClientAddressDeriver(),
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      })
+    ).rejects.toThrow("legacyErrorActivation");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("refuses an invalid vault secret key before building or signing anything", async () => {
     const signMessage = vi.fn(async () => "0xsig");
     await expect(

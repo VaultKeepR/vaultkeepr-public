@@ -33,8 +33,14 @@ interface EnvelopeUploadResponse {
   error?: unknown;
 }
 
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47 /* "/" */) end -= 1;
+  return value.slice(0, end);
+}
+
 function legacyEnvelopeEndpoint(apiBaseUrl: string | undefined): string {
-  const base = (apiBaseUrl || "").trim().replace(/\/+$/, "");
+  const base = stripTrailingSlashes((apiBaseUrl || "").trim());
   return `${base}/api/legacy/envelope`;
 }
 
@@ -42,7 +48,7 @@ export async function armLegacyFromClient(input: ArmLegacyClientInput): Promise<
   if (!/^[0-9a-fA-F]{64}$/.test(input.vaultSecretKey)) {
     throw new Error("legacyErrorNoSecretKey");
   }
-  const claimBaseUrl = input.claimBaseUrl.trim().replace(/\/+$/, "");
+  const claimBaseUrl = stripTrailingSlashes(input.claimBaseUrl.trim());
   if (!claimBaseUrl) throw new Error("legacyErrorActivation");
 
   const endpoint = legacyEnvelopeEndpoint(input.apiBaseUrl);
