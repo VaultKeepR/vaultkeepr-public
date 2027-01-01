@@ -124,13 +124,40 @@ describe("build guards — permissions du manifeste", () => {
       try {
         rmSync(path.join(dir, "ort", artifact));
         expect(() => verifyDist(dir, { permissions: ["storage"] })).toThrow(
-          new RegExp(`Missing local ONNX Runtime artifact: dist/ort/${artifact.replace(/\./g, "\\.")}`)
+          `Missing local ONNX Runtime artifact: dist/ort/${artifact}`
         );
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
     }
   );
+
+  it("verifyDist refuse un offscreen.js qui n'est pas un fichier régulier", () => {
+    const dir = makeValidDist();
+    try {
+      rmSync(path.join(dir, "offscreen.js"));
+      mkdirSync(path.join(dir, "offscreen.js"));
+      expect(() => verifyDist(dir, { permissions: ["storage"] })).toThrow(
+        /Missing offscreen\.js/
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("verifyDist refuse un artefact ORT qui n'est pas un fichier régulier", () => {
+    const dir = makeValidDist();
+    try {
+      const target = path.join(dir, "ort", ORT_REQUIRED_ARTIFACTS[0]);
+      rmSync(target);
+      mkdirSync(target);
+      expect(() => verifyDist(dir, { permissions: ["storage"] })).toThrow(
+        `Missing local ONNX Runtime artifact: dist/ort/${ORT_REQUIRED_ARTIFACTS[0]}`
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 
   it("verifyDist refuse les deux artefacts jsep seuls", () => {
     const dir = makeValidDist();

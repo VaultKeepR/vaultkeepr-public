@@ -101,9 +101,47 @@ function readTextIfTextual(file) {
   return data.toString("utf8");
 }
 
+function readRegularFileIfPresent(file, encoding) {
+  let fd;
+  try {
+    fd = fs.openSync(file, "r");
+  } catch (error) {
+    if (error && error.code === "ENOENT") return null;
+    throw error;
+  }
+  try {
+    if (!fs.fstatSync(fd).isFile()) return null;
+    return fs.readFileSync(fd, encoding);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function isRegularFile(file) {
+  let fd;
+  try {
+    fd = fs.openSync(file, "r");
+  } catch (error) {
+    if (error && error.code === "ENOENT") return false;
+    throw error;
+  }
+  try {
+    return fs.fstatSync(fd).isFile();
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 function verifyDist(distDir, manifest) {
-  if (!fs.existsSync(distDir)) throw new Error(`Dist directory missing: ${distDir}`);
-  const files = listTextFiles(distDir);
+  let files;
+  try {
+    files = listTextFiles(distDir);
+  } catch (error) {
+    if (error && error.code === "ENOENT") {
+      throw new Error(`Dist directory missing: ${distDir}`);
+    }
+    throw error;
+  }
   const corpusParts = [];
   for (const file of files) {
     const text = readTextIfTextual(file);
@@ -135,16 +173,16 @@ function verifyDist(distDir, manifest) {
   }
 
   const offscreenPath = path.join(distDir, "offscreen.js");
-  if (!fs.existsSync(offscreenPath) || !fs.statSync(offscreenPath).isFile()) {
+  const offscreen = readRegularFileIfPresent(offscreenPath, "utf8");
+  if (offscreen === null) {
     throw new Error("Missing offscreen.js in dist; cannot verify local ONNX Runtime");
   }
-  const offscreen = fs.readFileSync(offscreenPath, "utf8");
   if (!offscreen.includes('wasmPaths = "/ort/"')) {
     throw new Error("offscreen.js does not load ONNX Runtime from the local /ort/ path");
   }
   for (const artifact of ORT_REQUIRED_ARTIFACTS) {
     const artifactPath = path.join(distDir, "ort", artifact);
-    if (!fs.existsSync(artifactPath) || !fs.statSync(artifactPath).isFile()) {
+    if (!isRegularFile(artifactPath)) {
       throw new Error(`Missing local ONNX Runtime artifact: dist/ort/${artifact}`);
     }
   }
