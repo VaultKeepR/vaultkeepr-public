@@ -187,7 +187,11 @@ function parseKeeperFolderPaths(record: Record<string, unknown>): string[] {
 }
 
 export function importKeeperJson(text: string, skipped?: SkippedItem[]): Vault {
-  const data = JSON.parse(text.trim()) as {records?: unknown[];shared_folders?: unknown[];};
+  const parsed: unknown = JSON.parse(text.trim());
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("Invalid Keeper export: expected a JSON object.");
+  }
+  const data = parsed as {records?: unknown[];shared_folders?: unknown[];};
   const vault = createEmptyVault();
   const folderNames = new Set<string>();
   const records = Array.isArray(data.records) ? data.records : [];

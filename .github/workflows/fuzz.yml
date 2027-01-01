@@ -31,7 +31,7 @@ jobs:
         run: pnpm rebuild @jazzer.js/fuzzer
       - run: pnpm build
       - name: Fuzz ${{ matrix.target }} (2 min)
-        run: pnpm exec jazzer fuzz/harness/${{ matrix.target }}.fuzz.js --sync -- -max_time=120
+        run: pnpm exec jazzer fuzz/harness/${{ matrix.target }}.fuzz.js --sync -- -max_total_time=120
       - name: Upload crash artifacts
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

@@ -33,7 +33,14 @@ export function isDashlaneJson(text: string): boolean {
 }
 
 export function importDashlaneJson(text: string): Vault {
-  const data = JSON.parse(text.trim()) as {AUTHENTIFIANT?: unknown[];};
+  const parsed: unknown = JSON.parse(text.trim());
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("Invalid Dashlane export: expected a JSON object.");
+  }
+  const data = parsed as {AUTHENTIFIANT?: unknown;};
+  if (data.AUTHENTIFIANT !== undefined && !Array.isArray(data.AUTHENTIFIANT)) {
+    throw new Error("Invalid Dashlane export: AUTHENTIFIANT must be an array.");
+  }
   const vault = createEmptyVault();
   const items = data.AUTHENTIFIANT ?? [];
 

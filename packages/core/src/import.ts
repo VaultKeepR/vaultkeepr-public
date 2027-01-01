@@ -162,6 +162,14 @@ interface ProtonPassExport {
   vaults?: Record<string, ProtonPassVault>;
 }
 
+function isJsonRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function jsonString(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
 export function isOnePasswordPif(content: string): boolean {
   const t = content.trim();
   if (t.includes('"items"') && t.includes('"login"') && t.includes('"type"'))
@@ -403,7 +411,11 @@ export function isBitwardenJson(content: string): boolean {
 }
 
 export function importBitwardenJson(json: string): Vault {
-  const data = JSON.parse(json) as BitwardenExport;
+  const parsed: unknown = JSON.parse(json);
+  if (!isJsonRecord(parsed)) {
+    throw new Error("Invalid Bitwarden export: expected a JSON object.");
+  }
+  const data = parsed as BitwardenExport;
   if (data.encrypted) {
     throw new Error(
       "Encrypted Bitwarden export not supported. Please export unencrypted JSON."
@@ -412,8 +424,15 @@ export function importBitwardenJson(json: string): Vault {
 
   const vault = createEmptyVault();
   const items = data.items ?? [];
+  if (!Array.isArray(items)) {
+    throw new Error("Invalid Bitwarden export: items must be an array.");
+  }
+  const folders = data.folders ?? [];
+  if (!Array.isArray(folders)) {
+    throw new Error("Invalid Bitwarden export: folders must be an array.");
+  }
   const folderNames = new Map<string, string>();
-  for (const folder of data.folders ?? []) {
+  for (const folder of folders) {
     if (folder?.id && typeof folder.name === "string" && folder.name.trim()) {
       folderNames.set(folder.id, folder.name.trim());
     }
@@ -423,16 +442,21 @@ export function importBitwardenJson(json: string): Vault {
     return folderNames.get(item.folderId);
   };
 
-  for (const item of items) {
+  for (const rawItem of items) {
+    if (!isJsonRecord(rawItem)) continue;
+    const item = rawItem as unknown as BitwardenLogin;
     const favorite = !!item.favorite;
-    const title = item.name || undefined;
+    const title = typeof item.name === "string" && item.name ? item.name : undefined;
+    const notes = typeof item.notes === "string" ? item.notes : undefined;
     const customGroup = folderNameFor(item);
 
 
     const customFields: {name: string;value: string;type: "text" | "hidden";}[] = [];
-    if (item.fields?.length) {
-      for (const f of item.fields) {
-        if (f?.name && f?.value !== undefined) {
+    if (Array.isArray(item.fields)) {
+      for (const rawField of item.fields) {
+        if (!isJsonRecord(rawField)) continue;
+        const f = rawField as BitwardenField;
+        if (typeof f.name === "string" && f.name && f.value !== undefined) {
           customFields.push({
             name: f.name,
             value: String(f.value ?? ""),
@@ -443,15 +467,17 @@ export function importBitwardenJson(json: string): Vault {
     }
 
 
-    if (item.card && item.card.number) {
-      const cardNum = item.card.number.replace(/\D/g, "");
+    const card = isJsonRecord(item.card) ? item.card as BitwardenLogin["card"] : undefined;
+    if (card && typeof card.number === "string" && card.number) {
+      const cardNum = card.number.replace(/\D/g, "");
       if (cardNum.length < 13) continue;
       const brand = getCardBrand(cardNum);
       const last4 = getLast4(cardNum);
       const brandLabel = brand ? CARD_BRAND_LABELS[brand] : "Card";
-      const expMonth = String(item.card.expMonth ?? "").padStart(2, "0");
-      const expYear = String(item.card.expYear ?? "").slice(-2);
+      const expMonth = String(card.expMonth ?? "").padStart(2, "0");
+      const expYear = String(card.expYear ?? "").slice(-2);
       const expiry = expMonth && expYear ? `${expMonth}/${expYear}` : "";
+      const cardTitle = typeof card.cardTitle === "string" && card.cardTitle ? card.cardTitle : undefined;
       vault.entries.push(
         createEntry({
           url: "",
@@ -462,10 +488,10 @@ export function importBitwardenJson(json: string): Vault {
             brand,
             last4,
             expiry,
-            cvv: (item.card.code ?? "").trim(),
-            cardholderName: (item.card.cardholderName ?? "").trim(),
-            ...(item.card.cardTitle ? { cardTitle: item.card.cardTitle } : {}),
-            ...(item.notes ? { userNotes: item.notes } : {})
+            cvv: jsonString(card.code).trim(),
+            cardholderName: jsonString(card.cardholderName).trim(),
+            ...(cardTitle ? { cardTitle } : {}),
+            ...(notes ? { userNotes: notes } : {})
           }),
           notesMasked: true,
           folder: "cartes",
@@ -478,9 +504,10 @@ export function importBitwardenJson(json: string): Vault {
     }
 
 
-    if (item.identity && Object.values(item.identity).some((value) => typeof value === "string" && value.trim().length > 0)) {
-      const ident = item.identity;
-      const fullName = [ident.firstName, ident.lastName].filter(Boolean).join(" ") || ident.username || title || "";
+    const identity = isJsonRecord(item.identity) ? item.identity as BitwardenLogin["identity"] : undefined;
+    if (identity && Object.values(identity).some((value) => typeof value === "string" && value.trim().length > 0)) {
+      const ident = identity;
+      const fullName = [jsonString(ident.firstName), jsonString(ident.lastName)].filter(Boolean).join(" ") || jsonString(ident.username) || title || "";
       vault.entries.push(
         createEntry({
           url: "",
@@ -489,23 +516,23 @@ export function importBitwardenJson(json: string): Vault {
           title: title ?? fullName,
           notes: JSON.stringify({
             ...ident,
-            firstName: ident.firstName ?? "",
-            middleName: ident.middleName ?? "",
-            lastName: ident.lastName ?? "",
-            email: ident.email ?? "",
-            phone: ident.phone ?? "",
-            address1: ident.address1 ?? "",
-            address2: ident.address2 ?? "",
-            address3: ident.address3 ?? "",
-            city: ident.city ?? "",
-            state: ident.state ?? "",
-            postalCode: ident.postalCode ?? "",
-            country: ident.country ?? "",
-            company: ident.company ?? "",
-            ssn: ident.ssn ?? "",
-            passportNumber: ident.passportNumber ?? "",
-            licenseNumber: ident.licenseNumber ?? "",
-            ...(item.notes ? { userNotes: item.notes } : {})
+            firstName: jsonString(ident.firstName),
+            middleName: jsonString(ident.middleName),
+            lastName: jsonString(ident.lastName),
+            email: jsonString(ident.email),
+            phone: jsonString(ident.phone),
+            address1: jsonString(ident.address1),
+            address2: jsonString(ident.address2),
+            address3: jsonString(ident.address3),
+            city: jsonString(ident.city),
+            state: jsonString(ident.state),
+            postalCode: jsonString(ident.postalCode),
+            country: jsonString(ident.country),
+            company: jsonString(ident.company),
+            ssn: jsonString(ident.ssn),
+            passportNumber: jsonString(ident.passportNumber),
+            licenseNumber: jsonString(ident.licenseNumber),
+            ...(notes ? { userNotes: notes } : {})
           }),
           folder: "identites",
           favorite,
@@ -517,15 +544,16 @@ export function importBitwardenJson(json: string): Vault {
     }
 
 
-    if (!item.login) {
-      if (title || item.notes || customFields.length > 0) {
+    const login = isJsonRecord(item.login) ? item.login as NonNullable<BitwardenLogin["login"]> : undefined;
+    if (!login) {
+      if (title || notes || customFields.length > 0) {
         vault.entries.push(
           createEntry({
             url: "",
             username: "",
             password: "",
             title,
-            notes: item.notes || undefined,
+            notes: notes || undefined,
             folder: "notes",
             favorite,
             ...(customGroup ? { customGroup } : {}),
@@ -537,15 +565,17 @@ export function importBitwardenJson(json: string): Vault {
     }
 
 
-    const url = item.login.uris?.[0]?.uri ?? "";
+    const rawUris = Array.isArray(login.uris) ? login.uris : [];
+    const firstUri = rawUris[0];
+    const url = isJsonRecord(firstUri) ? jsonString(firstUri.uri) : "";
 
-    const urls = (item.login.uris ?? []).
-    filter((u) => u.uri?.trim()).
+    const urls = rawUris.
+    filter((u): u is Record<string, unknown> => isJsonRecord(u) && typeof u.uri === "string" && u.uri.trim().length > 0).
     map((u) => {
-      const result: {uri: string;matchType?: "exact" | "hostname" | "baseDomain" | "never";} = { uri: u.uri!.trim() };
+      const result: {uri: string;matchType?: "exact" | "hostname" | "baseDomain" | "never";} = { uri: (u.uri as string).trim() };
 
 
-      const mt = (u as Record<string, unknown>).match;
+      const mt = u.match;
       if (mt === 0 || mt === undefined) result.matchType = "baseDomain";else
       if (mt === 1) result.matchType = "hostname";else
       if (mt === 3) result.matchType = "exact";else
@@ -553,8 +583,8 @@ export function importBitwardenJson(json: string): Vault {
 
       return result;
     });
-    let username = item.login.username ?? "";
-    if (!username && item.fields?.length) {
+    let username = jsonString(login.username);
+    if (!username && Array.isArray(item.fields)) {
       const fieldNames = [
       "username",
       "email",
@@ -563,10 +593,13 @@ export function importBitwardenJson(json: string): Vault {
       "identifiant",
       "mail"];
 
-      for (const f of item.fields) {
-        const n = (f?.name ?? "").toLowerCase();
+      for (const rawField of item.fields) {
+        if (!isJsonRecord(rawField)) continue;
+        const f = rawField as BitwardenField;
+        if (typeof f.name !== "string" || typeof f.value !== "string") continue;
+        const n = f.name.toLowerCase();
         if (fieldNames.some((fn) => n === fn || n.includes(fn))) {
-          const v = f?.value?.trim();
+          const v = f.value.trim();
           if (v) {
             username = v;
             break;
@@ -574,14 +607,14 @@ export function importBitwardenJson(json: string): Vault {
         }
       }
     }
-    if (!username && item.name?.includes("@")) username = item.name.trim();
-    const password = item.login.password ?? "";
+    if (!username && typeof item.name === "string" && item.name.includes("@")) username = item.name.trim();
+    const password = jsonString(login.password);
 
 
     let totpSecret: string | undefined;
     let totpAlgorithm: string | undefined;
-    if (item.login.totp) {
-      const raw = item.login.totp.trim();
+    if (typeof login.totp === "string" && login.totp) {
+      const raw = login.totp.trim();
 
       const fromUri = extractTotpSecret(raw);
       if (fromUri) {
@@ -593,14 +626,14 @@ export function importBitwardenJson(json: string): Vault {
     }
 
     if (!url && !username && !password) {
-      if (title || item.notes || customFields.length > 0 || totpSecret) {
+      if (title || notes || customFields.length > 0 || totpSecret) {
         vault.entries.push(
           createEntry({
             url: "",
             username: "",
             password: "",
             title,
-            notes: item.notes || undefined,
+            notes: notes || undefined,
             totpSecret,
             totpAlgorithm,
             favorite,
@@ -619,7 +652,7 @@ export function importBitwardenJson(json: string): Vault {
         username,
         password,
         title,
-        notes: item.notes || undefined,
+        notes: notes || undefined,
         totpSecret,
         totpAlgorithm,
         favorite,
@@ -1000,14 +1033,15 @@ function protonPassExtraFields(item: ProtonPassItem, content?: ProtonPassItemCon
   addArray(item?.data?.extra_fields);
   addArray(item?.extraFields);
   addArray(item?.extra_fields);
-  const effectiveContent = content ?? item?.data?.content ?? item?.content;
-  if (effectiveContent) {
-    fields.push(...protonPassSectionsToFields(effectiveContent.sections));
-    fields.push(...protonPassSectionsToFields(effectiveContent.extraSections));
-    addArray(effectiveContent.extraPersonalDetails);
-    addArray(effectiveContent.extraAddressDetails);
-    addArray(effectiveContent.extraContactDetails);
-    addArray(effectiveContent.extraWorkDetails);
+  const effectiveContent = content ?? (isJsonRecord(item?.data) ? item.data.content : undefined) ?? (isJsonRecord(item) ? item.content : undefined);
+  if (isJsonRecord(effectiveContent)) {
+    const ec = effectiveContent as ProtonPassItemContent;
+    fields.push(...protonPassSectionsToFields(ec.sections));
+    fields.push(...protonPassSectionsToFields(ec.extraSections));
+    addArray(ec.extraPersonalDetails);
+    addArray(ec.extraAddressDetails);
+    addArray(ec.extraContactDetails);
+    addArray(ec.extraWorkDetails);
   }
   return fields;
 }
@@ -1015,7 +1049,7 @@ function protonPassExtraFields(item: ProtonPassItem, content?: ProtonPassItemCon
 function collectProtonPassCustomFields(item: ProtonPassItem, content?: ProtonPassItemContent): CustomField[] {
   const result: CustomField[] = [];
   for (const field of protonPassExtraFields(item, content)) {
-    if (!field || typeof field !== "object") continue;
+    if (!isJsonRecord(field)) continue;
     const name = String(field.fieldName ?? field.field_name ?? "").trim();
     if (!name) continue;
     const value = protonPassExtraFieldValue(field);
@@ -1035,7 +1069,8 @@ item: ProtonPassItem,
 fieldNames: string[])
 : string | undefined {
   for (const f of protonPassExtraFields(item)) {
-    const name = String(f?.fieldName ?? f?.field_name ?? "").toLowerCase();
+    if (!isJsonRecord(f)) continue;
+    const name = String(f.fieldName ?? f.field_name ?? "").toLowerCase();
     if (fieldNames.some((n) => name === n || name.includes(n))) {
       const text = protonPassExtraFieldValue(f);
       if (text.trim()) return text.trim();
@@ -1053,9 +1088,9 @@ function firstNonEmpty(...values: (string | undefined)[]): string {
 }
 
 function extractTotpSecret(
-uri: string | undefined)
+uri: unknown)
 : {secret: string;algorithm?: string;} | undefined {
-  if (!uri || !uri.includes("secret=")) return undefined;
+  if (typeof uri !== "string" || !uri.includes("secret=")) return undefined;
   const secretMatch = uri.match(/secret=([A-Z2-7]+)/i);
   if (!secretMatch?.[1]) return undefined;
   const secret = secretMatch[1];
@@ -1077,17 +1112,34 @@ uri: string | undefined)
 }
 
 export function importProtonPassJson(json: string): Vault {
-  const data = JSON.parse(json) as ProtonPassExport;
+  const parsed: unknown = JSON.parse(json);
+  if (!isJsonRecord(parsed)) {
+    throw new Error("Invalid Proton Pass export: expected a JSON object.");
+  }
+  const data = parsed as ProtonPassExport;
   const vault = createEmptyVault();
   const vaults = data.vaults ?? {};
+  if (!isJsonRecord(vaults) && !Array.isArray(vaults)) {
+    throw new Error("Invalid Proton Pass export: vaults must be an object.");
+  }
 
-  for (const v of Object.values(vaults)) {
-    if (v?.name === "Recycle Bin") continue;
-    const items = v?.items ?? [];
-    for (const item of items) {
-      const content = item?.data?.content ?? item?.content;
-      const metadata = item?.data?.metadata;
-      const rawType = item?.type ?? item?.data?.type ?? "";
+  for (const rawVault of Object.values(vaults)) {
+    if (!isJsonRecord(rawVault)) continue;
+    const v = rawVault as unknown as ProtonPassVault;
+    if (v.name === "Recycle Bin") continue;
+    const items = v.items ?? [];
+    if (!Array.isArray(items)) {
+      throw new Error("Invalid Proton Pass export: items must be an array.");
+    }
+    for (const rawItem of items) {
+      if (!isJsonRecord(rawItem)) continue;
+      const item = rawItem as unknown as ProtonPassItem;
+      const dataObject = isJsonRecord(item.data) ? item.data : undefined;
+      const content = isJsonRecord(dataObject?.content) ? dataObject.content as ProtonPassItemContent : isJsonRecord(item.content) ? item.content as ProtonPassItemContent : undefined;
+      const metadata = isJsonRecord(dataObject?.metadata) ? dataObject.metadata : undefined;
+      const metadataName = typeof metadata?.name === "string" ? metadata.name : "";
+      const metadataNote = typeof metadata?.note === "string" ? metadata.note : "";
+      const rawType = item.type ?? dataObject?.type ?? "";
 
       const NUMERIC_TYPE_MAP: Record<number, string> = {
         1: "login",
@@ -1101,7 +1153,7 @@ export function importProtonPassJson(json: string): Vault {
       String(rawType).toLowerCase().replace(/_/g, "");
 
       if (type === "login" || type === "alias") {
-        const dataAsContent = item?.data as ProtonPassItemContent | undefined;
+        const dataAsContent = dataObject as ProtonPassItemContent | undefined;
         const c = content ?? dataAsContent;
         let username = firstNonEmpty(
           c?.itemUsername,
@@ -1121,15 +1173,15 @@ export function importProtonPassJson(json: string): Vault {
           )
         );
 
-        if (!username && type === "alias" && item.aliasEmail) {
+        if (!username && type === "alias" && typeof item.aliasEmail === "string") {
           username = item.aliasEmail.trim();
         }
-        if (!username && metadata?.name?.includes("@"))
-        username = metadata.name.trim();
-        const password = c?.password ?? "";
+        if (!username && metadataName.includes("@"))
+        username = metadataName.trim();
+        const password = typeof c?.password === "string" ? c.password : "";
         const urls = c?.urls;
         const url = Array.isArray(urls) ?
-        urls[0] ?? "" :
+        typeof urls[0] === "string" ? urls[0] : "" :
         typeof urls === "string" ?
         urls :
         "";
@@ -1138,26 +1190,25 @@ export function importProtonPassJson(json: string): Vault {
         if (Array.isArray(urls) && urls.length > 1) {
           entryUrls = urls.slice(1).map((u) => ({ uri: typeof u === "string" ? u : String(u) }));
         }
-        const notes = metadata?.note ?? "";
         const totpResult = extractTotpSecret(c?.totpUri ?? c?.totp_uri);
         const totpSecret = totpResult?.secret;
         const totpAlgorithm = totpResult?.algorithm;
         const customFields = collectProtonPassCustomFields(item, c);
 
 
-        if (!url && !username && metadata?.name) {
-          username = metadata.name.trim();
+        if (!url && !username && metadataName) {
+          username = metadataName.trim();
         }
 
-        if (!url && !username && !password && customFields.length === 0 && !notes) continue;
+        if (!url && !username && !password && customFields.length === 0 && !metadataNote) continue;
 
         vault.entries.push(
           createEntry({
             url: typeof url === "string" ? url : "",
             username: typeof username === "string" ? username : "",
-            password: typeof password === "string" ? password : "",
-            title: metadata?.name || undefined,
-            notes: notes || undefined,
+            password,
+            title: metadataName || undefined,
+            notes: metadataNote || undefined,
             totpSecret: totpSecret ?? undefined,
             totpAlgorithm: totpAlgorithm ?? undefined,
             folder: "identifiants",
@@ -1166,8 +1217,8 @@ export function importProtonPassJson(json: string): Vault {
           })
         );
       } else if (type === "note") {
-        const title = (metadata?.name ?? "").trim();
-        const note = (content?.note ?? metadata?.note ?? "").trim();
+        const title = metadataName.trim();
+        const note = (typeof content?.note === "string" ? content.note : typeof metadata?.note === "string" ? metadata.note : "").trim();
         const customFields = collectProtonPassCustomFields(item, content);
 
         if (!title && !note && customFields.length === 0) continue;
@@ -1188,7 +1239,7 @@ export function importProtonPassJson(json: string): Vault {
         const lastName = String(c?.lastName ?? "").trim();
         const fullName =
         [firstName, lastName].filter(Boolean).join(" ") ||
-        (metadata?.name ?? "").trim();
+        metadataName.trim();
         const customFields = collectProtonPassCustomFields(item, content);
         if (!fullName && customFields.length === 0) continue;
         const identityData = {
@@ -1226,7 +1277,7 @@ export function importProtonPassJson(json: string): Vault {
           c?.cardholderName ??
           c?.cardholder_name ??
           c?.name ??
-          metadata?.name ??
+          metadataName ??
           ""
         ).trim();
 
@@ -1258,7 +1309,7 @@ export function importProtonPassJson(json: string): Vault {
             url: "",
             username: `${brandLabel} •••• ${last4}`,
             password: cardNum,
-            title: metadata?.name || undefined,
+            title: metadataName || undefined,
             notes: JSON.stringify({
               brand,
               last4,
@@ -1272,8 +1323,8 @@ export function importProtonPassJson(json: string): Vault {
           })
         );
       } else if (type === "custom") {
-        const title = (metadata?.name ?? "").trim();
-        const note = (content?.note ?? metadata?.note ?? "").trim();
+        const title = metadataName.trim();
+        const note = (typeof content?.note === "string" ? content.note : typeof metadata?.note === "string" ? metadata.note : "").trim();
         const customFields = collectProtonPassCustomFields(item, content);
         if (!title && !note && customFields.length === 0) continue;
         vault.entries.push(
