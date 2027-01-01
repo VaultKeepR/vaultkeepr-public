@@ -138,7 +138,7 @@ describe("checkEmailBreaches", () => {
         return leakCheckResponse(HIBP_BREACHES);
       }
       throw new Error("offline");
-    }) as typeof fetch;
+    }) as unknown as typeof fetch;
 
     const report = await checkEmailBreaches(["offline@example.com"]);
     expect(report.results[0]).toMatchObject({ checked: false, error: "offline" });

@@ -3,6 +3,7 @@ import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { createVaultPayload, parseVaultPayload } from "./payload";
 import { decryptKeyEnvelope } from "./envelope";
+import type { Secp256k1KeyEnvelope } from "./types";
 
 function keyPair() {
   const priv = secp256k1.utils.randomSecretKey();
@@ -23,7 +24,7 @@ describe("createVaultPayload", () => {
       Buffer.from("test", "utf8").toString("hex")
     );
     expect(payload.nonce).toMatch(/^[0-9a-f]{48}$/);
-    expect(payload.envelope.nonce).toMatch(/^[0-9a-f]{48}$/);
+    expect((payload.envelope as Secp256k1KeyEnvelope).nonce).toMatch(/^[0-9a-f]{48}$/);
     expect(masterKey).toBeInstanceOf(Uint8Array);
     expect(masterKey.length).toBe(32);
   });
